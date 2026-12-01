@@ -1,2 +1,7 @@
-# TMT-PREPROD
-Team Matchup Tool — Preproduction environment
+# TMT v0.14.0 R2 — PREPROD
+
+Frontend de recette uniquement. Projet Supabase : `extzlmrdendohfsyutbl`. Les fichiers SQL, le moteur serveur et les sauvegardes ne sont pas inclus.
+
+La démonstration locale utilise 12 profils et listes fictifs ; la matrice guidée est conservée. Les listes sont des données de test, pas des listes réglementaires. Sessions, cache et préférences distincts de la production.
+
+Publication GitHub Pages depuis `main`, racine `/`. Le site de test reste à valider fonctionnellement. Ne pas importer de listes réelles ni publier de liens de démonstration réels sans autorisation.
