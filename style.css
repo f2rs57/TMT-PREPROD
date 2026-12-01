@@ -654,3 +654,30 @@ body main>header .header-account,body main>header #profileIdentity:not([hidden])
  body:is(.team-workspace,.admin-workspace):not(.workspace-focused) :is(#workspaceNavigation,#admin) :is(#workspaceTabs,#adminTabs) .workspace-tab:not([hidden]){font-size:19px!important;min-height:34px!important;height:34px!important;}
  body:is(.team-workspace,.admin-workspace):not(.workspace-focused) main>header #headerTitle .brand-title h1{font-size:22px!important;}
 }
+
+/* R4: one horizontal centre line for version, separator and signature. */
+html body main>header #headerTitle .brand-meta{--meta-line:14px;display:flex!important;align-items:center!important;align-content:center!important;line-height:var(--meta-line)!important;}
+html body main>header #headerTitle .brand-meta>small,
+html body main>header #headerTitle .brand-meta>.brand-signature{display:inline-flex!important;align-items:center!important;align-self:center!important;line-height:var(--meta-line)!important;min-height:var(--meta-line);margin-block:0!important;padding-block:0!important;}
+html body main>header #headerTitle .brand-meta>.brand-signature{position:relative;border-inline-start:0!important;}
+html body main>header #headerTitle .brand-meta>.brand-signature::before{content:'';position:absolute;inset-inline-start:0;top:50%;width:1px;height:calc(var(--meta-line) - 2px);background:#ad9876;transform:translateY(-50%);pointer-events:none;}
+html body main>header #headerTitle .brand-meta>.brand-signature .lux-flag{position:static!important;align-self:center!important;translate:none!important;}
+@media(max-width:850px){html body main>header #headerTitle .brand-meta{--meta-line:11px;}}
+
+/* R4: equal 38px action boxes, common centre and visible 16px separation. */
+body main .site-brand .tmt-footer-actions{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:16px!important;}
+body main .site-brand .tmt-footer-actions > #tmtLang{display:grid!important;place-items:center!important;flex:0 0 38px!important;width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;margin:0!important;padding:0!important;align-self:center!important;}
+body main .site-brand .tmt-footer-actions :is(#reportBug,#tmtLangToggle){box-sizing:border-box!important;display:grid!important;place-items:center!important;flex:0 0 38px!important;width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;max-width:38px!important;max-height:38px!important;margin:0!important;padding:0!important;align-self:center!important;line-height:1!important;transform:none!important;translate:none!important;}
+body main .site-brand .tmt-footer-actions #tmtLangToggle{background:transparent!important;border:0!important;box-shadow:none!important;}
+body main .site-brand .tmt-footer-actions #tmtLangToggle svg{width:38px!important;height:38px!important;max-width:38px!important;max-height:38px!important;display:block!important;grid-area:1/1;overflow:visible;}
+/* Keep the metadata on a single shared axis, including public/login views. */
+html body main>header #headerTitle .brand-meta{flex-flow:row nowrap!important;white-space:nowrap!important;column-gap:4px!important;}
+@media(max-width:700px){
+ html body main>header #headerTitle .brand-meta{justify-content:flex-start!important;column-gap:3px!important;}
+ html body main>header #headerTitle .brand-meta>small,html body main>header #headerTitle .brand-meta>.brand-signature{font-size:clamp(6.1px,calc(2.7142857vw - 2.585714px),8px)!important;white-space:nowrap!important;flex:none;}
+ html body main>header #headerTitle .brand-meta>.brand-signature{padding-inline-start:3px!important;gap:2px!important;}
+ html body main>header #headerTitle .brand-meta .lux-flag{width:9px!important;height:6px!important;}
+}
+@media(max-width:700px){
+ html body:is(.team-workspace,.admin-workspace):not(.workspace-focused) main>header #headerTitle .brand-meta>small,html body:is(.team-workspace,.admin-workspace):not(.workspace-focused) main>header #headerTitle .brand-meta>.brand-signature{font-size:clamp(6px,calc(2.142857vw - .857142px),8px)!important;}
+}

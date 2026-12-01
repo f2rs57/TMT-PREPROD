@@ -1,4 +1,4 @@
-# TMT v0.14.0 R3 — PREPROD
+# TMT v0.14.0 R4 — PREPROD
 
 Frontend de recette uniquement. Projet Supabase : `extzlmrdendohfsyutbl`. Les fichiers SQL, le moteur serveur et les sauvegardes ne sont pas inclus.
 
@@ -7,3 +7,7 @@ La démonstration locale utilise 12 profils et listes fictifs ; la matrice guid�
 Publication GitHub Pages depuis `main`, racine `/`. Le site de test reste à valider fonctionnellement. Ne pas importer de listes réelles ni publier de liens de démonstration réels sans autorisation.
 
 R3 : correctifs ergonomiques (consentement, logo, en-tête, infobulles, signalements, langue, onglets), sans migration SQL ni modification du moteur privé.
+
+R4 : bornage des infobulles sur les quatre bords de la fenêtre et alignement Version / séparateur / Made by. Aucun changement SQL ou moteur.
+
+R4 : bornage des infobulles, axe de la ligne version/signature, alignement des panneaux de ronde et dimensions communes des boutons de pied de page. Aucun changement SQL ou moteur privé.

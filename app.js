@@ -96,36 +96,62 @@ function installArmyTooltip(){
  const observer=new MutationObserver(()=>{if(anchor&&(!anchor.isConnected||!anchor.getClientRects().length))hide();});
  function hide(){
    clearTimeout(openTimer);clearTimeout(closeTimer);observer.disconnect();
-   owner?.removeAttribute('aria-describedby');anchor=null;owner=null;tip.hidden=true;
+   owner?.removeAttribute('aria-describedby');anchor=null;owner=null;
+   if(topLayer&&tip.matches(':popover-open'))tip.hidePopover();tip.hidden=true;
  }
+ // Use a manual top-layer popover when available: it cannot be clipped by
+ // a scrolled/transformed matrix. Keep the fixed-position fallback for older browsers.
+ const topLayer=typeof tip.showPopover==='function'&&typeof tip.hidePopover==='function';
+ if(topLayer)tip.setAttribute('popover','manual');
  function place(){
    if(!anchor||tip.hidden)return;
-   const a=anchor.getBoundingClientRect(),v=window.visualViewport;
-   const left=v?.offsetLeft||0,top=v?.offsetTop||0;
-   const right=left+(v?.width||document.documentElement.clientWidth),bottom=top+(v?.height||document.documentElement.clientHeight);
+   const a=anchor.getBoundingClientRect(),v=window.visualViewport,root=document.documentElement;
+   const viewportW=root.clientWidth||window.innerWidth,viewportH=root.clientHeight||window.innerHeight;
+   const left=Math.max(0,v?.offsetLeft||0),top=Math.max(0,v?.offsetTop||0);
+   const right=Math.min(viewportW,(v?.offsetLeft||0)+(v?.width||viewportW));
+   const bottom=Math.min(viewportH,(v?.offsetTop||0)+(v?.height||viewportH));
    if(!anchor.isConnected||!a.width||!a.height||a.bottom<=top||a.top>=bottom||a.right<=left||a.left>=right){hide();return;}
-   const margin=12,gap=5,availW=Math.max(1,right-left-2*margin),availH=Math.max(1,bottom-top-2*margin);
+   const margin=Math.min(12,Math.max(0,(Math.min(right-left,bottom-top)-1)/2)),gap=5;
+   const bounds={left:left+margin,top:top+margin,right:right-margin,bottom:bottom-margin};
+   const availW=Math.floor(bounds.right-bounds.left),availH=Math.floor(bounds.bottom-bounds.top);
+   if(availW<1||availH<1){hide();return;}
+   // Measure without showing intermediate geometry. Freeze the measured width
+   // in pixels before computing x; max-content must not resolve again at x.
+   tip.style.visibility='hidden';
    tip.classList.remove('tip-columns','tip-flow','tip-overflow');
    Object.assign(tip.style,{left:'0px',top:'0px',width:'max-content',maxWidth:availW+'px',height:'auto',maxHeight:'none'});
+   const initialW=Math.min(availW,Math.ceil(tip.getBoundingClientRect().width));
+   tip.style.width=initialW+'px';
    if(tip.getBoundingClientRect().height>availH){
      for(let count=2;count<=Math.min(4,Math.floor(availW/260));count++){
        tip.style.width=availW+'px';tip.style.setProperty('--tip-columns',count);tip.classList.add('tip-columns');
        if(tip.getBoundingClientRect().height<=availH)break;
      }
    }
-   if(tip.getBoundingClientRect().height>availH){tip.classList.remove('tip-columns');tip.classList.add('tip-overflow');tip.style.width='max-content';tip.style.maxHeight=availH+'px';}
+   if(tip.getBoundingClientRect().height>availH){
+     tip.classList.remove('tip-columns');tip.classList.add('tip-overflow');
+     // A long list gets the available width before vertical scrolling is needed.
+     tip.style.width=availW+'px';tip.style.maxHeight=availH+'px';
+   }
    const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,Math.max(lo,hi)));
    const {width,height}=tip.getBoundingClientRect();
-   let x=clamp(a.left+(a.width-width)/2,left+margin,right-width-margin),y;
-   if(a.bottom+gap+height<=bottom-margin)y=a.bottom+gap;
-   else if(a.top-gap-height>=top+margin)y=a.top-gap-height;
-   else if(a.right+gap+width<=right-margin){x=a.right+gap;y=a.top;}
-   else if(a.left-gap-width>=left+margin){x=a.left-gap-width;y=a.top;}
+   let x=a.left+(a.width-width)/2,y;
+   if(a.bottom+gap+height<=bounds.bottom)y=a.bottom+gap;
+   else if(a.top-gap-height>=bounds.top)y=a.top-gap-height;
+   else if(a.right+gap+width<=bounds.right){x=a.right+gap;y=a.top;}
+   else if(a.left-gap-width>=bounds.left){x=a.left-gap-width;y=a.top;}
    else y=a.bottom+gap;
-   x=clamp(x,left+margin,right-width-margin);y=clamp(y,top+margin,bottom-height-margin);
-   // Measure the fixed-position origin rather than assuming it is the visual viewport origin.
+   x=clamp(x,bounds.left,bounds.right-width);y=clamp(y,bounds.top,bounds.bottom-height);
+   // Use measured origin, then check the *final* rendered box on all four sides.
    const origin=tip.getBoundingClientRect();tip.style.left=(x-origin.left)+'px';tip.style.top=(y-origin.top)+'px';
-   const box=tip.getBoundingClientRect();tip.style.left=(parseFloat(tip.style.left)+clamp(box.left,left+margin,right-box.width-margin)-box.left)+'px';tip.style.top=(parseFloat(tip.style.top)+clamp(box.top,top+margin,bottom-box.height-margin)-box.top)+'px';
+   for(let i=0;i<2;i++){
+     const box=tip.getBoundingClientRect();
+     const dx=clamp(box.left,bounds.left,bounds.right-box.width)-box.left;
+     const dy=clamp(box.top,bounds.top,bounds.bottom-box.height)-box.top;
+     if(Math.abs(dx)<.1&&Math.abs(dy)<.1)break;
+     tip.style.left=(parseFloat(tip.style.left)+dx)+'px';tip.style.top=(parseFloat(tip.style.top)+dy)+'px';
+   }
+   tip.style.visibility='visible';
  }
  function show(target){
    clearTimeout(closeTimer);if(target===anchor&&!tip.hidden)return;hide();
@@ -134,7 +160,9 @@ function installArmyTooltip(){
    const lines=String(player.army_list??'').split(/[\r\n\u2028\u2029]+/).map(s=>s.trim()).filter(Boolean);
    tip.replaceChildren(...(lines.length?lines.map(line=>el('div',line.replace(/^(\d+)\s*([-–—])\s*(\S+)/,'$1\u00a0$2\u00a0$3'),'army-tooltip-entry')):[el('div',TMTI18n.t("Liste d’armée non renseignée."),'army-tooltip-entry')]));
    anchor=target;owner=target.closest('button')||target;owner.setAttribute('aria-describedby',tip.id);
-   tip.hidden=false;tip.scrollTop=0;tip.scrollLeft=0;place();
+   tip.style.visibility='hidden';tip.hidden=false;
+   if(topLayer&&tip.hasAttribute('popover')&&!tip.matches(':popover-open')){try{tip.showPopover();}catch{tip.removeAttribute('popover');}}
+   tip.scrollTop=0;tip.scrollLeft=0;place();
    observer.observe($('app'),{childList:true,subtree:true});
  }
  function dismissSoon(){
@@ -162,6 +190,7 @@ function installArmyTooltip(){
  document.addEventListener('keydown',e=>{
    if(e.key==='Escape'){if(!tip.hidden){e.preventDefault();e.stopPropagation();}hide();return;}
  });
+ document.fonts?.ready.then(()=>{if(anchor)place();});
  window.addEventListener('resize',place);
  window.visualViewport?.addEventListener('resize',place);
  window.visualViewport?.addEventListener('scroll',place);
@@ -607,7 +636,7 @@ window.addEventListener('storage',e=>{if(localDemo||dynamicDemo)return;if(e.key=
 window.addEventListener('hashchange',()=>{const next=new URLSearchParams(location.hash.slice(1));if(dynamicDemo||next.has('sandbox')||localDemo||inviteToken||teamToken||next.get('local')==='1'||next.has('invite')||next.has('join'))location.reload();});
 window.addEventListener('beforeunload',e=>{if(roundDrafts.size){e.preventDefault();e.returnValue='';}});
 window.addEventListener('online',()=>reload());window.addEventListener('offline',()=>{if(localDemo)return;online=false;status();renderConflict();window.PairingUI?.syncStatus()});
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.0-logo02-r3-preprod',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.0-logo02-r4-preprod',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
 function startLocalDemo(guided=false){
  const tid=localDemo,own=tid+'-lux',away=tid+'-tuc',mid=tid+'-match';
  const players=window.TMTDemoSeed.map(p=>({...p,id:(p.team==='Team Alpha'?own:away)+'-'+p.display_order,team_id:p.team==='Team Alpha'?own:away,name:p.nickname}));
