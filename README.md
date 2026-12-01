@@ -1,4 +1,4 @@
-# TMT v0.14.0 R5.4.2 — PREPROD
+# TMT v0.14.0 R5.6 — PREPROD
 
 Frontend de recette uniquement. Projet Supabase : `extzlmrdendohfsyutbl`. Les fichiers SQL, le moteur serveur et les sauvegardes ne sont pas inclus.
 
@@ -23,3 +23,23 @@ R5.4 : fioritures à 15 px des bords du viewport ; infobulles ancrées au pointe
 R5.4.1 : dé de langue réduit visuellement de 9 %, bordure SVG 2,7 au lieu de 2,3 ; zone cliquable, scarabée, menu et autres styles inchangés. Cache renouvelé.
 
 R5.4.2 : opacité du dessin D6 à 76 %, conteneur transparent et sans contour carré ; focus clavier arrondi sur le SVG, zone cliquable et scarabée inchangés. Cache renouvelé.
+
+R5.5 — recette corrective PREPROD, points 1 à 20 du 01/12/2026 :
+- Fioritures solidaires du document, marge optique de 15 px, masquées en plein écran de jeu ; plus de superposition pendant le défilement.
+- Connexion : champs et bouton à 44 px ; en-tête de dimensions réservées dès la première peinture.
+- Démonstrations : formulaire à deux colonnes sur PC/tablette et une sur smartphone, actions compactes, liens désactivés dans une section repliée, nettoyage des résultats de liens devenus obsolètes. Pas de suppression de données. Liens collaboratifs masqués dans les démos isolées.
+- Une séparation avant le pied de page ; notification de démo aérée ; retour à la palette des boutons R5.3, Lato normal pour les actions textuelles courantes ; filtres des signalements conservés, sans menu de filtrage redondant. Menu de modification individuelle du statut conservé.
+- Infobulles : ancrage au pointeur, bornage sur la fenêtre visible, retour à la ligne si nécessaire ; panneau de décision non flottant en mode tablette normal pour ne pas recouvrir la matrice.
+- Scénario : mise à jour ciblée après confirmation serveur au lieu d'un rafraîchissement complet.
+- Appariement : titre en plein écran PC, noms d'équipe en Libertine Bold, progression centrée et soulignée, emblèmes et codes de faction agrandis. D6 R5.4.2 inchangé.
+- Tests locaux Chromium avec données fictives, aucune connexion à Supabase : quatre dimensions 1440×900, 1024×768, 820×1180, 390×844, 24 survols des deux matrices, 2 tests de lignes longues, 12 contrôles admin, sauvegarde scénario simulée. Safari/iPad réels, serveur PREPROD et données utilisateur non testés. Ne pas considérer la recette E close avant la validation réelle.
+
+R5.6 — suite de la recette : S01–S04 / O21 / C01–C04
+- Boutons de ronde alignés à droite sur smartphone.
+- Sélecteur unique de ronde déplacé dans le contexte en haut à droite sur smartphone, conservé dans la navigation sur ordinateur.
+- Pied de page de connexion solidaire du document, en bas de la fenêtre lorsque le contenu est court.
+- Réserve de hauteur pour les ornements en haut sur smartphone et tablette.
+- Plein écran sans fioritures, croix en haut à gauche.
+- Les 20 corrections R5.5 sont conservées. Aucune modification du moteur, de la base ni des autorisations.
+
+Déploiement R5.6 : le patch cumulatif est calculé par rapport à R5.4.2 (7 fichiers), et peut aussi remplacer les fichiers correspondants de R5.5. Le ZIP complet comporte les 44 fichiers frontend. Recette réelle E et sauvegarde/audit PROD obligatoires avant migration.
