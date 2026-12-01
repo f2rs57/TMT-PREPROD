@@ -2396,3 +2396,26 @@ html body button:is(.tmt-action-primary,.tmt-action-danger,.tmt-report-filter,.a
 @media (min-width:1024px) and (min-height:600px){
  html body.summary-tight.captain-workspace[data-workspace-view=summary] #captainControls :is(#saveRound,#createMatch):is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#tmt-action-rule,button){height:28px!important;min-height:28px!important;}
 }
+
+/* R5.4.1 — optical balance of footer controls; retain full click target. */
+html body main .site-brand .tmt-footer-actions #tmtLangToggle svg {
+ width:calc(var(--tmt-action-max) * .91)!important;
+ height:calc(var(--tmt-action-max) * .91)!important;
+ max-width:calc(var(--tmt-action-max) * .91)!important;
+ max-height:calc(var(--tmt-action-max) * .91)!important;
+ margin:0!important;align-self:center!important;justify-self:center!important;
+}
+html body main .site-brand .tmt-footer-actions #tmtLangToggle svg > rect:last-child { stroke-width:2.7; }
+html body main .site-brand .tmt-footer-actions #tmtLangToggle:is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#tmt-action-rule,button) { padding:0!important;height:var(--tmt-action-max)!important;min-height:var(--tmt-action-max)!important; }
+
+/* R5.4.2 — quiet D6, transparent hit area, rounded keyboard-only focus. */
+html body main .site-brand .tmt-footer-actions #tmtLangToggle {
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ outline:none!important;-webkit-tap-highlight-color:transparent;
+}
+html body main .site-brand .tmt-footer-actions #tmtLangToggle svg {
+ opacity:.76; border-radius:8px;
+}
+html body main .site-brand .tmt-footer-actions #tmtLangToggle:focus-visible svg {
+ outline:2px solid #a68a51;outline-offset:2px;
+}
