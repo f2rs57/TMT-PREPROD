@@ -331,14 +331,14 @@ function render(){if(!active||!isOpen())return;if(matrixHolding){renderPending=t
    const help=s.phase==='def'?TMTI18n.t("Choisis ton défenseur. Indique celui de l’adversaire après sa révélation."):s.phase==='offer'?TMTI18n.t("Propose tes deux attaquants. Renseigne ceux révélés par l’adversaire."):TMTI18n.t("Retiens un attaquant adverse. Renseigne le choix réel de l’adversaire.");
    const bar=decisionBar(help);
    center.append(lane('away'),lane('own'),bar);layout.append(matrixPanel(),center);
-   const edge=el('div',null,'p-team-edge away');edge.append(el('span',active.awayName));if(inWorkspace()){const exit=pairingFocusButton();exit.classList.add('p-focus-exit');const mobileHead=el('div',null,'p-mobile-focus-head');const mobileLogo=el('img',null,'p-mobile-focus-logo');mobileLogo.src='./tmt-logo.webp?v=0.10.38';mobileLogo.alt='TMT';mobileLogo.width=28;mobileLogo.height=28;mobileHead.append(mobileLogo,el('span','Team Matchup Tool'));board.append(mobileHead,exit);}
+   const edge=el('div',null,'p-team-edge away');edge.append(el('span',active.awayName));if(inWorkspace()){const exit=pairingFocusButton();exit.classList.add('p-focus-exit');const mobileHead=el('div',null,'p-mobile-focus-head');const mobileLogo=el('img',null,'p-mobile-focus-logo');mobileLogo.src='./tmt-logo.webp?v=0.14.0-r3';mobileLogo.alt='TMT';mobileLogo.width=28;mobileLogo.height=28;mobileHead.append(mobileLogo,el('span','Team Matchup Tool'));board.append(mobileHead,exit);}
    board.append(pool('away'),edge,layout,el('div',active.ownName,'p-team-edge own'),pool('own'));syncPairingFocus();
    spacePoolNames(board);
    board.querySelectorAll('.p-pool .p-cards').forEach((e,i)=>{e.scrollLeft=poolOffsets[i]||0;});
  }else if(document.body.classList.contains('workspace-focused')&&inWorkspace()&&phoneLayout()){
    board.classList.add('p-active-board','p-focus-completed');
    const exit=pairingFocusButton();exit.classList.add('p-focus-exit');
-   const mobileHead=el('div',null,'p-mobile-focus-head');const mobileLogo=el('img',null,'p-mobile-focus-logo');mobileLogo.src='./tmt-logo.webp?v=0.10.38';mobileLogo.alt='TMT';mobileLogo.width=28;mobileLogo.height=28;mobileHead.append(mobileLogo,el('span','Team Matchup Tool'));board.append(mobileHead,exit);
+   const mobileHead=el('div',null,'p-mobile-focus-head');const mobileLogo=el('img',null,'p-mobile-focus-logo');mobileLogo.src='./tmt-logo.webp?v=0.14.0-r3';mobileLogo.alt='TMT';mobileLogo.width=28;mobileLogo.height=28;mobileHead.append(mobileLogo,el('span','Team Matchup Tool'));board.append(mobileHead,exit);
    const layout=el('div',null,'p-layout');layout.append(matrixPanel());board.append(layout,el('p',TMTI18n.t("Appariement terminé. Tous les matchs sont validés."),'p-completed-message'));syncPairingFocus();
  }else {document.body.classList.remove('workspace-focused');syncWorkspaceFocus();board.append(matrixPanel(),el('p',TMTI18n.t("Appariement terminé. Tous les matchs sont validés.")));}
  const completedFocus=board.classList.contains('p-focus-completed');

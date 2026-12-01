@@ -2279,3 +2279,8 @@ body>#armyTooltip.tip-overflow{overflow-y:auto;overflow-x:hidden;}
  #pairingDialog .p-active-board > .p-pool:is(.away,.own) > .p-cards{gap:10px!important;padding-inline:6px!important;}
 }
 
+
+/* R3: bound each line, including unusually long unbroken imported lists. */
+body>#armyTooltip{height:auto;max-inline-size:calc(100vw - 24px);overflow:hidden;overflow-wrap:anywhere;}
+body>#armyTooltip .army-tooltip-entry{min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal;break-inside:avoid;}
+body>#armyTooltip.tip-overflow{overflow-y:auto;overflow-x:hidden;}

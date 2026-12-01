@@ -623,3 +623,34 @@ body main>header #headerTitle .tmt-brand-logo{translate:0 -3.63%!important;}
 .tmt-language-menu{pointer-events:auto!important;box-sizing:border-box!important}
 
 #reportDialog.tmt-report-dialog{height:fit-content!important;min-height:0!important;max-height:calc(100dvh - 24px)!important;width:min(420px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;margin:auto!important;inset:0!important;overflow:auto!important}#reportDialog .muted:empty{display:none}#reportDialog form{margin:0}#reportDialog button{min-height:36px}
+
+/* R3: consent, reporting, shared header axis and transparent language die. */
+#dynamicDemoControls label.tmt-demo-consent{display:flex!important;flex-direction:row!important;align-items:flex-start!important;justify-content:flex-start!important;gap:8px!important;line-height:1.45;min-width:0;}
+#dynamicDemoControls label.tmt-demo-consent input[type=checkbox]{appearance:auto;width:15px!important;height:15px!important;min-width:15px!important;min-height:15px!important;flex:0 0 15px!important;margin:calc((1.45em - 15px)/2) 0 0!important;padding:0!important;align-self:flex-start!important;}
+#dynamicDemoControls .tmt-demo-consent span{min-width:0;}
+#reportDialog .tmt-report-fileinfo{display:flex;flex-direction:column;gap:4px;min-width:0;}
+#reportDialog .tmt-report-file{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+#reportDialog .tmt-report-file small{overflow-wrap:anywhere;min-width:0;}
+#reportDialog button.tmt-report-remove{font-size:11px!important;line-height:1.2;min-height:28px!important;padding:4px 8px!important;width:auto!important;flex:none;box-shadow:none;}
+#reportAdmin .tmt-report-body{display:grid;gap:10px;margin-top:12px;min-width:0;justify-items:start;}
+#reportAdmin .tmt-report-description{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;max-width:100%;}
+#reportAdmin .report-meta{margin:0;color:var(--muted);}
+#reportAdmin .tmt-report-body>label{display:grid!important;gap:5px;width:100%;margin:0;}
+#reportAdmin .tmt-report-body>label>:is(select,textarea){width:100%;min-width:0;}
+#reportAdmin .tmt-report-tech{max-width:100%;width:100%;font-size:12px;background:transparent;padding:6px 9px;}
+#reportAdmin .tmt-report-tech dl{display:grid;grid-template-columns:minmax(75px,max-content) minmax(0,1fr);gap:4px 10px;margin:9px 0 0;}
+#reportAdmin .tmt-report-tech dt{font-weight:600;}
+#reportAdmin .tmt-report-tech dd{margin:0;overflow-wrap:anywhere;min-width:0;}
+#reportAdmin .tmt-report-save{font-size:12px!important;min-height:32px!important;padding:5px 12px!important;margin:4px 0 0!important;justify-self:start;width:auto!important;}
+#tmtLang #tmtLangToggle{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;}
+#tmtLang #tmtLangToggle svg{width:45px;height:45px;max-width:none;max-height:none;overflow:visible;}
+#tmtLang #tmtLangToggle:focus-visible{outline:2px solid #a68a51;outline-offset:2px;}
+body main>header #headerTitle .tmt-brand-logo{translate:0 1.07142857%!important;align-self:center!important;}
+body main>header #headerTitle .brand-copy{display:grid!important;align-content:center!important;grid-template-rows:auto auto!important;gap:1px!important;}
+body main>header #headerTitle .brand-meta{align-items:center!important;}
+body main>header .header-account,body main>header #profileIdentity:not([hidden]),body main>header #profileEmblem{align-self:center!important;align-items:center!important;}
+@media (min-width:1024px){
+ body:is(.team-workspace,.admin-workspace):not(.workspace-focused) :is(#workspaceTabs,#adminTabs){justify-content:center!important;}
+ body:is(.team-workspace,.admin-workspace):not(.workspace-focused) :is(#workspaceNavigation,#admin) :is(#workspaceTabs,#adminTabs) .workspace-tab:not([hidden]){font-size:19px!important;min-height:34px!important;height:34px!important;}
+ body:is(.team-workspace,.admin-workspace):not(.workspace-focused) main>header #headerTitle .brand-title h1{font-size:22px!important;}
+}

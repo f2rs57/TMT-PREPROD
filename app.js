@@ -102,33 +102,30 @@ function installArmyTooltip(){
    if(!anchor||tip.hidden)return;
    const a=anchor.getBoundingClientRect(),v=window.visualViewport;
    const left=v?.offsetLeft||0,top=v?.offsetTop||0;
-   const right=Math.min(left+(v?.width||innerWidth),document.documentElement.clientWidth);
-   const bottom=Math.min(top+(v?.height||innerHeight),document.documentElement.clientHeight);
+   const right=left+(v?.width||document.documentElement.clientWidth),bottom=top+(v?.height||document.documentElement.clientHeight);
    if(!anchor.isConnected||!a.width||!a.height||a.bottom<=top||a.top>=bottom||a.right<=left||a.left>=right){hide();return;}
-   const margin=8,availW=Math.max(1,right-left-2*margin),availH=Math.max(1,bottom-top-2*margin);
+   const margin=12,gap=5,availW=Math.max(1,right-left-2*margin),availH=Math.max(1,bottom-top-2*margin);
    tip.classList.remove('tip-columns','tip-flow','tip-overflow');
-   Object.assign(tip.style,{left:'0px',top:'0px',width:'max-content',maxWidth:availW+'px',maxHeight:'none'});
-   // Try additional columns before allowing vertical scrolling on exceptional lists.
+   Object.assign(tip.style,{left:'0px',top:'0px',width:'max-content',maxWidth:availW+'px',height:'auto',maxHeight:'none'});
    if(tip.getBoundingClientRect().height>availH){
-     for(let count=2;count<=Math.max(1,Math.floor(availW/260));count++){
+     for(let count=2;count<=Math.min(4,Math.floor(availW/260));count++){
        tip.style.width=availW+'px';tip.style.setProperty('--tip-columns',count);tip.classList.add('tip-columns');
        if(tip.getBoundingClientRect().height<=availH)break;
      }
    }
    if(tip.getBoundingClientRect().height>availH){tip.classList.remove('tip-columns');tip.classList.add('tip-overflow');tip.style.width='max-content';tip.style.maxHeight=availH+'px';}
-   const origin=tip.getBoundingClientRect(),width=origin.width,height=origin.height;
    const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,Math.max(lo,hi)));
+   const {width,height}=tip.getBoundingClientRect();
    let x=clamp(a.left+(a.width-width)/2,left+margin,right-width-margin),y;
-   if(a.bottom+height+margin<=bottom)y=a.bottom;
-   else if(a.top-height>=top+margin)y=a.top-height;
-   else if(a.right+width+margin<=right){x=a.right;y=clamp(a.top,top+margin,bottom-height-margin);}
-   else if(a.left-width>=left+margin){x=a.left-width;y=clamp(a.top,top+margin,bottom-height-margin);}
-   else y=clamp(a.bottom,top+margin,bottom-height-margin);
-   tip.style.left=(x-origin.left)+'px';tip.style.top=(y-origin.top)+'px';
-   // Verify the actual rendered rectangle, including scrollbars and fractional pixels.
-   const box=tip.getBoundingClientRect();
-   tip.style.left=(parseFloat(tip.style.left)+clamp(box.left,left+margin,right-width-margin)-box.left)+'px';
-   tip.style.top=(parseFloat(tip.style.top)+clamp(box.top,top+margin,bottom-height-margin)-box.top)+'px';
+   if(a.bottom+gap+height<=bottom-margin)y=a.bottom+gap;
+   else if(a.top-gap-height>=top+margin)y=a.top-gap-height;
+   else if(a.right+gap+width<=right-margin){x=a.right+gap;y=a.top;}
+   else if(a.left-gap-width>=left+margin){x=a.left-gap-width;y=a.top;}
+   else y=a.bottom+gap;
+   x=clamp(x,left+margin,right-width-margin);y=clamp(y,top+margin,bottom-height-margin);
+   // Measure the fixed-position origin rather than assuming it is the visual viewport origin.
+   const origin=tip.getBoundingClientRect();tip.style.left=(x-origin.left)+'px';tip.style.top=(y-origin.top)+'px';
+   const box=tip.getBoundingClientRect();tip.style.left=(parseFloat(tip.style.left)+clamp(box.left,left+margin,right-box.width-margin)-box.left)+'px';tip.style.top=(parseFloat(tip.style.top)+clamp(box.top,top+margin,bottom-box.height-margin)-box.top)+'px';
  }
  function show(target){
    clearTimeout(closeTimer);if(target===anchor&&!tip.hidden)return;hide();
@@ -610,7 +607,7 @@ window.addEventListener('storage',e=>{if(localDemo||dynamicDemo)return;if(e.key=
 window.addEventListener('hashchange',()=>{const next=new URLSearchParams(location.hash.slice(1));if(dynamicDemo||next.has('sandbox')||localDemo||inviteToken||teamToken||next.get('local')==='1'||next.has('invite')||next.has('join'))location.reload();});
 window.addEventListener('beforeunload',e=>{if(roundDrafts.size){e.preventDefault();e.returnValue='';}});
 window.addEventListener('online',()=>reload());window.addEventListener('offline',()=>{if(localDemo)return;online=false;status();renderConflict();window.PairingUI?.syncStatus()});
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.0-logo02-r2-preprod',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.0-logo02-r3-preprod',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
 function startLocalDemo(guided=false){
  const tid=localDemo,own=tid+'-lux',away=tid+'-tuc',mid=tid+'-match';
  const players=window.TMTDemoSeed.map(p=>({...p,id:(p.team==='Team Alpha'?own:away)+'-'+p.display_order,team_id:p.team==='Team Alpha'?own:away,name:p.nickname}));
