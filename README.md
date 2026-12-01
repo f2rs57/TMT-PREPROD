@@ -1,4 +1,4 @@
-# TMT v0.14.0 R5.1 — PREPROD
+# TMT v0.14.0 R5.2 — PREPROD
 
 Frontend de recette uniquement. Projet Supabase : `extzlmrdendohfsyutbl`. Les fichiers SQL, le moteur serveur et les sauvegardes ne sont pas inclus.
 
@@ -15,3 +15,5 @@ R4 : bornage des infobulles, axe de la ligne version/signature, alignement des p
 R5 : onglets PC à gauche ; panneaux de ronde équilibrés, séparateur central, actions à droite, espacements des libellés et du trait horizontal. Styles des boutons conservés. Aucun changement SQL ni moteur.
 
 R5.1 : bornage renforcé des infobulles en coordonnées physiques, prise en compte du zoom CSS et contrôle après rendu, cache distinct. Aucun changement de design, SQL ou moteur. Validation sur site réel encore nécessaire.
+
+R5.2 : correction du numéro affiché dans index.html, ouverture des infobulles des en-têtes de ligne vers l’intérieur de la matrice, bornage sur la fenêtre conservé. Aucun changement SQL ou moteur.
