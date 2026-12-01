@@ -1,4 +1,4 @@
-# TMT v0.14.0 R5.6 — PREPROD
+# TMT v0.14.0 R5.7.1 — PREPROD
 
 Frontend de recette uniquement. Projet Supabase : `extzlmrdendohfsyutbl`. Les fichiers SQL, le moteur serveur et les sauvegardes ne sont pas inclus.
 
@@ -43,3 +43,12 @@ R5.6 — suite de la recette : S01–S04 / O21 / C01–C04
 - Les 20 corrections R5.5 sont conservées. Aucune modification du moteur, de la base ni des autorisations.
 
 Déploiement R5.6 : le patch cumulatif est calculé par rapport à R5.4.2 (7 fichiers), et peut aussi remplacer les fichiers correspondants de R5.5. Le ZIP complet comporte les 44 fichiers frontend. Recette réelle E et sauvegarde/audit PROD obligatoires avant migration.
+
+R5.7 — bandeau secondaire et en-tête smartphone
+- Sous les onglets : déploiement, scénario, ronde (sélecteur unique), alignés à droite ; valeurs non renseignées affichées « n.c. ».
+- En-tête smartphone : emplacements latéraux symétriques et texte centré ; place du compte réservée dès la connexion.
+- Remplace le placement au-dessus des onglets prévu en S02 de R5.6.
+- Aucun changement des données, du moteur ni des autorisations.
+
+
+R5.7.1 — restauration de la géométrie compacte de l’en-tête smartphone : logo et compte sur un axe commun au niveau des fioritures, titre et signature centrés. Bandeau de ronde et corrections précédentes conservés. Version du cache actualisée.

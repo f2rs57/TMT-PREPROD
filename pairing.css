@@ -2563,3 +2563,48 @@ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-activ
 @media(min-width:701px) and (max-width:1200px){
  html body:is(.team-workspace,.admin-workspace):not(.workspace-focused) main{padding-top:70px!important;}
 }
+
+/* Round context strip: shared by all authenticated team workspaces. */
+html body.team-workspace:not(.workspace-focused) #workspaceNavigation:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr);gap:0!important;align-items:stretch!important;border-bottom:0!important;}
+html body.team-workspace:not(.workspace-focused) #workspaceNavigation #workspaceTabs{width:100%!important;border-bottom:1px solid #cfbfa2!important;}
+html body.team-workspace #roundIntro #scenarioBadges{display:none!important;}
+html body.team-workspace:not(.workspace-focused) #workspaceRoundBar{display:flex;justify-content:flex-end;align-items:center;gap:12px;min-width:0;padding:6px 0 5px;border-bottom:1px solid #e1d7c3;box-sizing:border-box;font:400 12px/1.2 "TMT Lato",Arial,sans-serif;color:#655b4a;}
+html body.team-workspace #workspaceRoundBar .workspace-round-info{min-width:0;max-width:45%;overflow-wrap:anywhere;text-align:right;}
+html body.team-workspace #workspaceRoundBar .workspace-round-info + .workspace-round-info{border-inline-start:1px solid #d6c6a9;padding-inline-start:12px;}
+html body.team-workspace #workspaceRoundBar .is-unset{color:#827663;}
+html body.team-workspace #workspaceRoundBar #workspaceRoundSlot{flex:0 0 auto;margin:0!important;padding:0!important;}
+html body.team-workspace #workspaceRoundBar #round{min-height:28px!important;height:28px!important;width:108px;font-size:12px!important;font-weight:400!important;}
+@media(max-width:700px){
+ html body.team-workspace:not(.workspace-focused) #contextSection{grid-template-columns:minmax(0,1fr)!important;}
+ html body.team-workspace:not(.workspace-focused) #workspaceRoundBar{gap:7px;padding-block:5px;font-size:11px;}
+ html body.team-workspace #workspaceRoundBar .workspace-round-info{max-width:40%;}
+ html body.team-workspace #workspaceRoundBar .workspace-round-info + .workspace-round-info{padding-inline-start:7px;}
+ html body.team-workspace #workspaceRoundBar #round{width:85px;min-height:26px!important;height:26px!important;font-size:11px!important;padding-inline:5px 16px;}
+}
+
+/* R5.7 — symmetrical mobile header: equal side slots, centered brand copy.
+   Keep the empty account slot on login so the brand does not shift on sign-in. */
+@media(max-width:700px){
+ html body:not(.workspace-focused) main > header:has(#headerTitle){--tmt-mobile-side:38px;display:grid!important;grid-template-columns:minmax(0,1fr) var(--tmt-mobile-side)!important;gap:6px!important;padding-inline:0!important;align-items:center!important;}
+ html body:not(.workspace-focused) main > header:has(#headerTitle) #headerTitle{display:grid!important;grid-template-columns:var(--tmt-mobile-side) minmax(0,1fr)!important;gap:6px!important;width:100%!important;align-items:center!important;}
+ html body:not(.workspace-focused) main > header:has(#headerTitle) #headerTitle .tmt-brand-logo{width:var(--tmt-mobile-side)!important;height:var(--tmt-mobile-side)!important;justify-self:center!important;translate:none!important;}
+ html body:not(.workspace-focused) main > header:has(#headerTitle) #headerTitle .brand-copy{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;height:auto!important;min-height:38px;align-content:center!important;justify-items:center!important;gap:2px!important;text-align:center!important;}
+ html body:not(.workspace-focused) main > header:has(#headerTitle) #headerTitle .brand-title{width:100%!important;align-self:center!important;text-align:center!important;}
+ html body:not(.workspace-focused) main > header:has(#headerTitle) #headerTitle .brand-title h1{width:100%!important;text-align:center!important;white-space:normal!important;font-size:clamp(12px,3.8vw,16px)!important;line-height:1.13!important;}
+ html body:not(.workspace-focused) main > header:has(#headerTitle) #headerTitle .brand-meta{justify-content:center!important;align-self:center!important;flex-wrap:wrap!important;white-space:normal!important;gap:1px 4px!important;width:100%!important;}
+ html body:not(.workspace-focused) main > header:has(#headerTitle) #headerTitle .brand-meta>small,html body:not(.workspace-focused) main > header:has(#headerTitle) #headerTitle .brand-meta>.brand-signature{font-size:clamp(7px,2.1vw,8.5px)!important;}
+ html body:not(.workspace-focused) main > header:has(#headerTitle) .header-account{width:var(--tmt-mobile-side)!important;max-width:var(--tmt-mobile-side)!important;min-width:0!important;margin:0!important;justify-self:end!important;}
+}
+
+/* R5.7.1 — restore the compact pre-0.14 mobile masthead geometry.
+   The ornament is an L-shaped frame, not a full square exclusion zone. */
+@media(max-width:700px){
+ html body:not(.workspace-focused) main,
+ html body:is(.team-workspace,.admin-workspace):not(.workspace-focused) main{padding-top:10px!important;}
+ html body:not(.workspace-focused) main > header:has(#headerTitle){width:min(100%,calc(100vw - 52px))!important;max-width:none!important;margin-inline:auto!important;padding:10px 0 8px!important;min-height:62px!important;--tmt-mobile-side:38px;}
+ html body:not(.workspace-focused) main > header:has(#headerTitle) #headerTitle .brand-copy{min-height:38px!important;grid-template-rows:auto auto!important;gap:3px!important;}
+ html body:not(.workspace-focused) main > header:has(#headerTitle) #headerTitle .brand-title h1{font-size:clamp(14px,4.1vw,17px)!important;line-height:1.08!important;}
+ html body:not(.workspace-focused) main > header:has(#headerTitle) #headerTitle .brand-meta{flex-direction:column!important;flex-wrap:nowrap!important;align-items:center!important;gap:1px!important;line-height:1.15!important;}
+ html body:not(.workspace-focused) main > header:has(#headerTitle) #headerTitle .brand-meta>small,
+ html body:not(.workspace-focused) main > header:has(#headerTitle) #headerTitle .brand-meta>.brand-signature{font-size:9px!important;line-height:1.15!important;white-space:nowrap!important;border:0!important;padding:0!important;}
+}
