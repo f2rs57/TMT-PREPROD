@@ -650,7 +650,7 @@ body main>header #headerTitle .brand-copy{display:grid!important;align-content:c
 body main>header #headerTitle .brand-meta{align-items:center!important;}
 body main>header .header-account,body main>header #profileIdentity:not([hidden]),body main>header #profileEmblem{align-self:center!important;align-items:center!important;}
 @media (min-width:1024px){
- body:is(.team-workspace,.admin-workspace):not(.workspace-focused) :is(#workspaceTabs,#adminTabs){justify-content:center!important;}
+ body:is(.team-workspace,.admin-workspace):not(.workspace-focused) :is(#workspaceTabs,#adminTabs){justify-content:flex-start!important;}
  body:is(.team-workspace,.admin-workspace):not(.workspace-focused) :is(#workspaceNavigation,#admin) :is(#workspaceTabs,#adminTabs) .workspace-tab:not([hidden]){font-size:19px!important;min-height:34px!important;height:34px!important;}
  body:is(.team-workspace,.admin-workspace):not(.workspace-focused) main>header #headerTitle .brand-title h1{font-size:22px!important;}
 }

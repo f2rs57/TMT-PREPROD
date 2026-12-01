@@ -92,10 +92,10 @@ const factionTints={"BH":"#753800","DL":"#a66ac5","DE":"#5a3286","DH":"#c3a300",
 // formatted list and the card selection buttons retain their usual actions.
 function installArmyTooltip(){
  const tip=$('armyTooltip');
- let anchor=null,owner=null,openTimer,closeTimer;
+ let anchor=null,owner=null,openTimer,closeTimer,checkFrame=0;
  const observer=new MutationObserver(()=>{if(anchor&&(!anchor.isConnected||!anchor.getClientRects().length))hide();});
  function hide(){
-   clearTimeout(openTimer);clearTimeout(closeTimer);observer.disconnect();
+   clearTimeout(openTimer);clearTimeout(closeTimer);cancelAnimationFrame(checkFrame);checkFrame=0;observer.disconnect();
    owner?.removeAttribute('aria-describedby');anchor=null;owner=null;
    if(topLayer&&tip.matches(':popover-open'))tip.hidePopover();tip.hidden=true;
  }
@@ -120,18 +120,29 @@ function installArmyTooltip(){
    tip.style.visibility='hidden';
    tip.classList.remove('tip-columns','tip-flow','tip-overflow');
    Object.assign(tip.style,{left:'0px',top:'0px',width:'max-content',maxWidth:availW+'px',height:'auto',maxHeight:'none'});
-   const initialW=Math.min(availW,Math.ceil(tip.getBoundingClientRect().width));
+   // Convert viewport pixels to the tooltip's own CSS pixels. This also
+   // covers a zoomed containing block in the non-popover fallback.
+   const scaleOrigin=tip.getBoundingClientRect();
+   tip.style.left='100px';tip.style.top='100px';
+   const scaleProbe=tip.getBoundingClientRect();
+   const cssScaleX=(scaleProbe.left-scaleOrigin.left)/100||1;
+   const cssScaleY=(scaleProbe.top-scaleOrigin.top)/100||1;
+   tip.style.left='0px';tip.style.top='0px';
+   const cssW=Math.max(1,Math.floor(availW/cssScaleX));
+   const cssH=Math.max(1,Math.floor(availH/cssScaleY));
+   tip.style.maxWidth=cssW+'px';
+   const initialW=Math.min(cssW,Math.ceil(tip.getBoundingClientRect().width/cssScaleX));
    tip.style.width=initialW+'px';
    if(tip.getBoundingClientRect().height>availH){
      for(let count=2;count<=Math.min(4,Math.floor(availW/260));count++){
-       tip.style.width=availW+'px';tip.style.setProperty('--tip-columns',count);tip.classList.add('tip-columns');
+       tip.style.width=cssW+'px';tip.style.setProperty('--tip-columns',count);tip.classList.add('tip-columns');
        if(tip.getBoundingClientRect().height<=availH)break;
      }
    }
    if(tip.getBoundingClientRect().height>availH){
      tip.classList.remove('tip-columns');tip.classList.add('tip-overflow');
      // A long list gets the available width before vertical scrolling is needed.
-     tip.style.width=availW+'px';tip.style.maxHeight=availH+'px';
+     tip.style.width=cssW+'px';tip.style.maxHeight=cssH+'px';
    }
    const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,Math.max(lo,hi)));
    const {width,height}=tip.getBoundingClientRect();
@@ -142,15 +153,30 @@ function installArmyTooltip(){
    else if(a.left-gap-width>=bounds.left){x=a.left-gap-width;y=a.top;}
    else y=a.bottom+gap;
    x=clamp(x,bounds.left,bounds.right-width);y=clamp(y,bounds.top,bounds.bottom-height);
-   // Use measured origin, then check the *final* rendered box on all four sides.
-   const origin=tip.getBoundingClientRect();tip.style.left=(x-origin.left)+'px';tip.style.top=(y-origin.top)+'px';
-   for(let i=0;i<2;i++){
-     const box=tip.getBoundingClientRect();
-     const dx=clamp(box.left,bounds.left,bounds.right-box.width)-box.left;
-     const dy=clamp(box.top,bounds.top,bounds.bottom-box.height)-box.top;
-     if(Math.abs(dx)<.1&&Math.abs(dy)<.1)break;
-     tip.style.left=(parseFloat(tip.style.left)+dx)+'px';tip.style.top=(parseFloat(tip.style.top)+dy)+'px';
-   }
+   // Use physical viewport coordinates. At either edge, align the popup
+   // inside the viewport, never to a negative offset from the matrix cell.
+   // Measure the fixed-position coordinate scale as well (CSS zoom / fallback).
+   const origin=tip.getBoundingClientRect();
+   const sx=cssScaleX,sy=cssScaleY;
+   tip.style.left=((x-origin.left)/sx)+'px';tip.style.top=((y-origin.top)/sy)+'px';
+   const correct=()=>{
+     if(!anchor||tip.hidden)return;
+     // Clamp the actual rendered rectangle, not its assumed CSS coordinates.
+     for(let i=0;i<3;i++){
+       const box=tip.getBoundingClientRect();
+       const dx=clamp(box.left,bounds.left,bounds.right-box.width)-box.left;
+       const dy=clamp(box.top,bounds.top,bounds.bottom-box.height)-box.top;
+       if(Math.abs(dx)<.1&&Math.abs(dy)<.1)break;
+       tip.style.left=(parseFloat(tip.style.left)+dx/sx)+'px';
+       tip.style.top=(parseFloat(tip.style.top)+dy/sy)+'px';
+     }
+   };
+   correct();
+   // Recheck after the browser has painted the top layer; no stale callbacks
+   // from a previous player may move a new tooltip.
+   cancelAnimationFrame(checkFrame);
+   const current=anchor;
+   checkFrame=requestAnimationFrame(()=>{checkFrame=0;if(anchor===current)correct();});
    tip.style.visibility='visible';
  }
  function show(target){
@@ -636,7 +662,7 @@ window.addEventListener('storage',e=>{if(localDemo||dynamicDemo)return;if(e.key=
 window.addEventListener('hashchange',()=>{const next=new URLSearchParams(location.hash.slice(1));if(dynamicDemo||next.has('sandbox')||localDemo||inviteToken||teamToken||next.get('local')==='1'||next.has('invite')||next.has('join'))location.reload();});
 window.addEventListener('beforeunload',e=>{if(roundDrafts.size){e.preventDefault();e.returnValue='';}});
 window.addEventListener('online',()=>reload());window.addEventListener('offline',()=>{if(localDemo)return;online=false;status();renderConflict();window.PairingUI?.syncStatus()});
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.0-logo02-r4-preprod',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.0-logo02-r5.1-preprod',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
 function startLocalDemo(guided=false){
  const tid=localDemo,own=tid+'-lux',away=tid+'-tuc',mid=tid+'-match';
  const players=window.TMTDemoSeed.map(p=>({...p,id:(p.team==='Team Alpha'?own:away)+'-'+p.display_order,team_id:p.team==='Team Alpha'?own:away,name:p.nickname}));
