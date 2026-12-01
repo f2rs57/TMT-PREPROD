@@ -146,21 +146,15 @@ function installArmyTooltip(){
    }
    const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,Math.max(lo,hi)));
    const {width,height}=tip.getBoundingClientRect();
-   // Row headers are the home team's left column in both matrices.
-   // Open inward, not centered on the name (which is near the left edge).
-   const cell=anchor.closest('th,td');
-   const ownRow=cell?.cellIndex===0&&!!cell.closest('tbody');
-   let x=a.left+(a.width-width)/2,y;
-   if(ownRow){
-     const edge=cell.getBoundingClientRect().right+gap;
-     // Keep the entire list visible: overlap the row only when it is too wide.
-     x=Math.max(bounds.left,Math.min(edge,bounds.right-width));
-     y=a.top;
-   }else if(a.bottom+gap+height<=bounds.bottom)y=a.bottom+gap;
+   // R5.3: one policy for every list trigger. Horizontal placement belongs
+   // to the visible viewport, never to a matrix cell, a card or a team.
+   // Center in that viewport; keep the pointer outside the tooltip vertically
+   // whenever there is enough room. All coordinates are measured below.
+   let x=bounds.left+(availW-width)/2,y;
+   if(a.bottom+gap+height<=bounds.bottom)y=a.bottom+gap;
    else if(a.top-gap-height>=bounds.top)y=a.top-gap-height;
-   else if(a.right+gap+width<=bounds.right){x=a.right+gap;y=a.top;}
-   else if(a.left-gap-width>=bounds.left){x=a.left-gap-width;y=a.top;}
-   else y=a.bottom+gap;
+   else if(bounds.bottom-a.bottom>=a.top-bounds.top)y=a.bottom+gap;
+   else y=a.top-gap-height;
    x=clamp(x,bounds.left,bounds.right-width);y=clamp(y,bounds.top,bounds.bottom-height);
    // Use physical viewport coordinates. At either edge, align the popup
    // inside the viewport, never to a negative offset from the matrix cell.
@@ -671,7 +665,7 @@ window.addEventListener('storage',e=>{if(localDemo||dynamicDemo)return;if(e.key=
 window.addEventListener('hashchange',()=>{const next=new URLSearchParams(location.hash.slice(1));if(dynamicDemo||next.has('sandbox')||localDemo||inviteToken||teamToken||next.get('local')==='1'||next.has('invite')||next.has('join'))location.reload();});
 window.addEventListener('beforeunload',e=>{if(roundDrafts.size){e.preventDefault();e.returnValue='';}});
 window.addEventListener('online',()=>reload());window.addEventListener('offline',()=>{if(localDemo)return;online=false;status();renderConflict();window.PairingUI?.syncStatus()});
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.0-logo02-r5.2-preprod',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.0-logo02-r5.3-preprod',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
 function startLocalDemo(guided=false){
  const tid=localDemo,own=tid+'-lux',away=tid+'-tuc',mid=tid+'-match';
  const players=window.TMTDemoSeed.map(p=>({...p,id:(p.team==='Team Alpha'?own:away)+'-'+p.display_order,team_id:p.team==='Team Alpha'?own:away,name:p.nickname}));

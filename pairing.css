@@ -2330,3 +2330,24 @@ body.captain-workspace[data-workspace-view=summary] #captainControls :is(h2,h3){
 
 /* R5.1: no off-screen visual overflow; JS sets the precise viewport bounds. */
 body>#armyTooltip{min-width:0!important;min-height:0!important;max-inline-size:var(--tmt-tip-max-inline,none);box-sizing:border-box!important;overflow-x:hidden!important;}
+
+/* R5.3 — action buttons share the header height ceiling. Interactive game
+   cards, matrix cells, tabs, profile tiles and drop target are not action bars. */
+:root{--tmt-action-max:34px;}
+@media(max-width:600px){:root{--tmt-action-max:32px;}}
+/* Specificity deliberately wins over old per-panel sizing, but not visibility. */
+html body :is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#tmt-action-rule,button):not([hidden],.workspace-tab,.person,.p-card,.foe,.emblem,.score,.supplement-head,.supplement-toggle,.tmt-drop,.tmt-status-message,.p-matrix-hold,.workspace-focus,.p-focus,.p-focus-exit,.tournament-toggle,.tournament-icon,#accountToggle,.tmt-language-choice,.team-picker-option){
+ box-sizing:border-box!important;min-height:0!important;max-height:var(--tmt-action-max)!important;height:auto!important;padding-block:4px!important;align-items:center!important;justify-content:center!important;text-align:center!important;vertical-align:middle;line-height:1.15!important;
+}
+html body main > header .header-actions button:not([hidden]){height:var(--tmt-action-max)!important;}
+/* Preserve the shared footprint of the two footer icons at the same ceiling. */
+html body main .site-brand .tmt-footer-actions > #tmtLang,
+html body main .site-brand .tmt-footer-actions :is(#reportBug,#tmtLangToggle){width:var(--tmt-action-max)!important;height:var(--tmt-action-max)!important;min-width:var(--tmt-action-max)!important;min-height:var(--tmt-action-max)!important;flex-basis:var(--tmt-action-max)!important;padding:0!important;}
+html body main .site-brand .tmt-footer-actions #tmtLangToggle svg{width:var(--tmt-action-max)!important;height:var(--tmt-action-max)!important;max-width:var(--tmt-action-max)!important;max-height:var(--tmt-action-max)!important;}
+/* Header reference and the previously validated round-field alignment. */
+html body :is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#refresh,#logout){height:var(--tmt-action-max)!important;min-height:var(--tmt-action-max)!important;}
+@media (min-width:1024px) and (min-height:600px){
+ html body.captain-workspace[data-workspace-view=summary] #captainControls :is(#saveRound,#createMatch):is(#tmt-action-rule,button):is(#tmt-action-rule,button){height:34px!important;min-height:34px!important;}
+ html body.summary-tight.captain-workspace[data-workspace-view=summary] #captainControls :is(#saveRound,#createMatch):is(#tmt-action-rule,button):is(#tmt-action-rule,button){height:28px!important;min-height:28px!important;}
+}
+html body main .site-brand .tmt-footer-actions :is(#reportBug,#tmtLangToggle):is(#tmt-action-rule,button):is(#tmt-action-rule,button){padding:0!important;height:var(--tmt-action-max)!important;min-height:var(--tmt-action-max)!important;}
