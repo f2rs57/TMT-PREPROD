@@ -2351,3 +2351,48 @@ html body :is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#tmt-actio
  html body.summary-tight.captain-workspace[data-workspace-view=summary] #captainControls :is(#saveRound,#createMatch):is(#tmt-action-rule,button):is(#tmt-action-rule,button){height:28px!important;min-height:28px!important;}
 }
 html body main .site-brand .tmt-footer-actions :is(#reportBug,#tmtLangToggle):is(#tmt-action-rule,button):is(#tmt-action-rule,button){padding:0!important;height:var(--tmt-action-max)!important;min-height:var(--tmt-action-max)!important;}
+
+/* R5.4 — read-only hover cards must not mask other triggers. */
+body>#armyTooltip:not(.tip-overflow){pointer-events:none;}
+body>#armyTooltip.tip-overflow{pointer-events:auto;}
+
+/* R5.4 — Approved action families, shared by every role and viewport.
+   T1 champagne, T4 muted danger, T5 report filters only; typography A.
+   Keep existing control geometry where it has a specific compact layout. */
+html body button:is(.tmt-action-primary,.tmt-action-danger,.tmt-report-filter,.access-generate,.access-revoke):not([hidden]) {
+ font-family:"TMT Lato",Arial,sans-serif!important;font-size:13px!important;font-weight:400!important;
+ display:inline-flex;align-items:center!important;justify-content:center!important;text-align:center!important;
+ gap:6px;line-height:1.15!important;min-width:0;max-width:100%;padding-inline:10px;
+ border-radius:8px;white-space:normal;overflow-wrap:normal;
+}
+html body button:is(.tmt-action-primary,.access-generate):not(:disabled){
+ background:linear-gradient(#eee0c4,#ddc9a4)!important;color:#43331d!important;
+ border-color:#b7a079!important;border-bottom-color:#a68b60!important;box-shadow:0 1px 0 #b8a17c!important;
+}
+html body button:is(.tmt-action-primary,.access-generate):not(:disabled):hover{background:linear-gradient(#e9d8b8,#d6bc8e)!important;}
+html body button:is(.tmt-action-danger,.access-revoke):not(:disabled){
+ background:#f3e5de!important;color:#843c34!important;border-color:#c79b91!important;box-shadow:none!important;
+}
+html body button:is(.tmt-action-danger,.access-revoke):not(:disabled):hover{background:#ead2c8!important;}
+html body #reportAdmin button.tmt-report-filter:not(:disabled){
+ background:transparent!important;color:#39332b!important;border-color:#d6c9b0!important;border-radius:6px!important;box-shadow:none!important;
+}
+html body #reportAdmin button.tmt-report-filter[aria-pressed=true]:not(:disabled){
+ background:#e8ddc7!important;border-color:#aa9268!important;box-shadow:inset 0 -2px #aa9268!important;
+}
+html body #reportAdmin button.tmt-report-filter:not(:disabled):hover{border-color:#aa9268!important;}
+html body #reportAdmin button.tmt-report-filter .tmt-status-dot{flex:none;margin:0;}
+html body button:is(.tmt-action-primary,.tmt-action-danger,.tmt-report-filter,.access-generate,.access-revoke):disabled{
+ background:#efede7!important;color:#938f86!important;border-color:#dfdcd4!important;box-shadow:none!important;opacity:1;cursor:default;
+}
+html body button:is(.tmt-action-primary,.tmt-action-danger,.tmt-report-filter,.access-generate,.access-revoke):focus-visible{outline:2px solid #a68a51;outline-offset:2px;}
+@media(max-width:600px){html body button:is(.tmt-action-primary,.tmt-action-danger,.tmt-report-filter,.access-generate,.access-revoke):not([hidden]){padding-inline:8px;}}
+/* T1/T4/T5 standard actions use the same height as the header controls;
+   compact round controls retain their existing alignment with selects. */
+html body button:is(.tmt-action-primary,.tmt-action-danger,.tmt-report-filter,.access-generate,.access-revoke):is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#tmt-action-rule,button):not([hidden]){
+ height:var(--tmt-action-max)!important;min-height:var(--tmt-action-max)!important;
+ font-size:13px!important;font-weight:400!important;
+}
+@media (min-width:1024px) and (min-height:600px){
+ html body.summary-tight.captain-workspace[data-workspace-view=summary] #captainControls :is(#saveRound,#createMatch):is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#tmt-action-rule,button){height:28px!important;min-height:28px!important;}
+}

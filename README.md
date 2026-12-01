@@ -1,4 +1,4 @@
-# TMT v0.14.0 R5.3 — PREPROD
+# TMT v0.14.0 R5.4 — PREPROD
 
 Frontend de recette uniquement. Projet Supabase : `extzlmrdendohfsyutbl`. Les fichiers SQL, le moteur serveur et les sauvegardes ne sont pas inclus.
 
@@ -18,4 +18,4 @@ R5.1 : bornage renforcé des infobulles en coordonnées physiques, prise en comp
 
 R5.2 : correction du numéro affiché dans index.html, ouverture des infobulles des en-têtes de ligne vers l’intérieur de la matrice, bornage sur la fenêtre conservé. Aucun changement SQL ou moteur.
 
-R5.3 : infobulles centrées horizontalement dans le viewport pour tous les joueurs, fioritures ancrées à la fenêtre, encadrement des captures et hauteur commune des boutons d’action. Démonstration historique préservée. Aucun changement SQL ou moteur.
+R5.4 : fioritures à 15 px des bords du viewport ; infobulles ancrées au pointeur à l’ouverture, repositionnées aux bords. Boutons T1 champagne soutenu, T4 rouge brun et filtres de statut des signalements T5 : Lato normal (A), règles communes à tous les rôles et modes d’affichage. Autres familles inchangées. Démonstration historique préservée. Aucun changement SQL ou moteur.

@@ -92,11 +92,22 @@ const factionTints={"BH":"#753800","DL":"#a66ac5","DE":"#5a3286","DH":"#c3a300",
 // formatted list and the card selection buttons retain their usual actions.
 function installArmyTooltip(){
  const tip=$('armyTooltip');
- let anchor=null,owner=null,openTimer,closeTimer,checkFrame=0;
- const observer=new MutationObserver(()=>{if(anchor&&(!anchor.isConnected||!anchor.getClientRects().length))hide();});
+ let anchor=null,owner=null,openTimer,closeTimer,checkFrame=0,openingPoint=null,pendingTarget=null,pendingPoint=null,lastPointer=null;
+ const observer=new MutationObserver(()=>{
+   const current=anchor||pendingTarget;
+   if(!current||current.isConnected&&current.getClientRects().length)return;
+   const point=lastPointer;hide();
+   // Pairing can replace the matrix while the mouse is stationary. Reacquire
+   // the live trigger underneath the pointer instead of losing the hover.
+   if(point)requestAnimationFrame(()=>{
+     if(lastPointer!==point)return;
+     const next=trigger(document.elementFromPoint(point.x,point.y));
+     if(next)show(next,point);
+   });
+ });
  function hide(){
    clearTimeout(openTimer);clearTimeout(closeTimer);cancelAnimationFrame(checkFrame);checkFrame=0;observer.disconnect();
-   owner?.removeAttribute('aria-describedby');anchor=null;owner=null;
+   owner?.removeAttribute('aria-describedby');anchor=null;owner=null;openingPoint=null;pendingTarget=null;pendingPoint=null;
    if(topLayer&&tip.matches(':popover-open'))tip.hidePopover();tip.hidden=true;
  }
  // Use a manual top-layer popover when available: it cannot be clipped by
@@ -146,15 +157,14 @@ function installArmyTooltip(){
    }
    const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,Math.max(lo,hi)));
    const {width,height}=tip.getBoundingClientRect();
-   // R5.3: one policy for every list trigger. Horizontal placement belongs
-   // to the visible viewport, never to a matrix cell, a card or a team.
-   // Center in that viewport; keep the pointer outside the tooltip vertically
-   // whenever there is enough room. All coordinates are measured below.
-   let x=bounds.left+(availW-width)/2,y;
-   if(a.bottom+gap+height<=bounds.bottom)y=a.bottom+gap;
-   else if(a.top-gap-height>=bounds.top)y=a.top-gap-height;
-   else if(bounds.bottom-a.bottom>=a.top-bounds.top)y=a.bottom+gap;
-   else y=a.top-gap-height;
+   // R5.4: anchor at the pointer when the tooltip opens, for every matrix.
+   // Keyboard focus falls back to the trigger. Flip each axis independently
+   // before clamping the measured rectangle to the visual viewport.
+   const pointerGap=12;
+   const px=openingPoint?openingPoint.x:a.left,py=openingPoint?openingPoint.y:a.bottom;
+   let x=px+pointerGap,y=py+pointerGap;
+   if(x+width>bounds.right&&px-pointerGap-width>=bounds.left)x=px-pointerGap-width;
+   if(y+height>bounds.bottom&&py-pointerGap-height>=bounds.top)y=py-pointerGap-height;
    x=clamp(x,bounds.left,bounds.right-width);y=clamp(y,bounds.top,bounds.bottom-height);
    // Use physical viewport coordinates. At either edge, align the popup
    // inside the viewport, never to a negative offset from the matrix cell.
@@ -182,32 +192,52 @@ function installArmyTooltip(){
    checkFrame=requestAnimationFrame(()=>{checkFrame=0;if(anchor===current)correct();});
    tip.style.visibility='visible';
  }
- function show(target){
+ function show(target,point=null){
    clearTimeout(closeTimer);if(target===anchor&&!tip.hidden)return;hide();
    if(!target.isConnected||!target.getClientRects().length)return;
    const player=data?.players.find(p=>String(p.id)===target.dataset.armyPlayer);if(!player)return;
    const lines=String(player.army_list??'').split(/[\r\n\u2028\u2029]+/).map(s=>s.trim()).filter(Boolean);
    tip.replaceChildren(...(lines.length?lines.map(line=>el('div',line.replace(/^(\d+)\s*([-–—])\s*(\S+)/,'$1\u00a0$2\u00a0$3'),'army-tooltip-entry')):[el('div',TMTI18n.t("Liste d’armée non renseignée."),'army-tooltip-entry')]));
-   anchor=target;owner=target.closest('button')||target;owner.setAttribute('aria-describedby',tip.id);
+   anchor=target;openingPoint=point;owner=target.closest('button')||target;owner.setAttribute('aria-describedby',tip.id);
    tip.style.visibility='hidden';tip.hidden=false;
    if(topLayer&&tip.hasAttribute('popover')&&!tip.matches(':popover-open')){try{tip.showPopover();}catch{tip.removeAttribute('popover');}}
    tip.scrollTop=0;tip.scrollLeft=0;place();
    observer.observe($('app'),{childList:true,subtree:true});
  }
  function dismissSoon(){
-   clearTimeout(openTimer);clearTimeout(closeTimer);
+   clearTimeout(openTimer);pendingTarget=null;pendingPoint=null;clearTimeout(closeTimer);
    closeTimer=setTimeout(()=>{if(!tip.matches(':hover')&&!anchor?.matches(':hover')&&!owner?.matches(':focus-visible'))hide();},150);
  }
  const trigger=node=>node instanceof Element?node.closest('[data-army-player]'):null;
+ function queueHover(target,point){
+   if(!target)return;
+   clearTimeout(closeTimer);
+   if(target===anchor&&!tip.hidden)return;
+   if(target===pendingTarget){pendingPoint=point;return;}
+   clearTimeout(openTimer);pendingTarget=target;pendingPoint=point;
+   observer.observe($('app'),{childList:true,subtree:true});
+   openTimer=setTimeout(()=>{
+     const p=pendingPoint;pendingTarget=null;pendingPoint=null;
+     if(!p)return;
+     const live=trigger(document.elementFromPoint(p.x,p.y));
+     if(live)show(live,p);else hide();
+   },180);
+ }
  document.addEventListener('pointerover',e=>{
    if(e.pointerType==='touch')return;
+   lastPointer={x:e.clientX,y:e.clientY};
    if(tip.contains(e.target)){clearTimeout(closeTimer);return;}
-   const target=trigger(e.target);if(!target||target.contains(e.relatedTarget))return;
-   clearTimeout(openTimer);clearTimeout(closeTimer);openTimer=setTimeout(()=>show(target),180);
+   const target=trigger(e.target);if(target)queueHover(target,lastPointer);
  });
+ document.addEventListener('pointermove',e=>{
+   if(e.pointerType==='touch')return;
+   lastPointer={x:e.clientX,y:e.clientY};
+   const target=trigger(e.target);if(target)queueHover(target,lastPointer);
+ },{passive:true});
  document.addEventListener('pointerout',e=>{
    if(e.pointerType==='touch')return;
-   const target=trigger(e.target);if(tip.contains(e.target)||target&&!target.contains(e.relatedTarget))dismissSoon();
+   const target=trigger(e.target);
+   if(tip.contains(e.target)||target&&!target.contains(e.relatedTarget))dismissSoon();
  });
  document.addEventListener('focusin',e=>{
    const target=trigger(e.target)||e.target.closest('.p-card')?.querySelector('[data-army-player]');
@@ -510,7 +540,7 @@ function show(){const logged=!!session; $('login').hidden=logged||!!inviteToken|
  if(matrixMode||inWorkspace()){const tbl=$('matrix');tbl.replaceChildren();$('matrixContext').textContent=TMTI18n.t("Ronde ")+context.r+' · '+(teams().find(t=>t.id===context.team)?.name||'—')+' / '+(teams().find(t=>t.id===context.away)?.name||'—');if(m&&w){const head=tbl.createTHead(),h=head.insertRow();h.append(el('th',''));for(const q of opps){const th=el('th');th.scope='col';th.append(person(q));h.append(th)}const body=tbl.createTBody();for(const p of roster(context.team)){const tr=el('tr'),th=el('th');th.scope='row';th.append(person(p));tr.append(th);for(const q of opps){const v=value(m.id,p.id,q.id),td=el('td',v||'…',v?(color(v)||'legacy'):'empty');markCaptainEstimate(td,m.id,p.id,q.id);tr.append(td)}body.append(tr)}}else tbl.append(el('caption',w?TMTI18n.t("Aucune rencontre enregistrée pour cette ronde."):TMTI18n.t("Une invitation de cette équipe est nécessaire pour consulter ses estimations.")))}
  renderWorkspace(w);updateMatrixLayout();renderAdmin();$('demoGuideSetup').hidden=!localDemo;if(dynamicDemo){$('invites').hidden=true;$('teamInvite').hidden=true;$('openMatrix').hidden=true;$('inviteResult').hidden=true;$('logout').textContent=TMTI18n.t('Quitter la démo');}if(localDemo){$('contextSection').querySelector('.grid').hidden=true;$('contextSection').querySelector('.scenario-panel').hidden=true;for(const id of ['tournament','team','round','opponent','deploy','primary'])$(id).disabled=true;$('captainControls').hidden=true;$('teamInvite').hidden=true;$('captainInvite').hidden=true;$('inviteResult').hidden=true;$('demoLinksNotice').hidden=false;$('copyLocalDemo').hidden=false;$('logout').textContent=TMTI18n.t("Quitter la démo");$('createMatch').hidden=true;const op=$('opponent');op.disabled=true;$('teamAccessSummary').textContent=TMTI18n.t("Profils de démonstration · estimations locales");for(const b of $('members').querySelectorAll('button'))b.hidden=true;}saveContext();rememberTournament();status();window.PairingUI?.refresh();}
 function listIdentity(p,role='',captain=isCaptain(p),fallback='—'){const box=el('div',null,'list-identity');box.append(playerNameNode(p,'strong','',captain,fallback));if(p){const line=el('div',null,'list-faction');line.append(iconFor(p),el('span','|','list-faction-divider'),el('span',factionLabel(p.faction)));box.append(line);}if(role)box.setAttribute('aria-label',(p?.nickname||p?.name||fallback)+' · '+role);return box;}
-function renderMembers(){const box=$('members');box.replaceChildren();$('teamAccessSummary').textContent='';if($('invites').hidden)return;const selected=inviteTeamId();const members=data.members.filter(m=>m.team_id===selected);const assigned=members.filter(m=>m.player_id).length;const num=roster(selected).length;$('teamAccessSummary').textContent=assigned+'/'+num+TMTI18n.t(" profils attribués · ")+data.matches.filter(m=>m.own_team_id===selected).length+TMTI18n.t(" rencontres enregistrées")+(!data.admin&&who()?' · '+data.estimates.filter(e=>e.own_team_id===selected).length+TMTI18n.t(" estimations synchronisées"):'');for(const m of members.filter(m=>!data.admin||m.role==='captain').sort((a,b)=>Number(b.role==='captain')-Number(a.role==='captain')||(roster(selected).find(p=>p.id===a.player_id)?.display_order??999)-(roster(selected).find(p=>p.id===b.player_id)?.display_order??999))){const p=roster(m.team_id).find(p=>p.id===m.player_id);const row=el('div',null,'row');const label=listIdentity(p,roleLabel(m.role),m.role==='captain',m.role==='captain'?TMTI18n.t("Capitaine"):TMTI18n.t("Joueur"));label.classList.add('grow');row.append(label,el('small',roleLabel(m.role),'member-role'));if(data.admin||m.role==='player'){const b=el('button',TMTI18n.t("Révoquer"));b.disabled=!online;b.onclick=()=>action(async()=>{if(confirm(m.role==='captain'?TMTI18n.t("Révoquer ce capitaine et désactiver les liens de cette équipe ? Les estimations restent."):TMTI18n.t("Révoquer cette session joueur ? Les estimations restent. Le profil pourra être repris via le lien commun encore actif."))){await rpc('t9a_revoke_member',{p_member:m.id});if(data.admin&&m.role==='captain'){captainLinks.delete(m.team_id);linkStatuses.delete(m.team_id);}await reload();if(adminLinkMode())void refreshAdminLinkStatuses(true);}});row.append(b)}box.append(row)}}
+function renderMembers(){const box=$('members');box.replaceChildren();$('teamAccessSummary').textContent='';if($('invites').hidden)return;const selected=inviteTeamId();const members=data.members.filter(m=>m.team_id===selected);const assigned=members.filter(m=>m.player_id).length;const num=roster(selected).length;$('teamAccessSummary').textContent=assigned+'/'+num+TMTI18n.t(" profils attribués · ")+data.matches.filter(m=>m.own_team_id===selected).length+TMTI18n.t(" rencontres enregistrées")+(!data.admin&&who()?' · '+data.estimates.filter(e=>e.own_team_id===selected).length+TMTI18n.t(" estimations synchronisées"):'');for(const m of members.filter(m=>!data.admin||m.role==='captain').sort((a,b)=>Number(b.role==='captain')-Number(a.role==='captain')||(roster(selected).find(p=>p.id===a.player_id)?.display_order??999)-(roster(selected).find(p=>p.id===b.player_id)?.display_order??999))){const p=roster(m.team_id).find(p=>p.id===m.player_id);const row=el('div',null,'row');const label=listIdentity(p,roleLabel(m.role),m.role==='captain',m.role==='captain'?TMTI18n.t("Capitaine"):TMTI18n.t("Joueur"));label.classList.add('grow');row.append(label,el('small',roleLabel(m.role),'member-role'));if(data.admin||m.role==='player'){const b=el('button',TMTI18n.t("Révoquer"),'tmt-action-danger');b.disabled=!online;b.onclick=()=>action(async()=>{if(confirm(m.role==='captain'?TMTI18n.t("Révoquer ce capitaine et désactiver les liens de cette équipe ? Les estimations restent."):TMTI18n.t("Révoquer cette session joueur ? Les estimations restent. Le profil pourra être repris via le lien commun encore actif."))){await rpc('t9a_revoke_member',{p_member:m.id});if(data.admin&&m.role==='captain'){captainLinks.delete(m.team_id);linkStatuses.delete(m.team_id);}await reload();if(adminLinkMode())void refreshAdminLinkStatuses(true);}});row.append(b)}box.append(row)}}
 async function reload({quiet=false}={}){if(localDemo){online=true;show();return;}if(!session||busy||(quiet&&($('tournamentManager').open||demoBusy)))return;busy=true;try{const admin=await rpc('t9a_is_admin');const [tournaments,teams,members]=await Promise.all([all('t9a_tournaments',{order:'created_at.desc,id'}),all('t9a_teams',{order:'name,id'}),all('t9a_members',{order:'id'})]);const [players,rounds,matches,estimates]=await Promise.all([all('t9a_players',{order:'id'}),all('t9a_rounds',{order:'tournament_id,round_number'}),all('t9a_matchups',{order:'id'}),all('t9a_estimates',{order:'matchup_id,player_id,opponent_player_id'})]);const captains=await all('rpc/t9a_list_captains',{order:'team_id,player_id'}).catch(e=>{if(e.code==='PGRST202'||e.status===404){console.warn(TMTI18n.t("Migration 07 : identités capitaine non disponibles"));return [];}throw e;});let teamScenarios=[],teamScenariosAvailable=false;if(!admin){try{teamScenarios=await all('t9a_team_round_scenarios',{order:'team_id,round_number'});teamScenariosAvailable=true;}catch(e){if(e.code!=='PGRST205'&&e.code!=='42P01'&&e.status!==404)throw e;}}data={admin,tournaments,teams,members,players,rounds,matches,estimates,captains,teamScenarios,teamScenariosAvailable};online=true;write(cacheKey(),data);if(!quiet||matrixMode||window.PairingUI?.isOpen()||!document.activeElement?.matches('input,select,textarea'))show();if(!flushing&&!matrixMode&&Object.keys(queue).length)await flush();}catch(e){online=false;if(e.status===401||e.status===403){data=null;(dynamicDemo?sessionStorage:localStorage).removeItem(dynamicDemo?'tmt-preprod-demo:'+dynamicDemo+':'+cacheKey():cacheKey());notify(TMTI18n.t("Accès refusé ou session expirée. ")+e.message)}else if(!quiet)notify(TMTI18n.t("Connexion indisponible : ")+e.message+(e.resource?' ['+e.resource+(e.code?' · '+e.code:'')+']':''));show()}finally{busy=false;status();if(data&&!data.admin&&who())renderRound();if(data?.admin)adminButtonStates();renderConflict()}}
 async function action(fn){try{notify('');await fn()}catch(e){notify(e.message||String(e))}}
 // Queue resolution: compare the precise server version shown to the user before writing.
@@ -665,7 +695,7 @@ window.addEventListener('storage',e=>{if(localDemo||dynamicDemo)return;if(e.key=
 window.addEventListener('hashchange',()=>{const next=new URLSearchParams(location.hash.slice(1));if(dynamicDemo||next.has('sandbox')||localDemo||inviteToken||teamToken||next.get('local')==='1'||next.has('invite')||next.has('join'))location.reload();});
 window.addEventListener('beforeunload',e=>{if(roundDrafts.size){e.preventDefault();e.returnValue='';}});
 window.addEventListener('online',()=>reload());window.addEventListener('offline',()=>{if(localDemo)return;online=false;status();renderConflict();window.PairingUI?.syncStatus()});
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.0-logo02-r5.3-preprod',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.0-logo02-r5.4-preprod',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
 function startLocalDemo(guided=false){
  const tid=localDemo,own=tid+'-lux',away=tid+'-tuc',mid=tid+'-match';
  const players=window.TMTDemoSeed.map(p=>({...p,id:(p.team==='Team Alpha'?own:away)+'-'+p.display_order,team_id:p.team==='Team Alpha'?own:away,name:p.nickname}));
