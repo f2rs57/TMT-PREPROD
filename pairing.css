@@ -3080,3 +3080,22 @@ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pa
 html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-bottom-dock{margin:3px auto 0!important;position:static!important;}
 html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board{justify-content:center!important;padding:44px 0 7px!important;overflow:auto!important;}
 }
+
+/* D11 — restore historical top inset of the desktop card nickname only. */
+@media (min-width:1024px) and (min-height:601px){
+ html body #pairingDialog .p-active-board .p-card .p-name{translate:0 -2px!important;}
+}
+
+/* D11 — compare the complete desktop board against the 1440 × 1000 reference. */
+@media (min-width:1024px) and (min-height:601px){
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-lane{padding-inline:clamp(12px,3vw,43px)!important;grid-template-columns:minmax(0,1fr) clamp(36px,2.8vw,48px) repeat(2,minmax(0,1fr))!important;}
+}
+@media (min-width:1024px) and (min-height:900px){
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board{gap:5px!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout > .p-center{gap:7px!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision > .p-decision-hints{height:72px!important;min-height:72px!important;max-height:72px!important;flex-basis:72px!important;}
+}
+
+@media (min-width:1024px) and (min-height:900px){
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board{padding-top:48px!important;}
+}

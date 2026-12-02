@@ -1,4 +1,4 @@
-# TMT v0.14.6 Beta — PREPROD (candidat D10)
+# TMT v0.14.6 Beta — PREPROD (candidat D11)
 
 Correctif frontend sur le schéma PREPROD après migration D02. Aucun SQL supplémentaire nécessaire.
 
@@ -55,3 +55,6 @@ Même grille, mêmes cartes 2:3, mêmes polices en normal et en focus sur ordina
 
 ## D10 — Fonds des pools
 Conservation du rayon de 10 px sur les quatre coins des fonds rouges et bleus ; extrémité intérieure du dégradé légèrement renforcée pour rendre les arrondis visibles. Aucun changement de géométrie, de logique ou de SQL.
+
+## D11 — Audit de la zone Appariement
+Référence fournie par l’utilisateur : 1440 × 1000, six joueurs, Luxembourg / Mercenaires - TUC. Pseudos des cartes remontés de 4 px sur ordinateur. Cartes 94 × 141 px à cette résolution, blasons et codes inchangés relativement à la carte. Répartition des couloirs et des séparateurs rapprochée de la référence, hauteur centrale et centrage ajustés pour les écrans hauts. Taille nominale uniforme des pseudos de la matrice indépendante du plus long pseudo (compression horizontale individuelle). Option 1 et gouttière des étoiles conservées. Pas de modification SQL, RPC ni moteur. Les règles mobile ne changent pas. Une capture WebP ne permet pas de certifier l’identité exacte avec le CSS historique.
