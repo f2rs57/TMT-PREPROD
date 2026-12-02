@@ -4,8 +4,7 @@ const KEY='sb_publishable_cgRuRxriydNrZa9khnik1A_Y5fxC2he';
 const $=id=>document.getElementById(id), uid=()=>crypto.randomUUID();
 const factions=['Beast Herds','Daemon Legions','Dread Elves','Dwarven Holds','Empire of Sonnstahl','Highborn Elves','Infernal Dwarves','Kingdom of Equitaine','Ogre Khans','Orcs and Goblins','Saurian Ancients','Sylvan Elves','Undying Dynasties','Vampire Covenant','Vermin Swarm','Warriors of the Dark Gods'];
 const scenarios={deploy:['Frontline Clash','Bottleneck','Spearhead','Encircle','Refused Flank','Assault at First Light'],primary:['Trophies of War','Divide and Conquer','Breakthrough','Secure Targets','Hold the Centre','Skull of Harald Redstub'],secondary:['Settle the Score','Demonstrate Superiority','Slay the Beast','Assassinate','Capture their Banners','Conserve our Numbers']};
-// Libellés français : les identifiants anglais NewRecruit/Supabase restent inchangés.
-const factionFR=Object.fromEntries(factions.map((f,i)=>[f.toLowerCase(),[TMTI18n.t("Hordes Bestiales"), TMTI18n.t("Légions Démoniaques"), TMTI18n.t("Elfes Noirs"), TMTI18n.t("Forteresses Naines"), TMTI18n.t("Empire de Sonnstahl"), TMTI18n.t("Hauts Elfes"), TMTI18n.t("Nains Infernaux"), TMTI18n.t("Royaume d’Équitaine"), TMTI18n.t("Khans Ogres"), TMTI18n.t("Orques et Gobelins"), TMTI18n.t("Anciens Sauriens"), TMTI18n.t("Elfes Sylvains"), TMTI18n.t("Dynasties Immortelles"), TMTI18n.t("Conclave Vampirique"), TMTI18n.t("Nuées de Vermines"), TMTI18n.t("Guerriers des Dieux Sombres")][i]]));
+// Factions displayed in their canonical English form; user data is never passed through UI translation.
 const factionLabel=f=>factions.find(x=>x.toLowerCase()===String(f||'').trim().toLowerCase())||f||'—', scenarioLabel=s=>TMTI18n.scenario(s), roleLabel=r=>({captain:TMTI18n.t("Capitaine"),player:TMTI18n.t("Joueur"),admin:TMTI18n.t("Administrateur")}[r]||TMTI18n.t("Profil"));
 const prefix='t9a-cloud-04:',sessionKey=prefix+'session'; // keep existing sessions and offline estimates
 const roundDrafts=new Map();
@@ -689,7 +688,7 @@ window.addEventListener('storage',e=>{if(localDemo||dynamicDemo)return;if(e.key=
 window.addEventListener('hashchange',()=>{const next=new URLSearchParams(location.hash.slice(1));if(dynamicDemo||next.has('sandbox')||localDemo||inviteToken||teamToken||next.get('local')==='1'||next.has('invite')||next.has('join'))location.reload();});
 window.addEventListener('beforeunload',e=>{if(roundDrafts.size){e.preventDefault();e.returnValue='';}});
 window.addEventListener('online',()=>reload());window.addEventListener('offline',()=>{if(localDemo)return;online=false;status();renderConflict();window.PairingUI?.syncStatus()});
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.6-beta-preprod-d12',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.6-beta-preprod-d13',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
 function startLocalDemo(guided=false){
  const tid=localDemo,own=tid+'-lux',away=tid+'-tuc',mid=tid+'-match';
  const players=window.TMTDemoSeed.map(p=>({...p,id:(p.team==='Team Alpha'?own:away)+'-'+p.display_order,team_id:p.team==='Team Alpha'?own:away,name:p.nickname}));

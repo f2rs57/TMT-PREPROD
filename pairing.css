@@ -2723,8 +2723,8 @@ html body #dynamicDemoControls button:not(.tournament-icon){width:max-content!im
 
 /* 0.14.1 desktop: team ribbons and lightweight pool/cycle separation. */
 @media (min-width:1024px) and (min-height:601px) and (pointer:fine){
- #pairingDialog .p-active-board > .p-pool.away > .p-cards{background:linear-gradient(180deg,#bd777643,#bd777626)!important;border:0!important;border-radius:10px!important;padding:5px 8px!important;}
- #pairingDialog .p-active-board > .p-pool.own > .p-cards{background:linear-gradient(0deg,#7299bb52,#7299bb2b)!important;border:0!important;border-radius:10px!important;padding:5px 8px!important;}
+ #pairingDialog .p-active-board > .p-pool.away > .p-cards{background:linear-gradient(180deg,#bd777643,#bd77760c)!important;border:0!important;border-radius:10px 10px 0 0!important;padding:5px 8px!important;}
+ #pairingDialog .p-active-board > .p-pool.own > .p-cards{background:linear-gradient(0deg,#7299bb52,#7299bb0c)!important;border:0!important;border-radius:0 0 10px 10px!important;padding:5px 8px!important;}
  html body #pairingDialog .p-active-board > .p-bottom-dock::before{content:"";display:block;width:88px;height:1px;background:#c9b991;margin:4px auto;grid-column:1/-1;flex-shrink:0;}
  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-layout{gap:12px!important;}
  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout > .p-center{gap:6px!important;padding-block:0!important;}

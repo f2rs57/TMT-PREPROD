@@ -1,4 +1,4 @@
-# TMT v0.14.6 Beta — PREPROD (candidat D12)
+# TMT v0.14.6 Beta — PREPROD (candidat D13)
 
 Correctif frontend sur le schéma PREPROD après migration D02. Aucun SQL supplémentaire nécessaire.
 
@@ -61,3 +61,9 @@ Référence fournie par l’utilisateur : 1440 × 1000, six joueurs, Luxembourg 
 
 ## D12 — Hauteur de la matrice Appariement
 Sur ordinateur (≥ 1024 × 601), la matrice remplit la hauteur réelle du panneau, déduction faite de son en-tête et des espacements, répartie entre les lignes de joueurs. Même géométrie en normal et focus. Cartes, séparateurs, logique, RPC et SQL inchangés. Tests Chromium : 9 configurations PC dans les deux modes, 1 configuration mobile de non-régression. Débordement technique préexistant de 1 px à 1440 × 1000 non traité.
+
+## D13 — Fonds des pools, export et traduction
+- Dégradés D9 rétablis, seuls les angles extérieurs des pools PC sont arrondis.
+- Export JSON de tous les signalements enregistrés, réservé à l’administration ; données techniques autorisées, pas de capture binaire.
+- Traduction automatique du navigateur désactivée par les attributs standards ; sélecteur interne FR/EN/DE/IT/ES maintenu. Pseudos, équipes, listes et factions non traduits.
+- Aucun SQL.
