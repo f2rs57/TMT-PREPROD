@@ -1114,18 +1114,18 @@ body:is(.admin-workspace, :has(#login:not([hidden]))) main > header::after {
 .tournament-accordion-head{display:flex;align-items:center;gap:4px}
 .tournament-accordion-head .tournament-toggle{flex:1;display:flex;align-items:center;gap:9px;min-width:0;text-align:left;background:none;border:0;box-shadow:none;padding:0;min-height:32px;font:600 17px/1.3 "TMT Libertine",Georgia,serif;transform:none}
 .tournament-toggle strong{overflow-wrap:anywhere}.tournament-chevron{font:20px/1 Arial;color:#8c7c63;flex:0 0 13px;text-align:center}.tournament-meta{display:block;margin-left:22px}
-.tournament-accordion-head .tournament-icon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;box-shadow:none;border:0;background:none;color:#766044;opacity:.45;transition:opacity 150ms;transform:none}
-.tournament-icon.rename svg{width:22px;height:22px}.tournament-accordion-head .tournament-icon.delete{color:#925451}.tournament-icon.delete svg{width:16px;height:16px}
-.tournament-accordion-head .tournament-icon:is(:hover,:focus-visible):not(:disabled){opacity:1;filter:none}.tournament-accordion-head .tournament-icon:disabled{opacity:.22}
+:is(.tournament-accordion-head,.tmt-demo-name-row) .tournament-icon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;box-shadow:none;border:0;background:none;color:#766044;opacity:.45;transition:opacity 150ms;transform:none}
+.tournament-icon.rename svg{width:22px;height:22px}:is(.tournament-accordion-head,.tmt-demo-name-row) .tournament-icon.delete{color:#925451}.tournament-icon.delete svg{width:16px;height:16px}
+:is(.tournament-accordion-head,.tmt-demo-name-row) .tournament-icon:is(:hover,:focus-visible):not(:disabled){opacity:1;filter:none}:is(.tournament-accordion-head,.tmt-demo-name-row) .tournament-icon:disabled{opacity:.22}
 body.admin-workspace #adminPanelLinks{width:100%;max-width:none;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line)}
 #adminPanelLinks .admin-link-selectors{grid-template-columns:minmax(0,1fr)}#adminPanelLinks .access-select{min-height:32px;padding:4px 10px;font-size:12px}#adminPanelLinks .access-selected strong{color:#766044}
 #captainControls{display:grid;gap:12px}#captainControls .scenario-panel{margin:0 0 6px;padding:0 0 14px;border:0;border-bottom:1px solid var(--line)}#captainControls .scenario-panel .scenario-heading{margin-bottom:8px}#captainControls .scenario-panel .scenario-heading h2{font-size:19px}#captainControls .scenario-panel .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#captainControls #saveRound{min-height:36px}
 body.captain-workspace #summaryPanel{display:flex;flex-direction:column}body.captain-workspace #captainControls{order:-1}
 @media(max-width:480px){#captainControls .scenario-panel .grid{grid-template-columns:minmax(0,1fr)}.tournament-accordion-head .tournament-toggle{font-size:15px}}
 /* The small utility actions must not inherit the global parchment button style. */
-body.admin-workspace #adminPanelTournaments .tournament-accordion-head :is(.tournament-toggle,.tournament-icon){background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;transform:none!important;}
+body.admin-workspace :is(#adminPanelTournaments .tournament-accordion-head,#adminPanelDemos .tmt-demo-name-row) :is(.tournament-toggle,.tournament-icon){background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;transform:none!important;}
 body.admin-workspace #adminPanelTournaments .tournament-accordion-head .tournament-toggle{padding:0!important;}
-body.admin-workspace #adminPanelTournaments .tournament-accordion-head .tournament-icon{padding:0!important;}
+body.admin-workspace :is(#adminPanelTournaments .tournament-accordion-head,#adminPanelDemos .tmt-demo-name-row) .tournament-icon{padding:0!important;}
 body.admin-workspace #adminPanelTournaments #existingTournaments{border-top:0;margin-top:12px;padding-top:0;}
 #captainControls>h3{font:600 19px/1.3 "TMT Libertine",Georgia,serif;}
 
@@ -1147,17 +1147,17 @@ body.admin-workspace #adminPanelLinks #copyLink{display:none!important}
 body.admin-workspace #adminPanelLinks #inviteResult .row{margin-bottom:4px}
 
 /* 0.11.4 — team selector and independent tournament utility icons. */
-body.admin-workspace #adminPanelTournaments .tournament-accordion-head .tournament-icon:not(:disabled){opacity:.45!important;filter:none!important;cursor:pointer;transition:opacity 150ms ease, color 150ms ease;}
-body.admin-workspace #adminPanelTournaments .tournament-accordion-head .tournament-icon:not(:disabled):is(:hover,:focus-visible){opacity:1!important;filter:none!important;}
-body.admin-workspace #adminPanelTournaments .tournament-accordion-head .tournament-icon:disabled{opacity:.22!important;}
-body.admin-workspace #adminPanelTournaments .tournament-accordion-head .tournament-icon svg{pointer-events:none;}
+body.admin-workspace :is(#adminPanelTournaments .tournament-accordion-head,#adminPanelDemos .tmt-demo-name-row) .tournament-icon:not(:disabled){opacity:.45!important;filter:none!important;cursor:pointer;transition:opacity 150ms ease, color 150ms ease;}
+body.admin-workspace :is(#adminPanelTournaments .tournament-accordion-head,#adminPanelDemos .tmt-demo-name-row) .tournament-icon:not(:disabled):is(:hover,:focus-visible){opacity:1!important;filter:none!important;}
+body.admin-workspace :is(#adminPanelTournaments .tournament-accordion-head,#adminPanelDemos .tmt-demo-name-row) .tournament-icon:disabled{opacity:.22!important;}
+body.admin-workspace :is(#adminPanelTournaments .tournament-accordion-head,#adminPanelDemos .tmt-demo-name-row) .tournament-icon svg{pointer-events:none;}
 #adminPanelLinks .admin-team-group{border:1px solid var(--line);border-radius:6px;padding:8px 12px;}
 #adminPanelLinks .admin-link-selectors label:not([hidden]){min-width:0;}
 #adminPanelLinks #linkTeam{width:100%;}
 #adminPanelLinks .admin-access-heading{margin-bottom:4px;}
 
-body.admin-workspace #adminPanelTournaments .tournament-accordion-head .tournament-icon.rename:not(:disabled){color:#766044!important;}
-body.admin-workspace #adminPanelTournaments .tournament-accordion-head .tournament-icon.delete:not(:disabled){color:#925451!important;}
+body.admin-workspace :is(#adminPanelTournaments .tournament-accordion-head,#adminPanelDemos .tmt-demo-name-row) .tournament-icon.rename:not(:disabled){color:#766044!important;}
+body.admin-workspace :is(#adminPanelTournaments .tournament-accordion-head,#adminPanelDemos .tmt-demo-name-row) .tournament-icon.delete:not(:disabled){color:#925451!important;}
 
 /* Liste des liens actifs distincte du sélecteur de génération. */
 body.admin-workspace #adminPanelLinks .admin-link-selectors{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;}
@@ -1169,10 +1169,10 @@ body.admin-workspace #adminPanelLinks .admin-link-selectors{grid-template-column
 @media(max-width:600px){body.admin-workspace #adminPanelLinks .admin-link-selectors{grid-template-columns:minmax(0,1fr);}#generateNewTeamLink{justify-self:end;}}
 
 /* 0.11.5 — utility actions: visible colour feedback, no button fill. */
-body.admin-workspace #adminPanelTournaments .tournament-accordion-head .tournament-icon{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation;}
-body.admin-workspace #adminPanelTournaments .tournament-accordion-head .tournament-icon.rename:not(:disabled):is(:hover,:focus-visible,:active){color:#a47117!important;opacity:1!important;}
-body.admin-workspace #adminPanelTournaments .tournament-accordion-head .tournament-icon.delete:not(:disabled):is(:hover,:focus-visible,:active){color:#b51e26!important;opacity:1!important;}
-body.admin-workspace #adminPanelTournaments .tournament-accordion-head .tournament-icon:focus-visible{outline:2px solid currentColor!important;outline-offset:1px;}
+body.admin-workspace :is(#adminPanelTournaments .tournament-accordion-head,#adminPanelDemos .tmt-demo-name-row) .tournament-icon{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation;}
+body.admin-workspace :is(#adminPanelTournaments .tournament-accordion-head,#adminPanelDemos .tmt-demo-name-row) .tournament-icon.rename:not(:disabled):is(:hover,:focus-visible,:active){color:#a47117!important;opacity:1!important;}
+body.admin-workspace :is(#adminPanelTournaments .tournament-accordion-head,#adminPanelDemos .tmt-demo-name-row) .tournament-icon.delete:not(:disabled):is(:hover,:focus-visible,:active){color:#b51e26!important;opacity:1!important;}
+body.admin-workspace :is(#adminPanelTournaments .tournament-accordion-head,#adminPanelDemos .tmt-demo-name-row) .tournament-icon:focus-visible{outline:2px solid currentColor!important;outline-offset:1px;}
 
 /* 0.11.7 — Sceau doré : état stable et action destructive au survol. */
 #adminPanelLinks .access-action.access-pairing{
@@ -2695,7 +2695,7 @@ html body :is(#admin,#captainControls,#contextSection,#reportAdmin,#login,#invit
  max-width:100%;min-width:0;white-space:normal!important;overflow-wrap:anywhere;flex-shrink:1;box-sizing:border-box;
 }
 html body :is(#admin,#captainControls,#contextSection,#reportAdmin,#login,#invites,#tournamentManager) :is(.row,.tmt-report-filters,.tmt-demo-actions){min-width:0;flex-wrap:wrap;}
-html body #dynamicDemoControls button{width:max-content!important;max-width:100%!important;min-width:0!important;padding-inline:14px!important;}
+html body #dynamicDemoControls button:not(.tournament-icon){width:max-content!important;max-width:100%!important;min-width:0!important;padding-inline:14px!important;}
 @media(max-width:700px){
  html body #captainControls :is(#saveRound,#createMatch){height:auto!important;min-height:32px!important;}
 }
@@ -2995,3 +2995,63 @@ html body #dynamicDemoControls .tmt-demo-identity{display:block;white-space:norm
 @media(max-width:700px){html body #dynamicDemoControls > button.tmt-demo-refresh,html body #dynamicDemoControls > button.tmt-demo-generate{grid-row:7!important;}html body #dynamicDemoControls .tmt-demo-description{flex-basis:100%;}}
 
 @media(min-width:701px){html body #dynamicDemoControls > label.tmt-demo-captain{grid-column:1!important;grid-row:3!important;}html body #dynamicDemoControls > label.tmt-demo-consent{grid-column:2!important;grid-row:3!important;}html body #dynamicDemoControls > button.tmt-demo-refresh,html body #dynamicDemoControls > button.tmt-demo-generate{grid-row:4!important;}html body #dynamicDemoControls > button.tmt-demo-refresh{grid-column:1!important;}html body #dynamicDemoControls > button.tmt-demo-generate{grid-column:2!important;}}
+
+/* D4 — demo name and utility icon on the first row, actions below. */
+html body #dynamicDemoControls .tmt-demo-item{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:8px;}
+html body #dynamicDemoControls .tmt-demo-description{width:100%;min-width:0;}
+html body #dynamicDemoControls .tmt-demo-name-row{width:100%;justify-content:space-between;}
+html body #dynamicDemoControls .tmt-demo-name-text{flex:1 1 0;}
+html body #dynamicDemoControls .tmt-demo-actions{width:100%;justify-content:flex-end;align-items:stretch;}
+
+/* D6 — desktop identity readability. Match the JS phone breakpoint rather
+   than pointer:fine (touchscreen laptops and hybrid devices are desktops too). */
+html body #matrixSection #matrix.tmt-matrix-desktop :is(thead th:first-child,tbody th){width:clamp(125px,13vw,210px)!important;min-width:0!important;max-width:none!important;}
+html body #matrixSection #matrix.tmt-matrix-desktop th .person > .matrix-id:first-child{box-sizing:border-box!important;width:100%!important;max-width:100%!important;justify-items:start!important;text-align:left!important;padding-inline:16px 3px!important;}
+html body #matrixSection #matrix.tmt-matrix-desktop th .matrix-id .tmt-player-name{justify-self:start!important;text-align:left!important;max-width:100%!important;}
+html body #matrixSection #matrix.tmt-matrix-desktop th .matrix-id .index-handle{transform-origin:left center!important;text-align:left!important;}
+html body #matrixSection #matrix.tmt-matrix-desktop th .matrix-id .faction-line{justify-content:flex-start!important;justify-self:start!important;padding-inline:0!important;}
+html body #matrixSection #matrix.tmt-matrix-desktop .matrix-id .faction-full{overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important;}
+/* Keep the star outside the text; only unusually long nicknames use ellipsis. */
+html body #matrixSection #matrix.tmt-matrix-desktop .matrix-id .index-handle{max-width:100%!important;}
+html body #matrixSection #matrix.tmt-matrix-desktop .matrix-id .tmt-player-name:not(:has(.captain-star)){overflow:hidden!important;text-overflow:ellipsis!important;}
+/* Native, keyboard-accessible target over the existing empty cell. */
+html body :is(#matrixSection #matrix,#pairingDialog .p-active-board .p-matrix) td.tmt-editable-empty{position:relative!important;cursor:pointer;}
+html body :is(#matrixSection #matrix,#pairingDialog .p-active-board .p-matrix) td > button.tmt-missing-estimate{position:absolute!important;inset:0!important;z-index:2;display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:inherit!important;background:transparent!important;box-shadow:none!important;cursor:pointer;}
+html body :is(#matrixSection #matrix,#pairingDialog .p-active-board .p-matrix) td > button.tmt-missing-estimate:is(:hover,:focus-visible){outline:2px solid #a18448!important;outline-offset:-2px!important;}
+
+/* D7 — non-geometric matrix borders. Same box model for every score cell. */
+html body :is(#matrixSection #matrix,#pairingDialog .p-active-board .p-matrix) tbody td{border:0!important;box-sizing:border-box!important;}
+html body :is(#matrixSection #matrix,#pairingDialog .p-active-board .p-matrix) tbody td.empty{box-shadow:inset 0 0 0 1px #ded2bc!important;}
+html body :is(#matrixSection #matrix,#pairingDialog .p-active-board .p-matrix) tbody td.p-missing{outline:none!important;box-shadow:inset 0 0 0 2px #b66f61!important;}
+/* Pairing has its own compact grid; do not inherit summary width or font constraints. */
+html body #pairingDialog .p-active-board .p-matrix.tmt-matrix-desktop :is(thead th:first-child,tbody th){width:clamp(72px,15%,114px)!important;min-width:0!important;max-width:none!important;}
+html body #pairingDialog .p-active-board .p-matrix.tmt-matrix-desktop th .person > .matrix-id:first-child{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;justify-items:start!important;text-align:left!important;padding-inline:11px 2px!important;}
+html body #pairingDialog .p-active-board .p-matrix.tmt-matrix-desktop th .matrix-id .tmt-player-name{justify-self:start!important;text-align:left!important;min-width:0!important;max-width:100%!important;overflow:visible!important;}
+html body #pairingDialog .p-active-board .p-matrix.tmt-matrix-desktop th .matrix-id .index-handle{display:inline-block!important;width:max-content!important;max-width:none!important;transform-origin:left center!important;text-align:left!important;}
+html body #pairingDialog .p-active-board .p-matrix.tmt-matrix-desktop th .matrix-id .faction-line{justify-content:flex-start!important;justify-self:start!important;padding-inline:0!important;}
+
+/* D8 — restore historical full-width desktop lanes. */
+@media (min-width:1024px) and (min-height:601px){
+ html body #pairingDialog .p-active-board .p-center .p-lane,
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-lane{
+  box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;
+  padding-inline:clamp(6px,1.05vw,18px)!important;margin:0 auto!important;
+  grid-template-columns:minmax(0,1fr) clamp(36px,4vw,60px) repeat(2,minmax(0,1fr))!important;
+  grid-template-areas:'defhead . atthead atthead' 'defender versus first second'!important;
+  grid-template-rows:minmax(34px,auto) auto!important;column-gap:8px!important;row-gap:5px!important;
+  justify-content:stretch!important;align-items:center!important;
+ }
+ html body #pairingDialog .p-active-board .p-center .p-lane .p-role,
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-lane .p-role{
+  display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;
+  align-self:stretch!important;justify-self:stretch!important;width:auto!important;min-width:0!important;
+  box-sizing:border-box!important;gap:2px!important;padding:0 0 4px!important;margin:0!important;border-bottom-width:2px!important;
+ }
+ html body #pairingDialog .p-active-board .p-center .p-lane .p-role b{font-size:13px!important;line-height:1.15!important;}
+ html body #pairingDialog .p-active-board .p-center .p-lane .p-role span,
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-lane .p-role span{font-size:11px!important;line-height:1.15!important;text-align:center!important;}
+ html body #pairingDialog .p-active-board .p-center .p-lane > :is(.p-card,.p-slot){justify-self:center!important;align-self:center!important;margin-inline:0!important;}
+ html body #pairingDialog .p-active-board .p-center .p-lane .p-vs{justify-self:center!important;align-self:center!important;white-space:nowrap!important;padding-inline:0!important;}
+}
+/* Visible inset outline, without changing cell geometry. */
+html body #pairingDialog .p-active-board .p-matrix tbody td.p-missing{outline:2px solid #b66f61!important;outline-offset:-2px!important;}

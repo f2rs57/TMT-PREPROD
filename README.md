@@ -1,9 +1,9 @@
-# TMT v0.14.6 Beta — PREPROD (candidat D1)
+# TMT v0.14.6 Beta — PREPROD (candidat D5)
 
-Correctif frontend sur le schéma PROD v0.14 déjà migré. Aucune migration SQL nécessaire.
+Correctif frontend sur le schéma PREPROD après migration D02. Aucun SQL supplémentaire nécessaire.
 
 - Base graphique et fonctionnelle : R5.7.1.
-- Configuration : projet Supabase PROD repris du frontend 0.13.14.
+- Configuration : projet Supabase PREPROD uniquement.
 - Préservation des identifiants de stockage locaux : sessions, file d'estimations, contexte, langue. Ne pas effacer le stockage du navigateur. Les anciennes écritures SQL ne sont plus autorisées après la bascule.
 - Moteur Edge existant conservé. Aucune clé privée, donnée utilisateur ou migration SQL dans ce package public.
 - Déploiement GitHub Pages depuis la branche et le répertoire actuellement configurés.
@@ -28,3 +28,24 @@ Correctif frontend sur le schéma PROD v0.14 déjà migré. Aucune migration SQL
 
 ## 0.14.6 Beta PREPROD D1
 Reconstruction depuis 0.14.5 ui5. Configuration Supabase PREPROD uniquement. Requiert D02 PREPROD. D01–D06 : identité, renommage, capitaine explicite, onglets conservés, génération serveur. Pas de moteur local, pas de changement de stockage ni de migration dans le ZIP. Importateur inchangé. Recette intégrée nécessaire.
+
+## D2 — correction visuelle D02
+La plume de renommage réutilise le composant et les styles des tournois, sans fond ni bordure. Aucun changement de RPC, SQL ou données. Cache 0.14.6-beta-preprod-d2.
+
+## D3 — libellé de l’équipe représentée
+Dans le formulaire et les fiches de démonstration, « Notre équipe » devient « Équipe représentée » (traduction existante dans les cinq langues). Aucun changement SQL ou données. Cache 0.14.6-beta-preprod-d3.
+
+## D4 — disposition des fiches de démonstration
+Plume en haut à droite de chaque fiche, boutons Ouvrir / Copier / Désactiver sur une ligne inférieure, alignés à droite avec retour à la ligne si nécessaire. Libellé Équipe représentée conservé. Aucun changement de RPC ni de SQL. Cache 0.14.6-beta-preprod-d4.
+
+## D5 — capitaine choisi explicitement
+Aucune présélection, même si le capitaine du tournoi est connu. Une sélection manuelle est requise avant la création ; après succès, le champ redevient vide. Le changement de tournoi ou d’équipe réinitialise le choix. Les couleurs des sélecteurs ne changent pas. Les choix graphiques D3/D4 sont conservés. Aucun SQL, RPC ou changement des données existantes. Cache 0.14.6-beta-preprod-d8.
+
+### Révision D6 — matrice et accès aux estimations
+Correctif desktop (colonne identité, calcul indépendant des pseudonymes et factions, alignement sans dépendre du pointeur principal). Cases vides accessibles au capitaine via la fenêtre de saisie existante, Résumé et Appariement desktop. Pas de modification SQL, des données, du moteur ni du maintien de la matrice mobile.
+
+### Révision D7 — géométrie des cases et polices d’appariement
+Option 1 conservée. Bordures des cases vides et contours rouges dessinés en ombre interne sans incidence sur la géométrie. Règles desktop distinctes pour le Résumé et l’Appariement ; taille uniforme des pseudonymes avec compression horizontale individuelle seulement si nécessaire. Recalcul après mise en page de l’Appariement. Clic sur les estimations manquantes conservé. Aucun SQL.
+
+### Révision D8 — restitution des séparateurs et alignements d’appariement
+Référence : capture du 1er décembre 2026 à 22h02, archive de passation. Grille des deux couloirs sur toute la largeur utile ; titres et barres centrés au-dessus des défenseurs et attaquants, espacement des textes, mention contre centrée. Règles desktop uniquement. Les séparateurs de pools, cycles et en-tête historiques restent inchangés. Aucun changement de logique ni SQL.
