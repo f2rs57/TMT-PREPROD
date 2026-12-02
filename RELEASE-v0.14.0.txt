@@ -1,13 +1,3 @@
-PREPROD — documentation historique ; ne pas appliquer les anciennes migrations ni déployer en production.
-
-TMT v0.14.0 Beta — CANDIDAT DE PRÉPRODUCTION
-Ne pas déployer sur le tournoi réel avant audit et tests SQL.
-Nouvelles fonctions: signalements, démos serveur, estimations capitaine sans verrouillage.
-Voir l'archive SQL PRIVÉE séparée; ne jamais déposer les migrations sur GitHub Pages.
-Tests Chromium en mémoire à 320/390/1440 px, sans accès serveur.
-Les démos copient les deux équipes choisies et les rondes.
-
-Logo 02 champagne / heaumes de profil : graphisme valide, fonds transparents, meme dimensions du conteneur. Cache graphique 0.10.38.
-Validation graphique finale distincte de la validation SQL et des tests de production.
-
-R2 audit 00c: writes via versioned player/captain RPCs; old direct writes and old captain RPC blocked. Mandatory coordinated deployment; staging only. No graphic changes.
+TMT v0.14.0 R5.7.1 — livraison PROD conditionnée à G06.
+Estimations versionnées, signalements privés, démonstrations dynamiques, correctifs ergonomiques R5.7.1.
+Voir README.md. Ne pas publier avant la bascule SQL.

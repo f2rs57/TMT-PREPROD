@@ -1,54 +1,30 @@
-# TMT v0.14.0 R5.7.1 — PREPROD
+# TMT v0.14.6 Beta — PREPROD (candidat D1)
 
-Frontend de recette uniquement. Projet Supabase : `extzlmrdendohfsyutbl`. Les fichiers SQL, le moteur serveur et les sauvegardes ne sont pas inclus.
+Correctif frontend sur le schéma PROD v0.14 déjà migré. Aucune migration SQL nécessaire.
 
-La démonstration locale utilise 12 profils et listes fictifs ; la matrice guidée est conservée. Les listes sont des données de test, pas des listes réglementaires. Sessions, cache et préférences distincts de la production.
+- Base graphique et fonctionnelle : R5.7.1.
+- Configuration : projet Supabase PROD repris du frontend 0.13.14.
+- Préservation des identifiants de stockage locaux : sessions, file d'estimations, contexte, langue. Ne pas effacer le stockage du navigateur. Les anciennes écritures SQL ne sont plus autorisées après la bascule.
+- Moteur Edge existant conservé. Aucune clé privée, donnée utilisateur ou migration SQL dans ce package public.
+- Déploiement GitHub Pages depuis la branche et le répertoire actuellement configurés.
+- Recette finale sur appareils réels requise.
+- Retour arrière : suivre G06 ; restaurer la compatibilité SQL et le frontend 0.13.14 coordonnés.
 
-Publication GitHub Pages depuis `main`, racine `/`. Le site de test reste à valider fonctionnellement. Ne pas importer de listes réelles ni publier de liens de démonstration réels sans autorisation.
+- Limite : la démo dynamique conserve son fonctionnement serveur actuel. La matrice locale pour les démos issues de tournois nécessite une évolution dédiée du protocole moteur/RPC, non incluse.
 
-R3 : correctifs ergonomiques (consentement, logo, en-tête, infobulles, signalements, langue, onglets), sans migration SQL ni modification du moteur privé.
+- Administration Démos : tournoi et nom sur la première ligne, notre équipe et équipe adverse sur la seconde ; section distincte des liens actifs avec compteur, liens désactivés repliables. Traductions FR/EN/DE/IT/ES ajoutées. Cache technique : 0.14.5-beta-prod-ui4 (historique).
 
-R4 : bornage des infobulles sur les quatre bords de la fenêtre et alignement Version / séparateur / Made by. Aucun changement SQL ou moteur.
+- 0.14.2 : ajustements interface smartphone, archive des liens et écran de lien indisponible. Aucune refonte de la démo locale. Recette sur Safari iOS et plein écran requise.
 
-R4 : bornage des infobulles, axe de la ligne version/signature, alignement des panneaux de ronde et dimensions communes des boutons de pied de page. Aucun changement SQL ou moteur privé.
+- 0.14.3 : lisibilité des matrices, centrage capitaine, marges de cartes, stabilité des scénarios, plein écran et en-tête mobile, actions de démo à droite. Aucun changement SQL ou moteur.
 
-R5 : onglets PC à gauche ; panneaux de ronde équilibrés, séparateur central, actions à droite, espacements des libellés et du trait horizontal. Styles des boutons conservés. Aucun changement SQL ni moteur.
+- 0.14.4 : C11 — marge basse des commandes de langue et de signalement harmonisée avec l’en-tête, composant commun, sans modification SQL ni moteur.
 
-R5.1 : bornage renforcé des infobulles en coordonnées physiques, prise en compte du zoom CSS et contrôle après rendu, cache distinct. Aucun changement de design, SQL ou moteur. Validation sur site réel encore nécessaire.
+- 0.14.5 : C12 — axe commun de l’en-tête PC ; C13 — bloc de configuration de ronde aligné sur la navigation, matrice inchangée ; D04 — Démos en troisième position (ordre clavier inclus). Aucun changement SQL, moteur ou données.
 
-R5.2 : correction du numéro affiché dans index.html, ouverture des infobulles des en-têtes de ligne vers l’intérieur de la matrice, bornage sur la fenêtre conservé. Aucun changement SQL ou moteur.
+- Révision ui2 : S49 — alignement des identités sur les deux axes des matrices smartphone Résumé et Appariement, marge commune réservant l’étoile de capitaine, orientation adverse conservée, taille uniforme des fourchettes adaptée si nécessaire à la largeur des cellules. Version affichée 0.14.5 Beta inchangée. Aucun SQL, moteur ou changement de données. Recette réelle en attente.
 
-R5.4 : fioritures à 15 px des bords du viewport ; infobulles ancrées au pointeur à l’ouverture, repositionnées aux bords. Boutons T1 champagne soutenu, T4 rouge brun et filtres de statut des signalements T5 : Lato normal (A), règles communes à tous les rôles et modes d’affichage. Autres familles inchangées. Démonstration historique préservée. Aucun changement SQL ou moteur.
+- ui4 : S49 validé visuellement par utilisateur sur les aperçus ; axes alignés sur le début du blason, étoile indépendante ; largeur mobile réduite selon aperçu. Recette sur appareil réel et déploiement restent à confirmer. Aucun SQL, moteur ou stockage modifié.
 
-R5.4.1 : dé de langue réduit visuellement de 9 %, bordure SVG 2,7 au lieu de 2,3 ; zone cliquable, scarabée, menu et autres styles inchangés. Cache renouvelé.
-
-R5.4.2 : opacité du dessin D6 à 76 %, conteneur transparent et sans contour carré ; focus clavier arrondi sur le SVG, zone cliquable et scarabée inchangés. Cache renouvelé.
-
-R5.5 — recette corrective PREPROD, points 1 à 20 du 01/12/2026 :
-- Fioritures solidaires du document, marge optique de 15 px, masquées en plein écran de jeu ; plus de superposition pendant le défilement.
-- Connexion : champs et bouton à 44 px ; en-tête de dimensions réservées dès la première peinture.
-- Démonstrations : formulaire à deux colonnes sur PC/tablette et une sur smartphone, actions compactes, liens désactivés dans une section repliée, nettoyage des résultats de liens devenus obsolètes. Pas de suppression de données. Liens collaboratifs masqués dans les démos isolées.
-- Une séparation avant le pied de page ; notification de démo aérée ; retour à la palette des boutons R5.3, Lato normal pour les actions textuelles courantes ; filtres des signalements conservés, sans menu de filtrage redondant. Menu de modification individuelle du statut conservé.
-- Infobulles : ancrage au pointeur, bornage sur la fenêtre visible, retour à la ligne si nécessaire ; panneau de décision non flottant en mode tablette normal pour ne pas recouvrir la matrice.
-- Scénario : mise à jour ciblée après confirmation serveur au lieu d'un rafraîchissement complet.
-- Appariement : titre en plein écran PC, noms d'équipe en Libertine Bold, progression centrée et soulignée, emblèmes et codes de faction agrandis. D6 R5.4.2 inchangé.
-- Tests locaux Chromium avec données fictives, aucune connexion à Supabase : quatre dimensions 1440×900, 1024×768, 820×1180, 390×844, 24 survols des deux matrices, 2 tests de lignes longues, 12 contrôles admin, sauvegarde scénario simulée. Safari/iPad réels, serveur PREPROD et données utilisateur non testés. Ne pas considérer la recette E close avant la validation réelle.
-
-R5.6 — suite de la recette : S01–S04 / O21 / C01–C04
-- Boutons de ronde alignés à droite sur smartphone.
-- Sélecteur unique de ronde déplacé dans le contexte en haut à droite sur smartphone, conservé dans la navigation sur ordinateur.
-- Pied de page de connexion solidaire du document, en bas de la fenêtre lorsque le contenu est court.
-- Réserve de hauteur pour les ornements en haut sur smartphone et tablette.
-- Plein écran sans fioritures, croix en haut à gauche.
-- Les 20 corrections R5.5 sont conservées. Aucune modification du moteur, de la base ni des autorisations.
-
-Déploiement R5.6 : le patch cumulatif est calculé par rapport à R5.4.2 (7 fichiers), et peut aussi remplacer les fichiers correspondants de R5.5. Le ZIP complet comporte les 44 fichiers frontend. Recette réelle E et sauvegarde/audit PROD obligatoires avant migration.
-
-R5.7 — bandeau secondaire et en-tête smartphone
-- Sous les onglets : déploiement, scénario, ronde (sélecteur unique), alignés à droite ; valeurs non renseignées affichées « n.c. ».
-- En-tête smartphone : emplacements latéraux symétriques et texte centré ; place du compte réservée dès la connexion.
-- Remplace le placement au-dessus des onglets prévu en S02 de R5.6.
-- Aucun changement des données, du moteur ni des autorisations.
-
-
-R5.7.1 — restauration de la géométrie compacte de l’en-tête smartphone : logo et compte sur un axe commun au niveau des fioritures, titre et signature centrés. Bandeau de ronde et corrections précédentes conservés. Version du cache actualisée.
+## 0.14.6 Beta PREPROD D1
+Reconstruction depuis 0.14.5 ui5. Configuration Supabase PREPROD uniquement. Requiert D02 PREPROD. D01–D06 : identité, renommage, capitaine explicite, onglets conservés, génération serveur. Pas de moteur local, pas de changement de stockage ni de migration dans le ZIP. Importateur inchangé. Recette intégrée nécessaire.

@@ -1,5 +1,3 @@
-PREPROD — documentation historique ; ne pas appliquer les anciennes migrations ni déployer en production.
-
 TMT v0.13.0 Beta — mise à jour smartphone (30 novembre 2026)
 Base: v0.12.2-reprise1, elle-même issue de v0.12.1 Beta. Aucun changement Supabase, SQL, moteur public ou données de démonstration.
 
