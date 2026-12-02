@@ -3099,3 +3099,17 @@ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-activ
 @media (min-width:1024px) and (min-height:900px){
  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board{padding-top:48px!important;}
 }
+
+/* D12 — use the actual matrix panel's remaining height in both desktop modes. */
+@media (min-width:1024px) and (min-height:601px){
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout .p-matrix-wrap{
+  flex:1 1 0!important;container-type:size!important;min-height:0!important;
+ }
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout .p-matrix{
+  --d12-head:36px;
+  --matrix-row-height:calc((100cqh - var(--d12-head) - 2px)/(var(--matrix-rows) - 1) - 1px)!important;
+  --matrix-score-size:clamp(11px,calc(var(--matrix-row-height)*.34),18px)!important;
+ }
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout .p-matrix thead :is(th,.person){height:var(--d12-head)!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout .p-matrix tbody :is(td,th,.person){height:var(--matrix-row-height)!important;}
+}

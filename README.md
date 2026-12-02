@@ -1,4 +1,4 @@
-# TMT v0.14.6 Beta — PREPROD (candidat D11)
+# TMT v0.14.6 Beta — PREPROD (candidat D12)
 
 Correctif frontend sur le schéma PREPROD après migration D02. Aucun SQL supplémentaire nécessaire.
 
@@ -58,3 +58,6 @@ Conservation du rayon de 10 px sur les quatre coins des fonds rouges et bleus ; 
 
 ## D11 — Audit de la zone Appariement
 Référence fournie par l’utilisateur : 1440 × 1000, six joueurs, Luxembourg / Mercenaires - TUC. Pseudos des cartes remontés de 4 px sur ordinateur. Cartes 94 × 141 px à cette résolution, blasons et codes inchangés relativement à la carte. Répartition des couloirs et des séparateurs rapprochée de la référence, hauteur centrale et centrage ajustés pour les écrans hauts. Taille nominale uniforme des pseudos de la matrice indépendante du plus long pseudo (compression horizontale individuelle). Option 1 et gouttière des étoiles conservées. Pas de modification SQL, RPC ni moteur. Les règles mobile ne changent pas. Une capture WebP ne permet pas de certifier l’identité exacte avec le CSS historique.
+
+## D12 — Hauteur de la matrice Appariement
+Sur ordinateur (≥ 1024 × 601), la matrice remplit la hauteur réelle du panneau, déduction faite de son en-tête et des espacements, répartie entre les lignes de joueurs. Même géométrie en normal et focus. Cartes, séparateurs, logique, RPC et SQL inchangés. Tests Chromium : 9 configurations PC dans les deux modes, 1 configuration mobile de non-régression. Débordement technique préexistant de 1 px à 1440 × 1000 non traité.
