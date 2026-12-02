@@ -1,4 +1,4 @@
-# TMT v0.14.6 Beta — PREPROD (candidat D5)
+# TMT v0.14.6 Beta — PREPROD (candidat D10)
 
 Correctif frontend sur le schéma PREPROD après migration D02. Aucun SQL supplémentaire nécessaire.
 
@@ -49,3 +49,9 @@ Option 1 conservée. Bordures des cases vides et contours rouges dessinés en om
 
 ### Révision D8 — restitution des séparateurs et alignements d’appariement
 Référence : capture du 1er décembre 2026 à 22h02, archive de passation. Grille des deux couloirs sur toute la largeur utile ; titres et barres centrés au-dessus des défenseurs et attaquants, espacement des textes, mention contre centrée. Règles desktop uniquement. Les séparateurs de pools, cycles et en-tête historiques restent inchangés. Aucun changement de logique ni SQL.
+
+## D9 — Géométrie commune Appariement
+Même grille, mêmes cartes 2:3, mêmes polices en normal et en focus sur ordinateur (≥ 1024 × 601). Référence 1440 × 1000 : cartes 94 × 141 px. Le mode focus masque le reste de la page et centre le plateau. Aucun changement SQL ni RPC.
+
+## D10 — Fonds des pools
+Conservation du rayon de 10 px sur les quatre coins des fonds rouges et bleus ; extrémité intérieure du dégradé légèrement renforcée pour rendre les arrondis visibles. Aucun changement de géométrie, de logique ou de SQL.

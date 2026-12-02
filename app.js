@@ -238,7 +238,7 @@ function fitMatrix(frame){
  const players=Array.from(table.tBodies[0].rows,tr=>tr.cells[0].querySelector('.person'));
  // The browser lays out equally sized columns. Names are fitted to the resulting cell, never the reverse.
  const buttons=[...players,...opponents];
- const base=table.id==='matrix'?(frame.clientWidth<=460?12:14):(document.body.classList.contains('workspace-focused')&&innerHeight>=700?13:12);
+ const base=table.id==='matrix'?(frame.clientWidth<=460?12:14):(innerWidth>=1024&&innerHeight>=601?13:document.body.classList.contains('workspace-focused')&&innerHeight>=700?13:12);
  table.style.setProperty('--matrix-name-size',base+'px');
  table.style.setProperty('--matrix-name-scale','1');
  table.style.setProperty('--matrix-tracking','0px');
@@ -689,7 +689,7 @@ window.addEventListener('storage',e=>{if(localDemo||dynamicDemo)return;if(e.key=
 window.addEventListener('hashchange',()=>{const next=new URLSearchParams(location.hash.slice(1));if(dynamicDemo||next.has('sandbox')||localDemo||inviteToken||teamToken||next.get('local')==='1'||next.has('invite')||next.has('join'))location.reload();});
 window.addEventListener('beforeunload',e=>{if(roundDrafts.size){e.preventDefault();e.returnValue='';}});
 window.addEventListener('online',()=>reload());window.addEventListener('offline',()=>{if(localDemo)return;online=false;status();renderConflict();window.PairingUI?.syncStatus()});
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.6-beta-preprod-d8',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.6-beta-preprod-d10',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
 function startLocalDemo(guided=false){
  const tid=localDemo,own=tid+'-lux',away=tid+'-tuc',mid=tid+'-match';
  const players=window.TMTDemoSeed.map(p=>({...p,id:(p.team==='Team Alpha'?own:away)+'-'+p.display_order,team_id:p.team==='Team Alpha'?own:away,name:p.nickname}));

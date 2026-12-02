@@ -2723,8 +2723,8 @@ html body #dynamicDemoControls button:not(.tournament-icon){width:max-content!im
 
 /* 0.14.1 desktop: team ribbons and lightweight pool/cycle separation. */
 @media (min-width:1024px) and (min-height:601px) and (pointer:fine){
- #pairingDialog .p-active-board > .p-pool.away > .p-cards{background:linear-gradient(180deg,#bd777643,#bd77760c)!important;border:0!important;border-radius:10px!important;padding:5px 8px!important;}
- #pairingDialog .p-active-board > .p-pool.own > .p-cards{background:linear-gradient(0deg,#7299bb52,#7299bb0c)!important;border:0!important;border-radius:10px!important;padding:5px 8px!important;}
+ #pairingDialog .p-active-board > .p-pool.away > .p-cards{background:linear-gradient(180deg,#bd777643,#bd777626)!important;border:0!important;border-radius:10px!important;padding:5px 8px!important;}
+ #pairingDialog .p-active-board > .p-pool.own > .p-cards{background:linear-gradient(0deg,#7299bb52,#7299bb2b)!important;border:0!important;border-radius:10px!important;padding:5px 8px!important;}
  html body #pairingDialog .p-active-board > .p-bottom-dock::before{content:"";display:block;width:88px;height:1px;background:#c9b991;margin:4px auto;grid-column:1/-1;flex-shrink:0;}
  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-layout{gap:12px!important;}
  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout > .p-center{gap:6px!important;padding-block:0!important;}
@@ -3055,3 +3055,28 @@ html body #pairingDialog .p-active-board .p-matrix.tmt-matrix-desktop th .matrix
 }
 /* Visible inset outline, without changing cell geometry. */
 html body #pairingDialog .p-active-board .p-matrix tbody td.p-missing{outline:2px solid #b66f61!important;outline-offset:-2px!important;}
+
+/* D9 — common desktop geometry, normal and focus. */
+@media (min-width:1024px) and (min-height:601px){
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board{--d9-layout-width:min(1520px,calc(100vw - 96px))!important;gap:3px!important;align-items:center!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-layout{box-sizing:border-box!important;width:var(--d9-layout-width)!important;max-width:none!important;margin-inline:auto!important;grid-template-columns:minmax(0,56fr) minmax(0,44fr)!important;gap:12px!important;flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;align-items:stretch!important;align-content:start!important;grid-auto-rows:auto!important;overflow:visible!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout > .p-center{min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;align-self:stretch!important;justify-content:flex-start!important;gap:5px!important;padding:0!important;overflow:visible!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-lane{grid-template-rows:minmax(30px,auto) auto!important;row-gap:5px!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision{padding:5px 8px!important;gap:3px!important;margin:0!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision > .p-decision-hints{height:64px!important;min-height:64px!important;max-height:64px!important;flex:0 0 64px!important;gap:2px!important;margin:0!important;overflow:auto!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision-hints :is(.p-help,.p-progress,.p-pool-advice,.p-pool-advice span){font-size:11px!important;line-height:1.15!important;margin-block:0!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision .p-controls{position:static!important;height:34px!important;min-height:34px!important;max-height:34px!important;flex:0 0 34px!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision .p-controls button{height:34px!important;min-height:34px!important;max-height:34px!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board :is(.p-pool .p-card,.p-center .p-card,.p-center .p-slot){width:var(--card-width)!important;height:calc(var(--card-width)*1.5)!important;min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;aspect-ratio:2/3!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-slot span{font-size:12px!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-pool{padding:0!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-pool:is(.away,.own) > .p-cards{padding:5px 8px!important;gap:10px!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-team-edge{margin:0 auto!important;padding:0!important;min-height:22px!important;font-size:15px!important;line-height:22px!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout > .p-matrix-panel{height:auto!important;min-height:0!important;align-self:stretch!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout .p-matrix-wrap{flex:1 1 auto!important;height:auto!important;min-height:0!important;container-type:normal!important;overflow:visible!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout .p-matrix{--matrix-row-height:clamp(25px,calc((100dvh - 350px)/15),42px)!important;--matrix-score-size:clamp(11px,calc(var(--matrix-row-height)*.34),15px)!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout .p-matrix th .person > .matrix-id:first-child{grid-template-rows:16px 13px!important;--emblem:11px!important;--faction-size:9px!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout .p-matrix td{font-size:var(--matrix-score-size)!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-bottom-dock{margin:3px auto 0!important;position:static!important;}
+html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board{justify-content:center!important;padding:44px 0 7px!important;overflow:auto!important;}
+}
