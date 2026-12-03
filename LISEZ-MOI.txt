@@ -1,2 +1,2 @@
-TMT 0.15.0-dev.2 PREPROD — AUTORISE POUR RECETTE PREPROD UNIQUEMENT.
-OFF01 et OFF04 : tests locaux reussis ; recette sur le site et appareils reels a effectuer. OFF02/OFF03 et OFF05–10 non finalises. Aucun SQL. Ne pas deployer en PROD. Patch D21, commit de reference daad64c1f91970782760bc39c744fe5e55ac568e.
+TMT 0.15.0-dev.2r2 PREPROD — intégration R02 à partir du commit 73403a2aef3aa1462c9401797f77c6d7871f2195 (dev.2).
+Aucun SQL. Ne pas déployer en PROD. OFF01 : recette locale et recette réelle à distinguer. OFF04 inchangé. OFF02/OFF03/OFF05–10 non finalisés.

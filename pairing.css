@@ -2341,7 +2341,7 @@ body>#armyTooltip{min-width:0!important;min-height:0!important;max-inline-size:v
 :root{--tmt-action-max:34px;}
 @media(max-width:600px){:root{--tmt-action-max:32px;}}
 /* R5.5: normal text actions use the same type and minimum height; retain original paint and special controls. */
-html body :is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#tmt-action-rule,button):not([hidden],.workspace-tab,.person,.p-card,.foe,.emblem,.score,.supplement-head,.supplement-toggle,.tmt-drop,.tmt-status-message,.p-matrix-hold,.workspace-focus,.p-focus,.p-focus-exit,.tournament-toggle,.tournament-icon,#accountToggle,.tmt-language-choice,.team-picker-option,.p-strategy,.access-pairing,.file-button,.back,.tmt-report-remove,#linkTeamToggle,#reportBug,#tmtLangToggle){
+html body :is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#tmt-action-rule,button):not([hidden],.workspace-tab,.person,.p-card,.foe,.emblem,.score,.supplement-head,.supplement-toggle,.tmt-drop,.tmt-status-message,.p-matrix-hold,.workspace-focus,.p-focus,.p-focus-exit,.tournament-toggle,.tournament-icon,#accountToggle,.tmt-language-choice,.team-picker-option,.p-strategy,.access-pairing,.file-button,.back,.tmt-report-remove,#linkTeamToggle,#reportBug,#tmtLangToggle,.r02-status){
  box-sizing:border-box!important;min-height:var(--tmt-action-max)!important;max-height:none!important;height:auto!important;padding-block:5px!important;align-items:center!important;justify-content:center!important;text-align:center!important;vertical-align:middle;line-height:1.2!important;font-family:"TMT Lato",Arial,sans-serif!important;font-size:13px!important;font-weight:400!important;
 }
 html body main > header .header-actions button:not([hidden]){height:var(--tmt-action-max)!important;}
@@ -3252,13 +3252,3 @@ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-activ
 html body #pairingDialog .p-active-board > .p-pool.away > .p-cards{background:linear-gradient(180deg,rgba(189,119,118,.25) 0%,rgba(189,119,118,0) 100%)!important;}
 html body #pairingDialog .p-active-board > .p-pool.own > .p-cards{background:linear-gradient(0deg,rgba(114,153,187,.25) 0%,rgba(114,153,187,0) 100%)!important;}
 
-/* OFF01 rev2 — connection indicator inside the existing refresh action. */
-html body main > header #refresh:not([hidden]){display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px;white-space:nowrap;}
-#refresh .off01-network {display:inline-flex;align-items:center;justify-content:center;flex:0 0 14px;width:14px;height:14px;color:#a87931;vertical-align:middle;}
-#refresh .off01-network svg {display:block;width:14px;height:14px;}
-#refresh .off01-network[data-state=ready]{color:#397552;}
-#refresh .off01-network[data-state=sync]{color:#416da1;}
-#refresh .off01-network[data-state=error]{color:#a34842;}
-#refresh .off01-network[data-state=local]{color:#827969;}
-@media (prefers-reduced-motion:no-preference){#refresh .off01-network[data-state=sync] svg{animation:off01-turn 1.8s linear infinite;}}
-@keyframes off01-turn{to{transform:rotate(360deg);}}

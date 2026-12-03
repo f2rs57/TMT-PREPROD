@@ -1,3 +1,11 @@
+# TMT 0.15.0-dev.2r2 — PREPROD uniquement — R02
+
+Base : sauvegarde GitHub PREPROD fournie par l'utilisateur, commit 73403a2aef3aa1462c9401797f77c6d7871f2195 (0.15.0-dev.2). Ce patch n'est pas une fusion de dev.2r1 ; ne pas appliquer à une autre base sans comparaison.
+
+OFF01 : R02 définitif à droite du pseudonyme, boîte 16 × 16 px, écart 4 px, axe commun. SVG et animation v3 exacts, palette B et halo 1 px (alpha 40 % pour ce candidat, absent en Local). Infobulle au survol, au focus et au toucher. Bouton Actualiser indépendant. Catalogue i18n existant conforme à R02 ; aucune réécriture nécessaire. Décisions OFF01 historiques ci-dessous obsolètes pour le dessin et l'emplacement.
+
+OFF04, moteur d'appariement, stockage, file des estimations et SQL inchangés. Cache PREPROD versionné ; aucune suppression de stockage local ajoutée. OFF01 reste à valider sur le site et sur les appareils réels. OFF02/OFF03/OFF05–10 non finalisés. Ne jamais déployer en PROD.
+
 # TMT 0.15.0-dev.2 — PREPROD uniquement
 
 Candidat autorisé pour recette PREPROD uniquement (03/12/2026). OFF04 : calcul local, algorithme Edge historique, Worker avec repli local. Les trois sources téléchargées depuis Supabase PREPROD sont identiques aux sources de référence. Aucun déploiement effectué à la préparation du paquet. OFF02/OFF03 et OFF05–OFF10 restent ouverts. Recette réelle requise, aucune homologation finale. Aucun SQL. Ne pas publier en PROD. Les notes suivantes sont historiques.
