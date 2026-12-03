@@ -571,43 +571,40 @@ async function resolveConflict(keepLocal){if(resolvingConflict||!online)return;c
 $('conflictKeepServer').onclick=()=>void resolveConflict(false);$('conflictKeepLocal').onclick=()=>void resolveConflict(true);
 async function saveEstimate(m,p,q,v,expected=versionOf(record(m.id,p.id,q.id))){v=v.trim();if(!labels.includes(v)){notify(TMTI18n.t("Estimation invalide."));return false;}const k=key(m.id,p.id,q.id),seenVersion=expected;if(localDemo){if(p.id!==who()?.player_id)return false;cacheEstimate(k,{matchup_id:m.id,own_team_id:m.own_team_id,opponent_team_id:m.opponent_team_id,player_id:p.id,opponent_player_id:q.id,estimate:v,source:'player',updated_at:new Date().toISOString()});show();return true;}try{await queueLock(async()=>{refreshQueue();const prior=queue[k];queue[k]={row:{matchup_id:m.id,own_team_id:m.own_team_id,opponent_team_id:m.opponent_team_id,player_id:p.id,opponent_player_id:q.id},value:v,base:prior?prior.base:seenVersion,revision:uid()};write(queueKey(),queue);conflicts.delete(k);});}catch(e){refreshQueue();notify(TMTI18n.t("Stockage local indisponible : estimation non enregistrée."));return false;}show();void flush();return true;}
 async function flush(){if(localDemo)return;if(flushing||!session||matrixMode||!navigator.onLine||!Object.keys(read(queueKey(),queue)).length)return;flushing=true;try{await queueLock(async()=>{refreshQueue();for(const [k,item] of Object.entries(queue)){const current=await readEstimate(item.row);if(scoreOf(current)!==item.value||current?.source==='captain'){if(versionOf(current)!==item.base||!labels.includes(item.value)){setConflict(k,item,current);continue;}let result=await guardedWrite(item,current);if(!result){if(!result){setConflict(k,item,await readEstimate(item.row));continue;}}cacheEstimate(k,result);}else cacheEstimate(k,current);forgetQueueItem(k,item);}online=true;});if(conflicts.size)notify(TMTI18n.t("Conflit de synchronisation : compare les estimations et choisis celle à conserver."));else if($('notice').textContent.startsWith(TMTI18n.t("Conflit de synchronisation")))notify('');}catch(e){if(!e.status)online=false;notify(TMTI18n.t("Envoi en attente : ")+e.message);}finally{flushing=false;show();renderConflict();}}
+// Localised import aliases only. Stored and displayed faction names remain canonical English.
+const importFactionAliases={"Beast Herds":["Hordes Bestiales","Tiermenschen","Orde Bestiali","Rebaños de Bestias"],"Daemon Legions":["Légions Démoniaques","Dämonenlegionen","Legioni Demoniache","Legiones Demoníacas"],"Dread Elves":["Elfes Noirs","Dunkelelfen","Elfi Oscuri","Elfos Oscuros"],"Dwarven Holds":["Forteresses Naines","Zwergenfestungen","Roccaforti Naniche","Fortalezas Enanas"],"Empire of Sonnstahl":["Empire de Sonnstahl","Imperium von Sonnstahl","Impero di Sonnstahl","Imperio de Sonnstahl"],"Highborn Elves":["Hauts Elfes","Hochelfen","Alti Elfi","Altos Elfos","Hautes Lignées elfiques"],"Infernal Dwarves":["Nains Infernaux","Infernalische Zwerge","Nani Infernali","Enanos Infernales"],"Kingdom of Equitaine":["Royaume d’Équitaine","Königreich Equitanien","Regno di Equitania","Reino de Equitania"],"Ogre Khans":["Khans Ogres","Ogerkhane","Khan Ogre","Kanes Ogros"],"Orcs and Goblins":["Orques et Gobelins","Orks und Goblins","Orchi e Goblin","Orcos y Goblins"],"Saurian Ancients":["Anciens Sauriens","Echsenmenschen","Sauri Antichi","Ancestrales Saurios"],"Sylvan Elves":["Elfes Sylvains","Waldelfen","Elfi Silvani","Elfos Silvanos"],"Undying Dynasties":["Dynasties Immortelles","Unsterbliche Dynastien","Dinastie Immortali","Dinastías Inmortales"],"Vampire Covenant":["Conclave Vampirique","Vampirbund","Congrega dei Vampiri","Cónclave Vampírico"],"Vermin Swarm":["Nuées de Vermines","Ungezieferhorde","Sciame di Parassiti","Enjambre de Alimañas","Marée de Vermine"],"Warriors of the Dark Gods":["Guerriers des Dieux Sombres","Krieger der Dunklen Götter","Guerrieri degli Dei Oscuri","Guerreros de los Dioses Oscuros"]};
 function parse(text,filename,def){
+ const norm=t=>String(t).normalize('NFD').replace(/\p{M}/gu,'').replace(/[’‘ʼ]/g,"'").trim().replace(/\s+/g,' ').toLowerCase();
+ const alias=new Map();for(const f of factions)for(const x of [f,...(importFactionAliases[f]||[])]){const k=norm(x);if(alias.has(k)&&alias.get(k)!==f)throw Error('Ambiguous faction alias');alias.set(k,f);}
+ const faction=t=>alias.get(norm(t));
  const source=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').split('\n').map((raw,i)=>({raw,t:raw.trim(),n:i+1})).filter(x=>x.t&&!/^Created with newrecruit\.eu\b/i.test(x.t));
- const faction=t=>factions.find(f=>f.toLowerCase()===t.toLowerCase());
  const same=(a,b)=>a.trim().replace(/\s+/g,' ').toLowerCase()===b.trim().replace(/\s+/g,' ').toLowerCase();
- const unit=/^(\d+)\s+[-–—]\s+(.+)$/,total=/^(\d+)$/;
+ const total=/^(\d+)$/,sep=/\s+[-–—]\s+/;
+ const prefix=/^(\d+)\s+[-–—]\s+(.+)$/,suffix=/^(.+)\s+[-–—]\s+(\d+)$/;
+ // Only recognised category totals, never arbitrary unpriced lines.
+ const category=/^(?:Characters|Core|Special|Rare|The Menagerie|Personnages|Base|Spécial(?:es)?|Rares?|La Ménagerie|Charaktermodelle|Kern|Elite|Selten|Personaggi|Truppe di Base|Speciali|Rare|Personajes|Básicas|Especiales|Singulares)\s*(?:\([^()]*\d+\s*%[^()]*\))?\s*:\s*\d+(?:\s*\/\s*\d+)?$/i;
+ const limitedCategory=/^[^:]+\((?:Max\.?|Min\.?)\s*\d+\s*%\)\s*:\s*\d+(?:\s*\/\s*\d+)?$/i;
+ const summary=t=>category.test(t)||limitedCategory.test(t);
+ const unit=t=>{const a=t.match(prefix),b=t.match(suffix);if(a&&b&&b[1]!==a[1])return {ambiguous:true};return a?{points:Number(a[1]),text:null}:b?{points:Number(b[2]),text:b[2]+' - '+b[1]}:null;};
+ const header=i=>{const v=source[i]?.t;if(!v)return null;const m=v.match(/^(.*)\s+[-–—]\s+(.+)$/);if(m&&faction(m[2]))return {name:m[1],army:faction(m[2]),skip:0};const n=source[i+1]?.t;if(n&&faction(n)&&!unit(v)&&!total.test(v)&&!summary(v)&&!faction(v))return {name:v,army:faction(n),skip:1};return null;};
  let team=def||'',cur=null,out=[],warnings=[];
  function fail(x,m){throw Error(filename+TMTI18n.t(" · ligne ")+x.n+' : '+m+' ('+x.t.slice(0,100)+')')}
- function start(x,name,army){if(!team)fail(x,TMTI18n.t("équipe absente — renseigne l’équipe par défaut"));if(!name.trim())fail(x,TMTI18n.t("nom de joueur absent"));cur={id:uid(),team,name:name.trim(),army,listLines:[],sum:0,header:x.n}}
+ function start(x,h){if(!team)fail(x,TMTI18n.t("équipe absente — renseigne l’équipe par défaut"));let name=h.name;if(h.skip){const parts=name.split(sep);for(let j=parts.length-1;j>=1;j--){if(same(parts.slice(0,j).join(' - '),team)){name=parts.slice(j).join(' - ');break}}}if(!name.trim())fail(x,TMTI18n.t("nom de joueur absent"));cur={id:uid(),team,name:name.trim(),army:h.army,listLines:[],sum:0,header:x.n};}
+ function finish(x,inferred=false){if(!cur.listLines.length)fail(x,TMTI18n.t("liste vide"));const pts=inferred?cur.sum:Number(x.t);if(!Number.isSafeInteger(pts)||pts<=0)fail(x,TMTI18n.t("Coût en points invalide."));if(inferred)warnings.push(cur.team+' / '+cur.name+TMTI18n.t(" : total absent, calculé à ")+pts+TMTI18n.t(" points. Vérifie que la liste est complète."));else if(pts!==cur.sum)warnings.push(cur.team+' / '+cur.name+TMTI18n.t(" : total déclaré ")+pts+TMTI18n.t(" ≠ somme ")+cur.sum);out.push({id:cur.id,team:cur.team,name:cur.name,army:cur.army,list:[...cur.listLines,'',inferred?String(pts):x.raw].join('\n'),points:pts});cur=null;}
+ const teamBoundary=i=>{const v=source[i]?.t;return !!(v&&!unit(v)&&!total.test(v)&&!summary(v)&&!faction(v)&&!header(i)&&header(i+1));};
  for(let i=0;i<source.length;i++){
-   const x=source[i],v=x.t,next=source[i+1],m=v.match(unit);
+   const x=source[i],v=x.t,h=header(i),u=unit(v);
    if(cur){
-     if(m){cur.listLines.push(x.raw);cur.sum+=Number(m[1]);continue}
-     if(total.test(v)){
-       if(!cur.listLines.length)fail(x,TMTI18n.t("liste vide"));
-       const pts=Number(v);
-       if(pts!==cur.sum)warnings.push(cur.team+' / '+cur.name+TMTI18n.t(" : total déclaré ")+pts+TMTI18n.t(" ≠ somme ")+cur.sum);
-       out.push({id:cur.id,team:cur.team,name:cur.name,army:cur.army,list:[...cur.listLines,'',x.raw].join('\n'),points:pts});
-       cur=null;continue;
-     }
-     fail(x,TMTI18n.t("fin de liste attendue (total numérique)"));
+     if(summary(v)){continue;}
+     if(u){if(u.ambiguous||!Number.isSafeInteger(u.points)||u.points<=0||!Number.isSafeInteger(cur.sum+u.points))fail(x,TMTI18n.t("Coût en points invalide ou ambigu."));cur.listLines.push(u.text??x.raw);cur.sum+=u.points;continue;}
+     if(total.test(v)){finish(x);continue;}
+     // Infer only at a recognised next roster boundary; EOF may be a truncated upload.
+     if(h||teamBoundary(i)){finish(x,true);}else fail(x,TMTI18n.t("fin de liste attendue (total numérique)"));
    }
-   if(m||total.test(v))fail(x,TMTI18n.t("liste sans en-tête de joueur"));
-   const last=v.match(/^(.*)\s+[-–—]\s+(.+)$/);
-   if(last&&faction(last[2])){start(x,last[1],faction(last[2]));continue}
-   if(next&&faction(next.t)){
-     let name=v;
-     if(team){
-       const parts=v.split(/\s+[-–—]\s+/);
-       for(let j=parts.length-1;j>=1;j--){
-         if(same(parts.slice(0,j).join(' - '),team)){name=parts.slice(j).join(' - ');break}
-       }
-       if(name===v&&v.startsWith(team+' - '))name=v.slice(team.length+3);
-     }
-     start(x,name,faction(next.t));i++;continue;
-   }
+   if(u||total.test(v)||summary(v))fail(x,TMTI18n.t("liste sans en-tête de joueur"));
+   if(h){start(x,h);i+=h.skip;continue;}
    if(faction(v))fail(x,TMTI18n.t("nom de joueur manquant"));
-   if(next&&!unit.test(next.t)&&!total.test(next.t)){team=v;continue}
+   if(teamBoundary(i)){team=v;continue;}
    fail(x,TMTI18n.t("en-tête non reconnu"));
  }
  if(cur)throw Error(filename+TMTI18n.t(" · liste incomplète à partir de la ligne ")+cur.header+TMTI18n.t(" : total manquant"));
@@ -688,7 +685,7 @@ window.addEventListener('storage',e=>{if(localDemo||dynamicDemo)return;if(e.key=
 window.addEventListener('hashchange',()=>{const next=new URLSearchParams(location.hash.slice(1));if(dynamicDemo||next.has('sandbox')||localDemo||inviteToken||teamToken||next.get('local')==='1'||next.has('invite')||next.has('join'))location.reload();});
 window.addEventListener('beforeunload',e=>{if(roundDrafts.size){e.preventDefault();e.returnValue='';}});
 window.addEventListener('online',()=>reload());window.addEventListener('offline',()=>{if(localDemo)return;online=false;status();renderConflict();window.PairingUI?.syncStatus()});
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.6-beta-preprod-d13',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.6-beta-preprod-d14',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
 function startLocalDemo(guided=false){
  const tid=localDemo,own=tid+'-lux',away=tid+'-tuc',mid=tid+'-match';
  const players=window.TMTDemoSeed.map(p=>({...p,id:(p.team==='Team Alpha'?own:away)+'-'+p.display_order,team_id:p.team==='Team Alpha'?own:away,name:p.nickname}));

@@ -1,4 +1,4 @@
-# TMT v0.14.6 Beta — PREPROD (candidat D13)
+# TMT v0.14.6 Beta — PREPROD (candidat D14)
 
 Correctif frontend sur le schéma PREPROD après migration D02. Aucun SQL supplémentaire nécessaire.
 
@@ -67,3 +67,9 @@ Sur ordinateur (≥ 1024 × 601), la matrice remplit la hauteur réelle du panne
 - Export JSON de tous les signalements enregistrés, réservé à l’administration ; données techniques autorisées, pas de capture binaire.
 - Traduction automatique du navigateur désactivée par les attributs standards ; sélecteur interne FR/EN/DE/IT/ES maintenu. Pseudos, équipes, listes et factions non traduits.
 - Aucun SQL.
+
+## D14 — Import NewRecruit
+- Alias des 16 factions issus du catalogue TMT FR/EN/DE/IT/ES, plus deux variantes françaises constatées dans le fichier utilisateur. Normalisation de la casse, des accents et des apostrophes pour la reconnaissance uniquement. Factions stockées en anglais canonique.
+- Coûts en début ou fin de ligne : présentation normalisée en coût initial, sans traduction du contenu. Résumés de catégories reconnus ignorés, jamais comptés deux fois.
+- Total manquant : calcul seulement devant un nouvel en-tête reconnu, avertissement soumis à la confirmation d'import existante. Total manquant en fin de fichier et lignes inconnues rejetés.
+- Aucun CSS, moteur, SQL, RPC ni stockage modifié. Recette réelle PREPROD requise.
