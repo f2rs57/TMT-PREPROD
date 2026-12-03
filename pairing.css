@@ -3230,3 +3230,19 @@ html body #dynamicDemoControls .tmt-demo-active-list .tmt-demo-description > sma
  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board .p-decision-hints .p-pool-advice span{margin-top:1px!important;}
  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-bottom-dock{margin-top:8px!important;}
 }
+
+/* D21 — align fullscreen exit with header axis; no layout changes. */
+html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-focus-exit{
+ box-sizing:border-box!important;align-items:center!important;justify-content:center!important;line-height:1!important;
+}
+html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-focus-exit svg{display:block;flex:none;margin:0!important;}
+@media (min-width:1024px){
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-focus-exit{top:max(2px,var(--focus-safe-top,0px),env(safe-area-inset-top,0px))!important;}
+}
+@media (min-width:1024px) and (min-height:1001px){
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-focus-exit{top:max(calc(2.2dvh - 20px),var(--focus-safe-top,0px),env(safe-area-inset-top,0px))!important;}
+}
+@media (max-width:700px) and (orientation:portrait){
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-focus-exit{top:calc(max(2px,var(--focus-safe-top,0px)) + 1.5px)!important;}
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-focus-exit::after{inset:-10px!important;}
+}

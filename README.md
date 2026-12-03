@@ -1,4 +1,4 @@
-# TMT v0.14.6 Beta — PREPROD (D20 — R01)
+# TMT v0.14.6 Beta — PREPROD (D21 — R01)
 
 Correctif frontend sur le schéma PREPROD après migration D02. Aucun SQL supplémentaire nécessaire.
 
@@ -94,3 +94,6 @@ Recette locale Chromium : 20 couples effectif/résolution portrait (4/5/6/8 × 3
 
 ## D20 — R01
 Reconstruction du candidat graphique d'après les 12 captures R01 approuvées, sans remplacement des références. Conseils compacts, taille des cartes mobile adaptative, pools symétriques et identités de la matrice mobile homogènes. Révision locale de l'architecture responsive ciblée ; l'ensemble des CSS historiques n'a pas été refactorisé. Recette PREPROD réelle requise avant PROD. Aucun SQL supplémentaire.
+
+## D21 — Croix de sortie du focus
+Centrage vertical sur l’en-tête, sans changement des cartes, matrices, pools ni conseils. Le bouton reste masqué lors du maintien de la matrice mobile. Aucun SQL.
