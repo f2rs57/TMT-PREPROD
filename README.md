@@ -1,4 +1,4 @@
-# TMT 0.15.0-dev.3r1 — PREPROD uniquement — compteur R02
+# TMT 0.15.0-dev.3r2 — PREPROD uniquement — positionnement infobulle R02
 
 Base : dev.3 déployée et confirmée par l’utilisateur (dev.2 + dev.2r2 + dev.3).
 - Le compteur des saisies en attente quitte l’en-tête et apparaît sur une seconde ligne de l’infobulle R02 pour Offline, Synchronisation et Erreur, seulement si le compteur est positif. Singulier/pluriel, cinq langues. Les titres R02 sanctuarisés sont conservés.
@@ -136,3 +136,6 @@ Centrage vertical sur l’en-tête, sans changement des cartes, matrices, pools 
 
 ## Publication PROD D21r2
 Configuration et clé publique reprises du ZIP de sauvegarde GitHub PROD ui5. Cache distinct 0.14.6-beta-prod-d21r2. Code graphique R01 D21r2 inchangé. Recette réelle PROD requise. Réserve connue : débordement tablette 800 × 1100, non corrigé. Ne pas effacer le stockage local ; vérifier la session PROD si un compte PREPROD était utilisé sur le même domaine.
+
+### dev.3r2 — correctif R02
+Infobulle fixe hors de l’en-tête, bornée aux quatre côtés de la fenêtre visible avec marge de 8 px. Aucun changement de stockage ou de moteur.

@@ -1,4 +1,4 @@
-TMT 0.15.0-dev.3r1 — PREPROD uniquement — compteur R02
-Base requise : dev.3. Copier les 7 fichiers à la racine du dépôt PREPROD. Aucun SQL. Ne pas publier en PROD.
-Compteur dans les infobulles Offline/Sync/Erreur (5 langues), sans décalage d’en-tête lié au compteur. R02 SVG/animations et stockage inchangés. Conserver le bouton de résolution des conflits.
-Recette réelle PREPROD requise. Ne pas effacer le stockage du navigateur. Démonstrations toujours exclues d’IndexedDB jusqu’à OFF03.
+TMT 0.15.0-dev.3r2 — PREPROD uniquement
+Base exacte : dev.3r1. Correctif de positionnement de l’infobulle R02.
+Déposer les fichiers du ZIP à la racine du dépôt PREPROD ; aucun SQL.
+Synchroniser les saisies en attente avant mise à jour ; ne pas effacer le stockage navigateur.

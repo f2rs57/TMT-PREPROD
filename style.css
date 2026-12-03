@@ -722,9 +722,5 @@ html body main>header #profileName>.r02-status:focus-visible{outline:1px solid #
 html body main>header #profileName>.r02-status .r02-glyph,html body main>header #profileName>.r02-status svg{display:block;width:16px;height:16px;flex:none;}
 html body main>header #profileName>.r02-status svg{filter:drop-shadow(0 0 1px var(--r02-glow,transparent));}
 html body main>header #profileName>.r02-status[data-state=local] svg{filter:none;}
-html body main>header #profileName>.r02-tooltip{position:absolute;z-index:1000;right:0;bottom:calc(100% + 6px);max-width:min(220px,75vw);width:max-content;padding:6px 9px;border:1px solid #cbb38c;border-radius:6px;background:#faf7ef;color:#514735;font:normal 12px/1.3 var(--tmt-sans,Arial,sans-serif);white-space:normal;text-align:center;box-shadow:0 2px 6px #51473520;pointer-events:none;}
-html body main>header #profileName>.r02-tooltip[hidden]{display:none!important;}
-
-/* OFF02.1 — queue count is confined to the existing out-of-flow R02 tooltip. */
-html body main>header #profileName>.r02-tooltip{white-space:pre-line;}
-html body main>header #profileName>.r02-tooltip.r02-tip-below{top:calc(100% + 6px);bottom:auto;}
+html body>.r02-tooltip{position:fixed;z-index:2147483630;left:0;top:0;box-sizing:border-box;max-width:240px;width:max-content;padding:6px 9px;border:1px solid #cbb38c;border-radius:6px;background:#faf7ef;color:#514735;font:normal 12px/1.3 var(--tmt-sans,Arial,sans-serif);white-space:pre-line;overflow-wrap:anywhere;overflow:auto;text-align:center;box-shadow:0 2px 6px #51473520;pointer-events:none;}
+html body>.r02-tooltip[hidden]{display:none!important;}
