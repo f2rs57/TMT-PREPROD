@@ -1,3 +1,15 @@
+# TMT 0.15.0-dev.3 — PREPROD uniquement — OFF02.1
+
+Base : dev.2 + patch dev.2r2 R02 (OFF01 validé par l'utilisateur 9/9).
+
+- Checkpoints IndexedDB v1, limités au compte PREPROD courant : cache, file d'estimations personnelles, contextes et états d'appariement.
+- Copie initiale des clés existantes et mise à jour lors des écritures, sans suppression/migration destructrice ni restauration automatique. Le stockage historique reste la référence ; aucune nouvelle écriture serveur.
+- Attente du checkpoint de la file sous le verrou existant, avec repli sur le stockage habituel si IndexedDB échoue. Alerte traduite FR/EN/DE/IT/ES.
+- Session et jetons exclus ; démos locales et hébergées exclues à ce stade. Purge des copies du compte à la déconnexion (si possible), suppression du cache copié après refus d'accès. Pas de garantie de séparation de sécurité entre applications de même origine ni de récupération après effacement des données navigateur.
+- R01/R02, moteur local et logique de synchronisation existante inchangés. Version de cache PREPROD mise à jour, nouveau module inclus dans le service worker.
+- 23/23 assertions avec IndexedDB simulée, 6/6 comparaisons géométriques de la démo locale à 6 joueurs (Chromium, 3 formats, normal/plein écran). La recette réelle IndexedDB a été bloquée par la politique de navigation de l'environnement de test. Ne pas considérer OFF02 terminé.
+- Étape suivante : recette PREPROD avec navigateur réel, puis bascule contrôlée et récupération/export de l'outbox durable. OFF03 à OFF10 restent à recetter.
+
 # TMT 0.15.0-dev.2r2 — PREPROD uniquement — R02
 
 Base : sauvegarde GitHub PREPROD fournie par l'utilisateur, commit 73403a2aef3aa1462c9401797f77c6d7871f2195 (0.15.0-dev.2). Ce patch n'est pas une fusion de dev.2r1 ; ne pas appliquer à une autre base sans comparaison.
