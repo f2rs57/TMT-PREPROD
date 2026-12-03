@@ -1,4 +1,4 @@
-# TMT 0.15.0-dev.3r2 — PREPROD uniquement — positionnement infobulle R02
+# TMT 0.15.0-dev.4 — PREPROD uniquement — OFF03.1 sauvegarde des démos
 
 Base : dev.3 déployée et confirmée par l’utilisateur (dev.2 + dev.2r2 + dev.3).
 - Le compteur des saisies en attente quitte l’en-tête et apparaît sur une seconde ligne de l’infobulle R02 pour Offline, Synchronisation et Erreur, seulement si le compteur est positif. Singulier/pluriel, cinq langues. Les titres R02 sanctuarisés sont conservés.
@@ -139,3 +139,8 @@ Configuration et clé publique reprises du ZIP de sauvegarde GitHub PROD ui5. Ca
 
 ### dev.3r2 — correctif R02
 Infobulle fixe hors de l’en-tête, bornée aux quatre côtés de la fenêtre visible avec marge de 8 px. Aucun changement de stockage ou de moteur.
+
+### dev.4 — OFF03.1
+- Checkpoints IndexedDB distincts pour les démos Supabase après autorisation serveur. SessionStorage demeure la source active. Aucun jeton sauvegardé. Chaque chargement a son propre snapshot; pas de restauration automatique ni de fusion.
+- Sortie de démo bloquée si la file contient des saisies non synchronisées.
+- R01/R02 et moteur inchangés. Aucun SQL.

@@ -1,4 +1,6 @@
-TMT 0.15.0-dev.3r2 — PREPROD uniquement
+TMT 0.15.0-dev.4 — PREPROD uniquement
 Base exacte : dev.3r1. Correctif de positionnement de l’infobulle R02.
 Déposer les fichiers du ZIP à la racine du dépôt PREPROD ; aucun SQL.
 Synchroniser les saisies en attente avant mise à jour ; ne pas effacer le stockage navigateur.
+
+OFF03.1 : sauvegarde IndexedDB des démos Supabase. Base off03-demo-checkpoints. Aucun SQL. Pas de restauration automatique.
