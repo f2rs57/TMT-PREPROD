@@ -3236,7 +3236,7 @@ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-activ
  box-sizing:border-box!important;align-items:center!important;justify-content:center!important;line-height:1!important;
 }
 html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-focus-exit svg{display:block;flex:none;margin:0!important;}
-@media (min-width:1024px){
+@media (min-width:701px){
  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-focus-exit{top:max(2px,var(--focus-safe-top,0px),env(safe-area-inset-top,0px))!important;}
 }
 @media (min-width:1024px) and (min-height:1001px){
@@ -3246,3 +3246,19 @@ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-activ
  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-focus-exit{top:calc(max(2px,var(--focus-safe-top,0px)) + 1.5px)!important;}
  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-focus-exit::after{inset:-10px!important;}
 }
+
+
+/* D22r4: 25% pool opacity on PC and smartphone; no geometry change. */
+html body #pairingDialog .p-active-board > .p-pool.away > .p-cards{background:linear-gradient(180deg,rgba(189,119,118,.25) 0%,rgba(189,119,118,0) 100%)!important;}
+html body #pairingDialog .p-active-board > .p-pool.own > .p-cards{background:linear-gradient(0deg,rgba(114,153,187,.25) 0%,rgba(114,153,187,0) 100%)!important;}
+
+/* OFF01 rev2 — connection indicator inside the existing refresh action. */
+html body main > header #refresh:not([hidden]){display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px;white-space:nowrap;}
+#refresh .off01-network {display:inline-flex;align-items:center;justify-content:center;flex:0 0 14px;width:14px;height:14px;color:#a87931;vertical-align:middle;}
+#refresh .off01-network svg {display:block;width:14px;height:14px;}
+#refresh .off01-network[data-state=ready]{color:#397552;}
+#refresh .off01-network[data-state=sync]{color:#416da1;}
+#refresh .off01-network[data-state=error]{color:#a34842;}
+#refresh .off01-network[data-state=local]{color:#827969;}
+@media (prefers-reduced-motion:no-preference){#refresh .off01-network[data-state=sync] svg{animation:off01-turn 1.8s linear infinite;}}
+@keyframes off01-turn{to{transform:rotate(360deg);}}

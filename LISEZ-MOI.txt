@@ -1,5 +1,2 @@
-TMT 0.14.6 Beta — CANDIDAT PREPROD D8
-Déposer uniquement dans TMT-PREPROD après D02 PREPROD.
-Ne pas déposer dans le dépôt PROD.
-Aucun SQL supplémentaire à exécuter.
-Conserver le stockage du navigateur.
+TMT 0.15.0-dev.2 PREPROD — AUTORISE POUR RECETTE PREPROD UNIQUEMENT.
+OFF01 et OFF04 : tests locaux reussis ; recette sur le site et appareils reels a effectuer. OFF02/OFF03 et OFF05–10 non finalises. Aucun SQL. Ne pas deployer en PROD. Patch D21, commit de reference daad64c1f91970782760bc39c744fe5e55ac568e.

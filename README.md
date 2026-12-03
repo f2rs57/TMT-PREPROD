@@ -1,9 +1,17 @@
-# TMT v0.14.6 Beta — PREPROD (D21 — R01)
+# TMT 0.15.0-dev.2 — PREPROD uniquement
 
-Correctif frontend sur le schéma PREPROD après migration D02. Aucun SQL supplémentaire nécessaire.
+Candidat autorisé pour recette PREPROD uniquement (03/12/2026). OFF04 : calcul local, algorithme Edge historique, Worker avec repli local. Les trois sources téléchargées depuis Supabase PREPROD sont identiques aux sources de référence. Aucun déploiement effectué à la préparation du paquet. OFF02/OFF03 et OFF05–OFF10 restent ouverts. Recette réelle requise, aucune homologation finale. Aucun SQL. Ne pas publier en PROD. Les notes suivantes sont historiques.
+
+# TMT 0.15.0-dev.1 — PREPROD uniquement
+
+Candidat local OFF01 / isolation initiale. Vérification du projet, clé publique, schéma et Edge déployés requise avant publication. Aucun SQL. Les anciennes clés locales et caches restent intacts ; aucune attribution automatique de données ambiguës. OFF02–OFF10 non livrés. Les notes suivantes sont historiques et ne constituent pas une procédure de déploiement.
+
+# TMT v0.14.6 Beta — PROD (D21r2 — R01)
+
+Publication PROD après migration D03 : 10/10 contrôles de conservation OK, résultat transmis le 03/12/2026. Aucun SQL supplémentaire nécessaire pour cette publication.
 
 - Base graphique et fonctionnelle : R5.7.1.
-- Configuration : projet Supabase PREPROD uniquement.
+- Configuration active : projet Supabase PROD uniquement. Les mentions PREPROD ci-dessous décrivent l’historique des révisions.
 - Préservation des identifiants de stockage locaux : sessions, file d'estimations, contexte, langue. Ne pas effacer le stockage du navigateur. Les anciennes écritures SQL ne sont plus autorisées après la bascule.
 - Moteur Edge existant conservé. Aucune clé privée, donnée utilisateur ou migration SQL dans ce package public.
 - Déploiement GitHub Pages depuis la branche et le répertoire actuellement configurés.
@@ -97,3 +105,6 @@ Reconstruction du candidat graphique d'après les 12 captures R01 approuvées, s
 
 ## D21 — Croix de sortie du focus
 Centrage vertical sur l’en-tête, sans changement des cartes, matrices, pools ni conseils. Le bouton reste masqué lors du maintien de la matrice mobile. Aucun SQL.
+
+## Publication PROD D21r2
+Configuration et clé publique reprises du ZIP de sauvegarde GitHub PROD ui5. Cache distinct 0.14.6-beta-prod-d21r2. Code graphique R01 D21r2 inchangé. Recette réelle PROD requise. Réserve connue : débordement tablette 800 × 1100, non corrigé. Ne pas effacer le stockage local ; vérifier la session PROD si un compte PREPROD était utilisé sur le même domaine.

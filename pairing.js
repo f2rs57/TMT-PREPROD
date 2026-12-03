@@ -1,12 +1,14 @@
 /* Pairing board: local captain workflow, separate from synchronized estimates. */
 (function(){'use strict';
 const dlg=$('pairingDialog'),open=$('openPairing');
-let active=null,serial=0,rec=null,recKey='',decisionKey='',recError='',loading=false,confirming=false,matrixHolding=false,renderPending=false,retryAfter=0;
+let active=null,serial=0,rec=null,recKey='',decisionKey='',recError='',loading=false,confirming=false,matrixHolding=false,renderPending=false,retryAfter=0,adviceWorker=null,adviceTimer=null;
+const engineURL=(()=>{try{const u=new URL('pairing-engine.js',document.currentScript.src);u.search=new URL(document.currentScript.src).search;return u.href;}catch{return null;}})();
+function cancelAdvice(){if(adviceWorker){adviceWorker.terminate();adviceWorker=null;}clearTimeout(adviceTimer);adviceTimer=null;}
 const clone=x=>JSON.parse(JSON.stringify(x));
 const name=p=>p?.nickname||p?.name||'—';
 const fresh=()=>({phase:'def',d:null,e:null,ours:[],theirs:[],x:null,y:null,matches:[]});
 function getContext(){const m=match(),w=who();if(!m||w?.role!=='captain'||!pairingEnabled())return null;const own=roster(context.team),away=roster(context.away);return {m,own,away,n:own.length,ownName:teams().find(t=>t.id===context.team)?.name||TMTI18n.t("Équipe"),awayName:teams().find(t=>t.id===context.away)?.name||TMTI18n.t("Équipe adverse"),key:prefix+'pairing09:'+session.user.id+':'+m.id};}
-function stop(){clearSelectionToast();matrixHolding=false;renderPending=false;serial++;recKey='';decisionKey='';rec=null;loading=false;retryAfter=0;active=null;dlg.hidden=true;dlg.replaceChildren();}
+function stop(){cancelAdvice();clearSelectionToast();matrixHolding=false;renderPending=false;serial++;recKey='';decisionKey='';rec=null;loading=false;retryAfter=0;active=null;dlg.hidden=true;dlg.replaceChildren();}
 function isOpen(){return !dlg.hidden&&!!active;}
 function close(){stop();if(inWorkspace()&&workspaceTab==='pairing')selectWorkspaceTab('summary');}
 function refresh(){const c=getContext(),workspace=inWorkspace();open.hidden=workspace||matrixMode||!pairingEnabled();open.disabled=!c;
@@ -17,7 +19,7 @@ function refresh(){const c=getContext(),workspace=inWorkspace();open.hidden=work
  if(!active||c.key!==active.key||JSON.stringify([c.own.map(p=>p.id),c.away.map(p=>p.id)])!==JSON.stringify([active.own.map(p=>p.id),active.away.map(p=>p.id)])){stop();if(wants)launch();return;}
  active.own=c.own;active.away=c.away;updateAdvice();}
 function persist(){try{write(active.key,{version:1,rosters:[active.own.map(p=>p.id),active.away.map(p=>p.id)],strategy:active.strategy,state:active.state,history:active.history});return true;}catch{active.storageError=TMTI18n.t("Stockage local indisponible : les décisions ne sont pas sauvegardées.");return false;}}
-function launch(){const c=getContext();if(!c)return;warnedPlayers.clear();active={...c,strategy:'global',state:fresh(),history:[],storageError:''};let saved=read(c.key,null);if(saved?.version===1&&JSON.stringify(saved.rosters)===JSON.stringify([c.own.map(p=>p.id),c.away.map(p=>p.id)])&&['defensive','global','balanced','high'].includes(saved.strategy)&&['def','offer','accept','done'].includes(saved.state?.phase)&&Array.isArray(saved.history)){active.strategy=saved.strategy==='defensive'?'global':saved.strategy;active.state=saved.state;active.history=saved.history;}rec=null;recKey='';decisionKey='';recError='';confirming=false;dlg.hidden=false;render();updateAdvice();scheduleBoardLayout();}
+function launch(){const c=getContext();if(!c)return;cancelAdvice();serial++;warnedPlayers.clear();active={...c,strategy:'global',state:fresh(),history:[],storageError:''};let saved=read(c.key,null);if(saved?.version===1&&JSON.stringify(saved.rosters)===JSON.stringify([c.own.map(p=>p.id),c.away.map(p=>p.id)])&&['defensive','global','balanced','high'].includes(saved.strategy)&&['def','offer','accept','done'].includes(saved.state?.phase)&&Array.isArray(saved.history)){active.strategy=saved.strategy==='defensive'?'global':saved.strategy;active.state=saved.state;active.history=saved.history;}rec=null;recKey='';decisionKey='';recError='';confirming=false;dlg.hidden=false;render();updateAdvice();scheduleBoardLayout();}
 function snapshot(){active.history.push(clone(active.state));}
 function previous(){if(!active.history.length)return;warnedPlayers.clear();clearSelectionToast();active.state=active.history.pop();persist();render();updateAdvice();}
 function remaining(side){return active[side].map((p,i)=>i).filter(i=>!active.state.matches.some(m=>m[side==='own'?0:1]===i));}
@@ -27,27 +29,28 @@ function adviceDecisionKey(){const s=active.state;return JSON.stringify([active.
 function currentAdvice(){return !loading&&!recError&&rec?.phase===active.state.phase&&decisionKey===adviceDecisionKey()?rec:null;}
 function updateAdvice(){if(!active||!isOpen())return;const s=active.state,mat=matrix(),n=active.n;
  const dk=adviceDecisionKey();
- const pending=!localDemo&&Object.values(queue).some(q=>q.row?.matchup_id===active.m.id);
- const k=JSON.stringify([dk,mat,pending,localDemo||online]);
+ const k=JSON.stringify([dk,mat]);
  if(k===recKey&&(!retryAfter||Date.now()<retryAfter))return;
- recKey=k;decisionKey=dk;rec=null;recError='';loading=false;retryAfter=0;const id=++serial;
+ cancelAdvice();recKey=k;decisionKey=dk;rec=null;recError='';loading=false;retryAfter=0;const id=++serial;
  if(s.phase==='done'||n!==active.away.length||![4,5,6,8].includes(n)){render();return;}
  const missing=remaining('own').flatMap(i=>remaining('away').map(j=>mat[i][j])).filter(v=>v===null).length;
  if(missing){recError=missing+TMTI18n.t(" estimation(s) manquante(s) ou hors fourchette dans les joueurs restants. Suivi manuel possible ; aucune recommandation calculée.");render();return;}
- if(localDemo){const result=window.TMTDemoAdvice?.(mat,active.strategy,s);rec=result?{...result,phase:s.phase}:null;recError=result?'':TMTI18n.t("Démo locale : charge la matrice de l’exemple guidé pour obtenir les conseils à chaque étape. Suivi manuel possible.");render();return;}
- if(pending||!online||!navigator.onLine){recError=pending?TMTI18n.t("Synchronisation des estimations en attente."):TMTI18n.t("Hors connexion : recommandations serveur indisponibles.");render();return;}
- const snapshot=clone(s),strategy=active.strategy,ownIds=active.own.map(p=>p.id),awayIds=active.away.map(p=>p.id),matchupId=active.m.id;
+ const snapshot=clone(s),strategy=active.strategy;
  loading=true;render();
- void (async()=>{try{
-   const response=await request('/functions/v1/tmt-pairing',{method:'POST',token:await token(),body:{matchupId,ownIds,awayIds,strategy,state:snapshot}});
-   if(id!==serial||!isOpen())return;
-   // The server never trusts a matrix supplied by a browser. Do not mix a stale response with local scores.
-   if(JSON.stringify(response?.matrix)!==JSON.stringify(mat)){recError=TMTI18n.t("Matrice actualisée sur le serveur. Synchronisation en cours…");retryAfter=Date.now()+5000;}
-   else if(response?.result){rec={...response.result,phase:snapshot.phase};}
-   else throw Error(TMTI18n.t("Réponse serveur incomplète."));
- }catch(e){if(id!==serial||!isOpen())return;rec=null;recError=e.status===403||e.status===401?TMTI18n.t("Recommandations non autorisées pour cette équipe."):e.status===429?TMTI18n.t("Limite temporaire de calcul. Réessaie dans un instant."):TMTI18n.t("Calcul serveur indisponible. Le suivi manuel reste possible.");retryAfter=Date.now()+(e.status===429?60000:15000);}
- if(id===serial&&isOpen()){loading=false;render();}
- })();}
+ function finish(result){if(id!==serial||!isOpen())return;cancelAdvice();loading=false;if(result){rec={...result,phase:snapshot.phase};}else{recError=TMTI18n.t("Calcul local indisponible. Le suivi manuel reste possible.");retryAfter=Date.now()+15000;}render();}
+ function mainThread(){try{finish(window.TMTLocalPairing.calculate(mat,strategy,snapshot));}catch{finish(null);}}
+ // Keep 8-player computation off the UI thread when a Worker can start.
+ if(engineURL&&typeof Worker==='function'){
+   try{const worker=new Worker(engineURL);adviceWorker=worker;
+     worker.onmessage=e=>{if(id===serial&&adviceWorker===worker)finish(e.data?.result||null);};
+     worker.onerror=e=>{e.preventDefault();if(id===serial&&adviceWorker===worker){cancelAdvice();mainThread();}};
+     adviceTimer=setTimeout(()=>{if(id===serial&&adviceWorker===worker)finish(null);},30000);
+     worker.postMessage({matrix:mat,strategy,state:snapshot});return;
+   }catch{cancelAdvice();}
+ }
+ // Same solver, no network fallback. Also supports browsers without Worker.
+ mainThread();}
+
 function button(text,fn,cls){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;}
 function select(side,i){if(matrixHolding)return;const s=active.state,mine=side==='own';if(!eligible(side,i))return;let selected=false;
  if(s.phase==='def'){const k=mine?'d':'e';s[k]=s[k]===i?null:i;selected=s[k]===i;}
