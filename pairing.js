@@ -206,7 +206,7 @@ function scheduleBoardLayout(){
    layoutRequest=0;
    const board=dlg.querySelector('.p-active-board');
    if(!board||dlg.hidden)return;
-   if(phoneLayout()){const w=Math.min(board.clientWidth||innerWidth,innerWidth);board.style.setProperty("--phone-card",Math.max(28,Math.min(50,Math.floor((w-18-(active.n-1)*3)/active.n)))+"px");}
+   if(phoneLayout()){const v=window.visualViewport,w=Math.min(board.clientWidth||innerWidth,v?.width||innerWidth),h=v?.height||innerHeight;const target=Math.floor(h*.125/1.5);board.style.setProperty("--phone-card",Math.max(28,Math.min(target,Math.floor((w-18-(active.n-1)*3)/active.n)))+"px");}
    fitPhoneFocus(board);
    const topPool=board.querySelector('.p-pool.away'),bottomPool=board.querySelector('.p-pool.own');
    if(!topPool||!bottomPool)return;
@@ -308,7 +308,7 @@ function fitPhoneFocus(board){
    // The allied team label sits BEFORE the pool. Reserve it explicitly, even
    // when asynchronously updated recommendations wrap onto additional lines.
    const overlaps=[['.p-pool.away','.p-lane.away'],['.p-lane.away','.p-lane.own'],['.p-lane.own','.p-decision'],['.p-decision .p-controls','.p-pool.own'],['.p-decision','.p-pool.own'],['.p-decision-hints','.p-pool.own'],['.p-pool.own','.p-bottom-dock'],[':scope.p-focus-completed > .p-controls','.p-bottom-dock']];
-   if(!landscape)overlaps.push(['.p-decision','.p-team-edge.own',6],['.p-decision-hints','.p-team-edge.own',6],['.p-decision .p-controls','.p-team-edge.own',6],['.p-team-edge.own','.p-pool.own',2]);
+   if(!landscape)overlaps.push(['.p-decision','.p-team-edge.own'],['.p-decision-hints','.p-team-edge.own'],['.p-decision .p-controls','.p-team-edge.own'],['.p-team-edge.own','.p-pool.own']);
    const excess=Math.max(0,...overlaps.map(([a,b,gap=0])=>(bottom(a)??-Infinity)-(top(b)??Infinity)+gap));
    if(excess<=1)break;
    scale=Math.max(.2,scale*usableH/(usableH+excess+8));applyScale();

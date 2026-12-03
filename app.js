@@ -250,9 +250,10 @@ function fitMatrix(frame){
  function widthAt(node,size){const c=getComputedStyle(node);ctx.font=`${c.fontStyle} ${c.fontWeight} ${size}px ${c.fontFamily}`;return ctx.measureText(node.textContent).width;}
  function available(button){const el=button.querySelector('.matrix-id'),c=getComputedStyle(el);return Math.max(1,el.clientWidth-parseFloat(c.paddingLeft||0)-parseFloat(c.paddingRight||0)-2);}
  const compactDesktop=!summary&&!phoneMatrix;
+ const compactPhone=phoneMatrix&&table.id!=='matrix';
  const nickBase=summary?15:base;let nickSize=nickBase;
  for(const button of buttons){const n=button.querySelector('.tmt-player-name');const star=n.querySelector('.captain-star');const width=widthAt(n,nickBase)-(star?widthAt(star,nickBase):0);const reserve=0;nickSize=Math.min(nickSize,nickBase*Math.max(1,available(button)-reserve)/Math.max(1,width+2));}
- nickSize=compactDesktop?Math.min(nickBase,Math.max(innerWidth>=1024&&innerHeight>=601?12:11,Math.floor(frame.clientWidth/(opponents.length+1)*.12*10)/10)):Math.max(1,Math.floor(nickSize*10)/10);
+ nickSize=compactPhone?10.7:compactDesktop?Math.min(nickBase,Math.max(innerWidth>=1024&&innerHeight>=601?12:11,Math.floor(frame.clientWidth/(opponents.length+1)*.12*10)/10)):Math.max(1,Math.floor(nickSize*10)/10);
  const factionBase=summary?13.5:compactDesktop?(innerWidth>=1024?Math.max(9,Math.min(16,innerHeight*.009)):9):Math.min(10,nickSize*.82);let factionSize=factionBase;
  for(const button of buttons){const node=button.querySelector(summary?'.faction-full':'.faction-code'),line=button.querySelector('.faction-line'),c=getComputedStyle(line);const icon=line.querySelector('.faction-icon'),divider=line.querySelector('.faction-divider');const gap=parseFloat(c.columnGap)||0;const room=Math.max(1,available(button)-(icon?.offsetWidth||0)-(divider?.offsetWidth||0)-gap*2);factionSize=Math.min(factionSize,factionBase*room/Math.max(1,widthAt(node,factionBase)));}
  factionSize=Math.max(1,Math.floor((summary?factionSize:Math.min(factionSize,nickSize*.92))*10)/10);
@@ -260,7 +261,8 @@ function fitMatrix(frame){
  // A long faction must never reduce every nickname.
  if(summary){nickSize=Math.max(10,nickSize);factionSize=Math.max(9,factionSize);}
  if(compactDesktop)factionSize=Math.max(7,factionSize);
- for(const button of buttons){const nick=button.querySelector('.tmt-player-name'),handle=nick.querySelector('.index-handle');nick.style.setProperty('font-size',nickSize+'px','important');let scale=1;if(compactDesktop){const star=nick.querySelector('.captain-star'),width=widthAt(nick,nickSize)-(star?widthAt(star,nickSize):0);scale=Math.min(1,Math.max(1,available(button))/Math.max(1,width));}handle.style.setProperty('transform',scale<1?'scaleX('+scale+')':'none','important');button.querySelector(summary?'.faction-full':'.faction-code').style.setProperty('font-size',factionSize+'px','important');}
+ if(compactPhone)factionSize=9;
+ for(const button of buttons){const nick=button.querySelector('.tmt-player-name'),handle=nick.querySelector('.index-handle');nick.style.setProperty('font-size',nickSize+'px','important');let scale=1;if(compactDesktop||compactPhone){const star=nick.querySelector('.captain-star'),width=widthAt(nick,nickSize)-(star?widthAt(star,nickSize):0);scale=Math.min(1,Math.max(1,available(button))/Math.max(1,width));}handle.style.setProperty('transform',scale<1?'scaleX('+scale+')':'none','important');button.querySelector(summary?'.faction-full':'.faction-code').style.setProperty('font-size',factionSize+'px','important');}
  // S49: keep one score font per phone matrix, shrinking only if a full range cannot fit.
  table.style.removeProperty('--s49-score-size');
  if(phoneMatrix){
@@ -703,7 +705,7 @@ window.addEventListener('storage',e=>{if(localDemo||dynamicDemo)return;if(e.key=
 window.addEventListener('hashchange',()=>{const next=new URLSearchParams(location.hash.slice(1));if(dynamicDemo||next.has('sandbox')||localDemo||inviteToken||teamToken||next.get('local')==='1'||next.has('invite')||next.has('join'))location.reload();});
 window.addEventListener('beforeunload',e=>{if(roundDrafts.size){e.preventDefault();e.returnValue='';}});
 window.addEventListener('online',()=>reload());window.addEventListener('offline',()=>{if(localDemo)return;online=false;status();renderConflict();window.PairingUI?.syncStatus()});
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.6-beta-preprod-d19',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js?v=0.14.6-beta-preprod-d20',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
 function startLocalDemo(guided=false){
  const tid=localDemo,own=tid+'-lux',away=tid+'-tuc',mid=tid+'-match';
  const players=window.TMTDemoSeed.map(p=>({...p,id:(p.team==='Team Alpha'?own:away)+'-'+p.display_order,team_id:p.team==='Team Alpha'?own:away,name:p.nickname}));

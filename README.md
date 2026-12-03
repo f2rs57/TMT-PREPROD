@@ -1,4 +1,4 @@
-# TMT v0.14.6 Beta — PREPROD (candidat D19)
+# TMT v0.14.6 Beta — PREPROD (D20 — R01)
 
 Correctif frontend sur le schéma PREPROD après migration D02. Aucun SQL supplémentaire nécessaire.
 
@@ -91,3 +91,6 @@ Recette locale : 12 configurations (4 effectifs × 3 résolutions PC/mobile). Ou
 ## D19 — Candidat mobile portrait, à comparer à la référence originale avant PROD
 Correction ciblée : fonds de pools ajustés à la largeur des cartes, angles extérieurs arrondis et intérieurs droits, fondu d’origine intact ; réserve stable du texte conseil de 64 px au lieu de 94 px, contrôles et défilement interne du texte long conservés. La disposition sur une seule rangée introduite en 0.13 est conservée, car elle diffère de la spécification historique 0.12 (4×2 à huit joueurs). Ne pas arbitrer ce point sans validation utilisateur. Référence historique `TMT_012_aere_390x664_portrait.png` identifiée dans l’index de la passation du 30/11 mais image originale indisponible : aucune conformité pixel par pixel ne peut être certifiée.
 Recette locale Chromium : 20 couples effectif/résolution portrait (4/5/6/8 × 360×640, 390×620, 390×664, 390×844, 430×932), dimensions homogènes des cartes/emplacements, aucun chevauchement mesuré en focus, matrice au maintien accessible ; 24 relevés de phases à deux hauteurs, dimensions des cartes et positions des pools stables ; 8 relevés PC normal/focus à 1440×1000 et 1920×1080 (4/8 joueurs) identiques à D18. Tests en démonstration locale, pas Safari réel. Les JS ne changent que pour version/cache. Aucun SQL ni moteur modifié.
+
+## D20 — R01
+Reconstruction du candidat graphique d'après les 12 captures R01 approuvées, sans remplacement des références. Conseils compacts, taille des cartes mobile adaptative, pools symétriques et identités de la matrice mobile homogènes. Révision locale de l'architecture responsive ciblée ; l'ensemble des CSS historiques n'a pas été refactorisé. Recette PREPROD réelle requise avant PROD. Aucun SQL supplémentaire.
