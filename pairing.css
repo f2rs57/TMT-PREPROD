@@ -3058,7 +3058,7 @@ html body #pairingDialog .p-active-board .p-matrix tbody td.p-missing{outline:2p
 
 /* D9 — common desktop geometry, normal and focus. */
 @media (min-width:1024px) and (min-height:601px){
-html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board{--d9-layout-width:min(1520px,calc(100vw - 96px))!important;gap:3px!important;align-items:center!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board{--d9-layout-width:min(93.333333vw,calc(100vw - 96px))!important;gap:3px!important;align-items:center!important;}
 html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-layout{box-sizing:border-box!important;width:var(--d9-layout-width)!important;max-width:none!important;margin-inline:auto!important;grid-template-columns:minmax(0,56fr) minmax(0,44fr)!important;gap:12px!important;flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;align-items:stretch!important;align-content:start!important;grid-auto-rows:auto!important;overflow:visible!important;}
 html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout > .p-center{min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;align-self:stretch!important;justify-content:flex-start!important;gap:5px!important;padding:0!important;overflow:visible!important;}
 html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-lane{grid-template-rows:minmax(30px,auto) auto!important;row-gap:5px!important;}
@@ -3112,4 +3112,82 @@ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-activ
  }
  html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout .p-matrix thead :is(th,.person){height:var(--d12-head)!important;}
  html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout .p-matrix tbody :is(td,th,.person){height:var(--matrix-row-height)!important;}
+}
+
+/* D15 — compact demonstration rows. Preserve the full-width name/plume row,
+   with actions below it; on wide panels share the remaining space with metadata. */
+html body #dynamicDemoControls .tmt-demo-active-list > .tmt-demo-item{padding:7px 0;gap:3px 12px;}
+html body #dynamicDemoControls .tmt-demo-active-list .tmt-demo-name-row{min-height:32px;}
+html body #dynamicDemoControls .tmt-demo-active-list .tmt-demo-description > small{margin:0;line-height:1.35;}
+@media(min-width:1000px){
+ html body #dynamicDemoControls .tmt-demo-active-list > .tmt-demo-item{grid-template-columns:minmax(0,1fr) max-content;grid-template-rows:auto auto auto;align-items:center;}
+ html body #dynamicDemoControls .tmt-demo-active-list > .tmt-demo-item > .tmt-demo-description{display:contents;}
+ html body #dynamicDemoControls .tmt-demo-active-list .tmt-demo-name-row{grid-column:1/-1;grid-row:1;}
+ html body #dynamicDemoControls .tmt-demo-active-list .tmt-demo-identity{grid-column:1;grid-row:2;}
+ html body #dynamicDemoControls .tmt-demo-active-list .tmt-demo-description > small:last-child{grid-column:1;grid-row:3;}
+ html body #dynamicDemoControls .tmt-demo-active-list .tmt-demo-actions{grid-column:2;grid-row:2/4;width:auto;align-self:center;}
+}
+
+/* D16 — proportional desktop cards; compact only non-essential spacing on shorter screens.
+   All rules are common to normal and focus. Mobile retains its validated layout. */
+@media (min-width:1024px) and (min-height:601px){
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board{--d16-focus-top:46px;--d16-focus-bottom:5px;}
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board{padding:var(--d16-focus-top) 0 var(--d16-focus-bottom)!important;}
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board[data-d16-fit=scroll]{justify-content:flex-start!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout .p-matrix-wrap{min-height:calc(38px + (var(--matrix-rows) - 1)*33px)!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout .p-matrix{--matrix-score-size:clamp(14px,calc(var(--matrix-row-height)*.34),18px)!important;}
+}
+@media (min-width:1024px) and (min-height:601px) and (max-height:999px){
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board{--d16-focus-top:38px;--d16-focus-bottom:4px;gap:2px!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-pool:is(.away,.own) > .p-cards{padding-block:3px!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-team-edge{min-height:18px!important;line-height:18px!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout > .p-center{gap:3px!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-lane{row-gap:3px!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision > .p-decision-hints{height:56px!important;min-height:56px!important;max-height:56px!important;flex-basis:56px!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-bottom-dock{margin-top:0!important;}
+ html body #pairingDialog .p-active-board > .p-bottom-dock::before{margin:2px auto!important;}
+ html body #pairingDialog .p-active-board .p-bottom-dock .p-cycle-progress{padding-block:2px!important;gap:2px!important;}
+ html body #pairingDialog .p-active-board .p-bottom-dock .p-cycle-group{padding-block:1px!important;gap:2px!important;}
+}
+
+/* D17 — common desktop proportions anchored to 1440 × 1000. */
+@media (min-width:1024px) and (min-height:601px){
+ html body.team-workspace[data-workspace-view=pairing]:not(.workspace-focused) main{max-width:none!important;}
+ html body.team-workspace[data-workspace-view=pairing]:not(.workspace-focused) main > header{max-width:1600px;margin-inline:auto;}
+ html body.team-workspace[data-workspace-view=pairing] #pairingDialog .p-active-board{max-width:none!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-layout{min-height:49.5dvh!important;align-content:stretch!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout > .p-center{justify-content:space-between!important;}
+}
+@media (min-width:1024px) and (min-height:1001px){
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-lane{grid-template-rows:minmax(3dvh,auto) auto!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-lane .p-role b{font-size:clamp(13px,1.3dvh,22px)!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-lane .p-role span{font-size:clamp(11px,1.1dvh,19px)!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision > .p-decision-hints{height:7.2dvh!important;min-height:7.2dvh!important;max-height:7.2dvh!important;flex-basis:7.2dvh!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision-hints :is(.p-help,.p-progress,.p-pool-advice,.p-pool-advice span){font-size:clamp(11px,1.1dvh,19px)!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision .p-controls{height:3.4dvh!important;min-height:3.4dvh!important;max-height:3.4dvh!important;flex-basis:3.4dvh!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision .p-controls button{height:3.4dvh!important;min-height:3.4dvh!important;max-height:3.4dvh!important;font-size:clamp(13px,1.3dvh,22px)!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-slot span{font-size:clamp(12px,1.2dvh,20px)!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout .p-matrix{--d12-head:3.6dvh;--matrix-score-size:clamp(14px,calc(var(--matrix-row-height)*.34),clamp(18px,1.8dvh,30px))!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-layout .p-matrix th .person > .matrix-id:first-child{grid-template-rows:1.6dvh 1.3dvh!important;--emblem:1.1dvh!important;--faction-size:clamp(9px,.9dvh,16px)!important;}
+ html body #pairingDialog .p-active-board .p-matrix.tmt-matrix-desktop :is(thead th:first-child,tbody th){width:clamp(72px,15%,11.4dvh)!important;}
+ html body #pairingDialog .p-active-board .p-card{grid-template-rows:calc(var(--card-width)*20/94) minmax(0,1fr) auto!important;}
+}
+/* D17 — scale supporting typography, emblems and progress on larger desktops. */
+@media (min-width:1024px) and (min-height:1001px){
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board{--d16-focus-top:4.6dvh;--d16-focus-bottom:.5dvh;gap:.5dvh!important;}
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-mobile-focus-head{top:.7dvh;height:3dvh;gap:.9dvh;}
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-mobile-focus-head span{font-size:clamp(16px,1.6dvh,26px);}
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-mobile-focus-head img{width:2.8dvh;height:2.8dvh;}
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-mobile-focus-head::before,html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-mobile-focus-head::after{flex-basis:9dvh;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-team-edge{min-height:2.2dvh!important;font-size:clamp(15px,1.5dvh,25px)!important;line-height:2.2dvh!important;}
+ html body #pairingDialog .p-active-board .p-matrix-heading h3{font-size:clamp(20px,2dvh,32px)!important;}
+ html body #pairingDialog .p-active-board .p-matrix-panel :is(.p-sync,.p-footnote){font-size:clamp(11px,1.1dvh,18px)!important;}
+ html body #pairingDialog .p-active-board .p-center .p-lane .p-vs{font-size:clamp(11px,1.1dvh,18px)!important;}
+ html body #pairingDialog .p-active-board .p-center .p-decision .p-controls :is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#tmt-action-rule,button){font-size:clamp(13px,1.3dvh,22px)!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-bottom-dock{width:min(100%,52dvh)!important;max-width:52dvh!important;}
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-bottom-dock .p-timeline{width:100%!important;max-width:52dvh!important;}
+ html body #pairingDialog .p-active-board .p-bottom-dock .p-cycle-group{max-width:15.6dvh!important;}
+ html body #pairingDialog .p-active-board .p-bottom-dock .p-cycle-icon{width:2.6dvh!important;height:2.6dvh!important;flex-basis:2.6dvh!important;}
+ html body #pairingDialog .p-active-board .p-bottom-dock .p-cycle-icon svg{width:2dvh!important;height:2dvh!important;}
+ html body #pairingDialog .p-active-board .p-bottom-dock :is(.p-cycle-group>small,.p-cycle-status){font-size:clamp(10px,1dvh,16px)!important;line-height:1.2!important;}
 }

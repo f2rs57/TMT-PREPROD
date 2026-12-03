@@ -195,10 +195,10 @@ function spacePoolNames(board){
  const minWidth=Math.min(...cards.map(c=>c.clientWidth));
  // One nominal size per board. Only a long label may be narrowed horizontally;
  // short names never grow and the physical card geometry never changes.
- const base=mobile?Math.min(10,Math.max(7,minWidth*.17)):Math.min(12,Math.max(9,minWidth*.14));
+ const base=mobile?Math.min(10,Math.max(7,minWidth*.17)):Math.min((innerWidth>=1024?Math.max(12,innerHeight*.012):12),Math.max(9,minWidth*.14));
  const size=Math.floor(base*10)/10,ctx=document.createElement('canvas').getContext('2d');
  const sample=getComputedStyle(cards[0].querySelector('.p-name'));ctx.font=`${sample.fontWeight} ${size}px ${sample.fontFamily}`;
- for(const card of cards){const nick=card.querySelector('.p-name');if(!nick)continue;const reserve=nick.querySelector('.captain-star')?2*(size*.85+3):0;const room=Math.max(1,card.clientWidth-8);const label=nick.dataset.nickname||nick.textContent.replace('★','');const scale=Math.min(1,room/Math.max(1,ctx.measureText(label).width+reserve));nick.style.setProperty('font-size',size+'px','important');nick.style.transform='scaleX('+scale+')';const caption=card.querySelector('.p-code');if(caption)caption.style.setProperty('font-size',Math.min(mobile?8:9,size*.8)+'px','important');}
+ for(const card of cards){const nick=card.querySelector('.p-name');if(!nick)continue;const reserve=nick.querySelector('.captain-star')?2*(size*.85+3):0;const room=Math.max(1,card.clientWidth-8);const label=nick.dataset.nickname||nick.textContent.replace('★','');const scale=Math.min(1,room/Math.max(1,ctx.measureText(label).width+reserve));nick.style.setProperty('font-size',size+'px','important');nick.style.transform='scaleX('+scale+')';const caption=card.querySelector('.p-code');if(caption)caption.style.setProperty('font-size',Math.min(mobile?8:(innerWidth>=1024?Math.max(9,innerHeight*.009):9),size*.8)+'px','important');}
 }
 function scheduleBoardLayout(){
  if(layoutRequest)return;
@@ -211,6 +211,30 @@ function scheduleBoardLayout(){
    const topPool=board.querySelector('.p-pool.away'),bottomPool=board.querySelector('.p-pool.own');
    if(!topPool||!bottomPool)return;
    if(window.matchMedia('(min-width:1024px)').matches&&!phoneLayout()){
+     if(innerHeight>=601){
+       // D16: target 14% of the usable viewport in height, then fit the actual
+       // common board geometry. No per-mode or per-phase hard-coded reservation.
+       const available=Math.min(innerWidth*14/15,innerWidth-96);
+       const horizontal=Math.floor((available-16-(active.n-1)*10)/active.n);
+       const lane=board.querySelector('.p-lane'),lc=lane&&getComputedStyle(lane);
+       const tracks=lc?.gridTemplateColumns.split(/\s+/).map(parseFloat)||[];
+       const laneRoom=tracks.length===4?Math.floor(Math.min(tracks[0],tracks[2],tracks[3])):Math.floor((available*.44-96)/3);
+       const target=Math.max(32,Math.min(Math.ceil(innerHeight*.14/1.5),horizontal,laneRoom));
+       const parts=['.p-pool.away','.p-team-edge.away','.p-layout','.p-team-edge.own','.p-pool.own','.p-bottom-dock'].map(sel=>board.querySelector(sel));
+       const bc=getComputedStyle(board),gap=parseFloat(bc.rowGap)||0;
+       const chrome=(parseFloat(bc.getPropertyValue('--d16-focus-top'))||48)+(parseFloat(bc.getPropertyValue('--d16-focus-bottom'))||7);
+       const outer=e=>{const c=getComputedStyle(e);return e.getBoundingClientRect().height+(parseFloat(c.marginTop)||0)+(parseFloat(c.marginBottom)||0);};
+       const needed=()=>chrome+gap*(parts.length-1)+parts.reduce((sum,e)=>sum+(e?outer(e):0),0);
+       let width=target;
+       board.style.setProperty('--card-width',width+'px');
+       // Shrink only where the actual board cannot fit, keeping matrix minimums
+       // and every control intact. Very short viewports may scroll rather than clip.
+       while(width>32&&needed()>innerHeight-2){
+         width=Math.max(32,width-Math.max(1,Math.ceil((needed()-innerHeight+2)/6)));
+         board.style.setProperty('--card-width',width+'px');
+       }
+       board.dataset.d16Fit=needed()<=innerHeight-2?'fit':'scroll';
+     }else{
      const focused=document.body.classList.contains('workspace-focused');
      // Preserve one row of cards, including the 10px gaps and 6px side margins.
      const horizontal=Math.floor((board.clientWidth-24-12-(active.n-1)*10)/active.n);
@@ -230,6 +254,7 @@ function scheduleBoardLayout(){
          width=Math.max(32,width-Math.max(1,Math.ceil(overflow/6)));
          board.style.setProperty('--card-width',width+'px');
        }
+     }
      }
    }
    if(document.body.classList.contains('workspace-focused')&&window.matchMedia('(orientation:landscape) and (any-pointer:coarse) and (max-width:950px) and (max-height:600px)').matches){

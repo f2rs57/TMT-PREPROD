@@ -1,4 +1,4 @@
-# TMT v0.14.6 Beta — PREPROD (candidat D14)
+# TMT v0.14.6 Beta — PREPROD (candidat D17)
 
 Correctif frontend sur le schéma PREPROD après migration D02. Aucun SQL supplémentaire nécessaire.
 
@@ -73,3 +73,13 @@ Sur ordinateur (≥ 1024 × 601), la matrice remplit la hauteur réelle du panne
 - Coûts en début ou fin de ligne : présentation normalisée en coût initial, sans traduction du contenu. Résumés de catégories reconnus ignorés, jamais comptés deux fois.
 - Total manquant : calcul seulement devant un nouvel en-tête reconnu, avertissement soumis à la confirmation d'import existante. Total manquant en fin de fichier et lignes inconnues rejetés.
 - Aucun CSS, moteur, SQL, RPC ni stockage modifié. Recette réelle PREPROD requise.
+
+## D15 — Administration des démonstrations
+Liste des liens actifs compactée (actions à droite des informations sous le titre sur PC, disposition verticale sur petits écrans). Aucun changement SQL ni fonctionnel.
+
+## D16 — Dimensionnement des cartes PC
+Cible : 14 % de la hauteur utile, ratio 2:3. Mesure des blocs réels de la zone commune normal/focus, limite de largeur et réserve de 2 px ; plancher de hauteur des lignes de matrice (32 px), score 14 px, pseudonyme nominal 12 px. Sous 1000 px de hauteur, compacter les espaces, le dock et le bloc de conseils (défilement des conseils si nécessaire). Largeur centrale historique 1520 px maximum, carte 138 px maximum. Les très petits écrans peuvent défiler plutôt que masquer les contrôles. Smartphone : règles D15 inchangées. Aucun SQL, pas de modification du moteur ou de la logique de saisie.
+
+## D17 — Harmonisation des proportions de l’appariement PC
+Référence : capture 1440 × 1000 du 2 décembre. Cartes 2:3, hauteur cible 14 % de la fenêtre utile. Largeur centrale cible 93,33 % (marges minimales 48 px), partage 56/44, hauteur centrale minimale 49,5 % de la fenêtre sur les PC pris en charge. Suppression des plafonds de largeur du plateau et de 138 px des cartes pour les grands écrans. Polices, en-têtes, conseils et progression adaptatifs au-delà de 1000 px de hauteur. Conservation du remplissage vertical de la matrice, du rendu des cartes, des fonds, séparateurs et alignements. Le mode normal et le mode focus utilisent les mêmes dimensions. Les écrans trop petits restent soumis aux contraintes de lisibilité et de largeur. Mobile inchangé (portrait ; invitation à tourner en paysage). Aucun SQL, RPC ni modification du moteur ou de la logique de saisie.
+Recette locale Chromium : 24 couples effectif/résolution × 2 modes (48), 12 vérifications de phases à 8 joueurs, 16 relevés mobiles identiques à D16 dont 4 affichages paysage masqués par le message de rotation. Données de démonstration ; recette réelle PREPROD nécessaire.
