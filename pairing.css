@@ -3191,3 +3191,19 @@ html body #dynamicDemoControls .tmt-demo-active-list .tmt-demo-description > sma
  html body #pairingDialog .p-active-board .p-bottom-dock .p-cycle-icon svg{width:2dvh!important;height:2dvh!important;}
  html body #pairingDialog .p-active-board .p-bottom-dock :is(.p-cycle-group>small,.p-cycle-status){font-size:clamp(10px,1dvh,16px)!important;line-height:1.2!important;}
 }
+
+/* D19 candidate — restore documented portrait invariants only.
+   Do not change the v0.13+ single-row pool layout or desktop geometry.
+   The original 0.12 portrait reference bitmap was not recovered. */
+@media (max-width:700px) and (orientation:portrait){
+ html body #pairingDialog .p-active-board > .p-pool:is(.away,.own),
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-pool:is(.away,.own){width:max-content!important;max-width:100%!important;align-self:center!important;margin-inline:auto!important;box-sizing:border-box!important;}
+ html body #pairingDialog .p-active-board > .p-pool:is(.away,.own) > .p-cards,
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-pool:is(.away,.own) > .p-cards{width:max-content!important;max-width:100%!important;margin-inline:auto!important;box-sizing:border-box!important;}
+ html body #pairingDialog .p-active-board > .p-pool.away > .p-cards{border-radius:10px 10px 0 0!important;}
+ html body #pairingDialog .p-active-board > .p-pool.own > .p-cards{border-radius:0 0 10px 10px!important;}
+ /* Fixed, compact advice reserve: preserve phase-to-phase positions, and keep longer
+    advice accessible through the existing overflow behavior. */
+ html body #pairingDialog .p-active-board .p-center .p-decision > .p-decision-hints,
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision > .p-decision-hints{flex:0 0 64px!important;height:64px!important;min-height:64px!important;max-height:64px!important;}
+}

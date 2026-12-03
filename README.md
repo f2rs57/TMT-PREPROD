@@ -1,4 +1,4 @@
-# TMT v0.14.6 Beta — PREPROD (candidat D17)
+# TMT v0.14.6 Beta — PREPROD (candidat D19)
 
 Correctif frontend sur le schéma PREPROD après migration D02. Aucun SQL supplémentaire nécessaire.
 
@@ -83,3 +83,11 @@ Cible : 14 % de la hauteur utile, ratio 2:3. Mesure des blocs réels de la zone 
 ## D17 — Harmonisation des proportions de l’appariement PC
 Référence : capture 1440 × 1000 du 2 décembre. Cartes 2:3, hauteur cible 14 % de la fenêtre utile. Largeur centrale cible 93,33 % (marges minimales 48 px), partage 56/44, hauteur centrale minimale 49,5 % de la fenêtre sur les PC pris en charge. Suppression des plafonds de largeur du plateau et de 138 px des cartes pour les grands écrans. Polices, en-têtes, conseils et progression adaptatifs au-delà de 1000 px de hauteur. Conservation du remplissage vertical de la matrice, du rendu des cartes, des fonds, séparateurs et alignements. Le mode normal et le mode focus utilisent les mêmes dimensions. Les écrans trop petits restent soumis aux contraintes de lisibilité et de largeur. Mobile inchangé (portrait ; invitation à tourner en paysage). Aucun SQL, RPC ni modification du moteur ou de la logique de saisie.
 Recette locale Chromium : 24 couples effectif/résolution × 2 modes (48), 12 vérifications de phases à 8 joueurs, 16 relevés mobiles identiques à D16 dont 4 affichages paysage masqués par le message de rotation. Données de démonstration ; recette réelle PREPROD nécessaire.
+
+## D18 — Conservation du défilement dans les estimations du capitaine
+Construction hors DOM de la liste des coéquipiers avant remplacement atomique ; conservation de la position et du focus du bouton ouvert, avec révélation minimale de la première estimation si nécessaire. Retour à la ligne sélectionnée après fermeture de la fiche déléguée, y compris après reconstruction à l’enregistrement. Aucune modification du CSS, du moteur, des données ou des RPC.
+Recette locale : 12 configurations (4 effectifs × 3 résolutions PC/mobile). Ouverture/fermeture, changement de coéquipier, navigation clavier, retour après annulation et enregistrement local avec étoile validés. Aucun accès Supabase ; validation PREPROD réelle à faire.
+
+## D19 — Candidat mobile portrait, à comparer à la référence originale avant PROD
+Correction ciblée : fonds de pools ajustés à la largeur des cartes, angles extérieurs arrondis et intérieurs droits, fondu d’origine intact ; réserve stable du texte conseil de 64 px au lieu de 94 px, contrôles et défilement interne du texte long conservés. La disposition sur une seule rangée introduite en 0.13 est conservée, car elle diffère de la spécification historique 0.12 (4×2 à huit joueurs). Ne pas arbitrer ce point sans validation utilisateur. Référence historique `TMT_012_aere_390x664_portrait.png` identifiée dans l’index de la passation du 30/11 mais image originale indisponible : aucune conformité pixel par pixel ne peut être certifiée.
+Recette locale Chromium : 20 couples effectif/résolution portrait (4/5/6/8 × 360×640, 390×620, 390×664, 390×844, 430×932), dimensions homogènes des cartes/emplacements, aucun chevauchement mesuré en focus, matrice au maintien accessible ; 24 relevés de phases à deux hauteurs, dimensions des cartes et positions des pools stables ; 8 relevés PC normal/focus à 1440×1000 et 1920×1080 (4/8 joueurs) identiques à D18. Tests en démonstration locale, pas Safari réel. Les JS ne changent que pour version/cache. Aucun SQL ni moteur modifié.
