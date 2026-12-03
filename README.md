@@ -1,3 +1,11 @@
+# TMT 0.15.0-dev.3r1 — PREPROD uniquement — compteur R02
+
+Base : dev.3 déployée et confirmée par l’utilisateur (dev.2 + dev.2r2 + dev.3).
+- Le compteur des saisies en attente quitte l’en-tête et apparaît sur une seconde ligne de l’infobulle R02 pour Offline, Synchronisation et Erreur, seulement si le compteur est positif. Singulier/pluriel, cinq langues. Les titres R02 sanctuarisés sont conservés.
+- Priorité Erreur sur Synchronisation si échec ou conflit connu ; le mode local et l’absence de réseau gardent leur priorité historique. Le bouton de résolution de conflit reste présent et indépendant. Aucun changement de la file, de ses écritures, du moteur, de la logique de sauvegarde ou des SVG/animations.
+- Cache PREPROD versionné. OFF02.1 : recette fonctionnelle utilisateur 9/9 ; structure IndexedDB cache/context constatée, queue non confirmée (dernier essai en démo Supabase, exclue d’IndexedDB). OFF02.2, OFF03 et anomalie des conseils hors ligne restent ouverts.
+- Aucun SQL ; ne pas effacer le stockage du navigateur ; ne pas publier en PROD.
+
 # TMT 0.15.0-dev.3 — PREPROD uniquement — OFF02.1
 
 Base : dev.2 + patch dev.2r2 R02 (OFF01 validé par l'utilisateur 9/9).

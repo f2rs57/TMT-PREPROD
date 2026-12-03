@@ -1,5 +1,4 @@
-TMT 0.15.0-dev.3 — PREPROD uniquement — OFF02.1
-Base requise : dev.2r2 R02 validée par l'utilisateur (sauvegarde dev.2 + patch dev.2r2).
-Copier les 7 fichiers à la racine du dépôt PREPROD. Aucun SQL. Ne pas publier en PROD.
-Cette version ajoute des copies IndexedDB par compte. localStorage reste la source active ; aucune restauration/relecture automatique. Les démonstrations conservent leur stockage sessionStorage (OFF03).
-Recette réelle IndexedDB et reprise après fermeture à effectuer. Ne pas effacer le stockage du navigateur.
+TMT 0.15.0-dev.3r1 — PREPROD uniquement — compteur R02
+Base requise : dev.3. Copier les 7 fichiers à la racine du dépôt PREPROD. Aucun SQL. Ne pas publier en PROD.
+Compteur dans les infobulles Offline/Sync/Erreur (5 langues), sans décalage d’en-tête lié au compteur. R02 SVG/animations et stockage inchangés. Conserver le bouton de résolution des conflits.
+Recette réelle PREPROD requise. Ne pas effacer le stockage du navigateur. Démonstrations toujours exclues d’IndexedDB jusqu’à OFF03.

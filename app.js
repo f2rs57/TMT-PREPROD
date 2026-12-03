@@ -48,16 +48,15 @@ const cacheKey=()=>prefix+'cache:'+session?.user?.id,queueKey=()=>prefix+'queue:
 function storeSession(s){session=s;write(sessionKey,s)}
 function loadLocal(){data=read(cacheKey(),null);queue=read(queueKey(),{});context=read(contextKey(),{});if(matrixMode)for(const k of ['t','team','r','away'])if(params.has(k))context[k]=params.get(k);void off02Checkpoint(session?.user?.id)}
 function saveContext(){if(!matrixMode)write(contextKey(),context)}
-function status(){renderDemoBanner();updateFormButtons();conflictStatus();const n=Object.keys(queue).length;$('status').textContent=n?n+TMTI18n.t(" saisie(s) en attente de synchronisation"):'';$('status').hidden=!n;renderIdentity();refreshOff01();}
+function status(){renderDemoBanner();updateFormButtons();conflictStatus();renderIdentity();refreshOff01();}
 function setProfileIcon(label=TMTI18n.t("Compte")){const b=$('accountToggle');b.innerHTML="<svg class=\"tmt-profile-icon\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"currentColor\" fill-rule=\"evenodd\"><path d=\"M23 3 Q9 4 11 20 L15 29 L26 33 L33 28 L31 23 L39 17 L35 10 Q31 3 23 3Z M17 18 L33 12 L35 16 L19 22Z\"/><path d=\"M16 32 L23 37 L30 33 L40 35 L46 43 L39 45 H9 L2 43 L8 35Z\"/></g></svg>";b.setAttribute("aria-label",label+TMTI18n.t(" — menu profil"));b.title=label;}
 // OFF01: read-only indicator for existing personal-estimate queue; no new write paths.
 let off01Failed=false, off01Checking=false;
 function off01State({demo,network,backend,flushing,pending,conflict,failed,checking}) {
  if(demo)return 'local';
  if(!network)return 'offline';
- if(conflict)return 'error';
+ if(conflict||failed)return 'error';
  if(flushing||checking)return 'sync';
- if(failed)return 'error';
  if(!backend)return 'offline';
  return pending?'sync':'ready';
 }
@@ -65,7 +64,9 @@ const off01Labels={local:'Démo locale — aucune synchronisation serveur',offli
 const r02Reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let r02Node=null,r02Mount=null,r02Tip=null,r02Indicator=null,r02Raf=0,r02Pinned=false;
 function hideR02Tip(){r02Pinned=false;if(r02Tip)r02Tip.hidden=true;}
-function showR02Tip(){if(!r02Node?.isConnected)return;r02Tip.hidden=false;}
+function positionR02Tip(){if(!r02Tip||r02Tip.hidden||!r02Node?.isConnected)return;r02Tip.classList.remove('r02-tip-below');if(r02Tip.getBoundingClientRect().top<4)r02Tip.classList.add('r02-tip-below');}
+function showR02Tip(){if(!r02Node?.isConnected)return;r02Tip.hidden=false;positionR02Tip();}
+window.addEventListener('resize',positionR02Tip);
 function createR02Node(){
  const b=el('button',null,'r02-status');b.type='button';b.id='r02Status';
  const mount=el('span',null,'r02-glyph'),tip=el('span',null,'r02-tooltip');tip.id='r02StatusTooltip';tip.setAttribute('role','tooltip');tip.hidden=true;
@@ -98,7 +99,10 @@ function refreshOff01(){
  if(!session||$('profileIdentity').hidden){cancelAnimationFrame(r02Raf);r02Raf=0;r02Indicator=null;hideR02Tip();return;}
  mountR02();if(!r02Node?.isConnected)return;
  const state=off01State({demo:!!localDemo,network:navigator.onLine,backend:online,flushing,pending:Object.keys(queue).length>0,conflict:conflicts.size>0,failed:off01Failed||off01QueueReadFailed,checking:off01Checking});
- const label=TMTI18n.t(off01Labels[state]);r02Node.dataset.state=state;r02Node.setAttribute('aria-label',label);r02Tip.textContent=label;
+ const label=TMTI18n.t(off01Labels[state]);
+ const count=Object.keys(queue).length;
+ const pendingLabel=count>0&&['offline','sync','error'].includes(state)?TMTI18n.t(count===1?'1 saisie en attente de synchronisation.':'{n} saisies en attente de synchronisation.').replace('{n}',new Intl.NumberFormat(TMTI18n.locale).format(count)):'';
+ r02Node.dataset.state=state;r02Node.setAttribute('aria-label',label);r02Tip.textContent=pendingLabel?label+'\n'+pendingLabel:label;positionR02Tip();
  const now=performance.now();if(!r02Indicator)r02Indicator=new R02Motion.Indicator(state,now);else r02Indicator.set(state,now,r02Reduced.matches);
  cancelAnimationFrame(r02Raf);paintR02(now);
 }
@@ -770,7 +774,7 @@ window.addEventListener('storage',e=>{if(localDemo||dynamicDemo)return;if(e.key=
 window.addEventListener('hashchange',()=>{const next=new URLSearchParams(location.hash.slice(1));if(dynamicDemo||next.has('sandbox')||localDemo||inviteToken||teamToken||next.get('local')==='1'||next.has('invite')||next.has('join'))location.reload();});
 window.addEventListener('beforeunload',e=>{if(roundDrafts.size){e.preventDefault();e.returnValue='';}});
 window.addEventListener('online',()=>reload());window.addEventListener('offline',()=>{if(localDemo)return;online=false;status();renderConflict();window.PairingUI?.syncStatus()});
-if('serviceWorker' in navigator&&preprodHost())navigator.serviceWorker.register('./sw.js?v=0.15.0-dev.3-preprod',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
+if('serviceWorker' in navigator&&preprodHost())navigator.serviceWorker.register('./sw.js?v=0.15.0-dev.3r1-preprod',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
 function startLocalDemo(guided=false){
  const tid=localDemo,own=tid+'-lux',away=tid+'-tuc',mid=tid+'-match';
  const players=window.TMTDemoSeed.map(p=>({...p,id:(p.team==='Team Alpha'?own:away)+'-'+p.display_order,team_id:p.team==='Team Alpha'?own:away,name:p.nickname}));
