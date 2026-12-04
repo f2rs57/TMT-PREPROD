@@ -7,7 +7,7 @@ root.PairingRules={resolve};
 
 (function(root){
 'use strict';
-/* Moteur statistique v0.11.13 : corps identique à la référence Edge historique. */
+/* Historical simultaneous pure-action maximin; A08r2 exposes exact ties without conditioning on unrevealed decisions. */
 function solve(matrix,strategy,st){
  const n=matrix.length,full=(1<<n)-1;
  if(![4,5,6,8].includes(n)||matrix.some(r=>r.length!==n||r.some(v=>![1.5,5,8,10,12,15,18.5].includes(v))))throw Error('Matrice incomplète ou format non pris en charge.');
@@ -44,9 +44,22 @@ function solve(matrix,strategy,st){
  // the same choice and objective; neither changes the optimisation.
  const extreme=(i,j,cmp,extra={})=>({i,j,comparison:cmp,...extra});
  const split=hints=>({truck:hints.filter(h=>matrix[h.i][h.j]===1.5),basher:hints.filter(h=>matrix[h.i][h.j]===18.5)});
- if(st.phase==='def'){out=defender(a,b);const w=out[2],i=out[1],cmp=comparison(out[0],defender(a,b,i));return {own:[i],away:[],utility:out[0],comparison:cmp,...split(w?[extreme(i,w.y,cmp,{opponentDefender:w.e})]:[])};}
- if(st.phase==='offer'){out=offer(a,b,st.d,st.e);const cmp=comparison(out[0],offer(a,b,st.d,st.e,out[1]));return {own:out[1],away:[],utility:out[0],comparison:cmp,...split(out[1].filter(i=>[1.5,18.5].includes(matrix[i][st.e])).map(i=>extreme(i,st.e,comparison(out[0],offer(a,b,st.d,st.e,i)))))};}
- if(st.phase==='accept'){out=accept(a,b,st.d,st.e,st.ours,st.theirs);const cmp=comparison(out[0],accept(a,b,st.d,st.e,st.ours,st.theirs,out[1]));return {own:[],away:[out[1]],utility:out[0],comparison:cmp,...split([extreme(st.d,out[1],cmp)])};}
+ // The original primary action, utility, alternative and witness stay unchanged.
+ // Enumerate equally optimal roots only; stop a candidate as soon as its
+ // worst-case utility is strictly below the optimum (not on equality).
+ const tiedDefenders=(best,primary)=>ids[a].filter(d=>{
+  if(d===primary)return true;
+  for(const e of ids[b])if(offer(a,b,d,e)[0]<best)return false;
+  return true;
+ });
+ const tiedOffers=(best,primary)=>pairs[a&~bit(st.d)].filter(ours=>{
+  if(ours[0]===primary[0]&&ours[1]===primary[1])return true;
+  for(const theirs of pairs[b&~bit(st.e)])if(accept(a,b,st.d,st.e,ours,theirs)[0]<best)return false;
+  return true;
+ });
+ if(st.phase==='def'){out=defender(a,b);const w=out[2],i=out[1],cmp=comparison(out[0],defender(a,b,i));return {own:[i],away:[],equivalentChoices:tiedDefenders(out[0],i),utility:out[0],comparison:cmp,...split(w?[extreme(i,w.y,cmp,{opponentDefender:w.e})]:[])};}
+ if(st.phase==='offer'){out=offer(a,b,st.d,st.e);const cmp=comparison(out[0],offer(a,b,st.d,st.e,out[1]));return {own:out[1],away:[],equivalentChoices:tiedOffers(out[0],out[1]),utility:out[0],comparison:cmp,...split(out[1].filter(i=>[1.5,18.5].includes(matrix[i][st.e])).map(i=>extreme(i,st.e,comparison(out[0],offer(a,b,st.d,st.e,i)))))};}
+ if(st.phase==='accept'){out=accept(a,b,st.d,st.e,st.ours,st.theirs);const cmp=comparison(out[0],accept(a,b,st.d,st.e,st.ours,st.theirs,out[1]));const ties=st.theirs.filter(y=>y===out[1]||Math.min(...st.ours.map(x=>outcome(a,b,st.d,st.e,x,y,st.ours,st.theirs)))===out[0]);return {own:[],away:[out[1]],equivalentChoices:ties,utility:out[0],comparison:cmp,...split([extreme(st.d,out[1],cmp)])};}
  throw Error('Étape inconnue.');
 }
 
@@ -62,6 +75,7 @@ function calculate(matrix,strategy,s){
  if(s.phase==='done'){if(s.matches.length!==n)invalid();return {own:[],away:[]};}
  if(s.matches.length%2||s.matches.length>n-3)invalid();
  const own=i=>idx(i)&&!usedO.has(i),away=i=>idx(i)&&!usedA.has(i);
+ // Explicit information boundary: ignore the in-progress decisions of BOTH sides.
  const st={phase:s.phase,matches:s.matches.map(m=>m.slice())};
  if(s.phase!=='def'){if(!own(s.d)||!away(s.e))invalid();st.d=s.d;st.e=s.e;}
  if(s.phase==='accept'){
