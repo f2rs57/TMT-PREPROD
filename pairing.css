@@ -3288,3 +3288,6 @@ html body #pairingDialog .p-active-board .p-card .p-code > .p-faction-line{posit
 @media (max-width:700px) and (orientation:portrait){
  html body #pairingDialog .p-active-board .p-card .p-name{translate:0 1.5px!important;}
 }
+
+/* Caption baseline for measured ink centering, including descenders. */
+html body #pairingDialog .p-active-board .p-card .p-faction-baseline{display:inline-block!important;width:0!important;height:0!important;vertical-align:baseline!important;margin:0!important;padding:0!important;border:0!important;font-size:0!important;line-height:0!important;}
