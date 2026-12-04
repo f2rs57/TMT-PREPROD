@@ -1,6 +1,7 @@
-TMT 0.15.0-dev.4 — PREPROD uniquement
-Base exacte : dev.3r1. Correctif de positionnement de l’infobulle R02.
-Déposer les fichiers du ZIP à la racine du dépôt PREPROD ; aucun SQL.
-Synchroniser les saisies en attente avant mise à jour ; ne pas effacer le stockage navigateur.
-
-OFF03.1 : sauvegarde IndexedDB des démos Supabase. Base off03-demo-checkpoints. Aucun SQL. Pas de restauration automatique.
+TMT 0.15 — PREPROD uniquement — candidat de recette globale
+Base exacte : dev.4, commit d62892bd73d16aa76159333d0a9bd580d55908e1.
+Affichage utilisateur : Version 0.15. Cache technique : 0.15.0-preprod-20261204a.
+Déposer le PATCH complet en une seule fois à la racine du dépôt TMT-PREPROD. Aucun SQL à exécuter. Ne jamais déposer sur PROD.
+Avant dépôt : synchroniser les saisies sur les appareils de test, conserver les sauvegardes et fermer les autres onglets PREPROD. Ne jamais vider le stockage navigateur.
+La recette globale est nécessaire : vérifier recette-015.html (14/14 attendus), puis les parcours réels PC et mobile. Le candidat ne constitue pas une homologation.
+R01/R02 (CSS, moteur, ressources et module de mouvement) inchangés octet pour octet ; contrôles fonctionnels supplémentaires, version visible et traductions mis à jour.

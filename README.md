@@ -1,3 +1,9 @@
+# TMT 0.15 — PREPROD uniquement
+
+Candidat de recette globale, base dev.4 commit d62892bd73d16aa76159333d0a9bd580d55908e1. Version visible : 0.15. Cache technique indépendant. Aucun SQL ni modification Edge. R01/R02 CSS, graphismes, moteur et motion inchangés. Estimations personnelles et déléguées dans journal durable ; scénarios et rencontres dans journal séparé ; démos locales persistantes, formats 4/5/6/8 et capitaine choisi. Démos hébergées : session anonyme persistante dans namespace SHA-256 du lien après autorisation serveur ; révocation vérifiée à la reconnexion. Conflits et données non restaurables conservés, export manuel. Le cache navigateur doit avoir été préparé en ligne. Recette réelle obligatoire, notamment Safari, fermeture physique et permissions. Ne pas effacer le stockage ni déployer en PROD. Page de tests fictifs : recette-015.html. Voir rapport privé pour réserves et procédure de retour arrière.
+
+---
+
 # TMT 0.15.0-dev.4 — PREPROD uniquement — OFF03.1 sauvegarde des démos
 
 Base : dev.3 déployée et confirmée par l’utilisateur (dev.2 + dev.2r2 + dev.3).
@@ -144,3 +150,11 @@ Infobulle fixe hors de l’en-tête, bornée aux quatre côtés de la fenêtre v
 - Checkpoints IndexedDB distincts pour les démos Supabase après autorisation serveur. SessionStorage demeure la source active. Aucun jeton sauvegardé. Chaque chargement a son propre snapshot; pas de restauration automatique ni de fusion.
 - Sortie de démo bloquée si la file contient des saisies non synchronisées.
 - R01/R02 et moteur inchangés. Aucun SQL.
+
+### dev.5 — candidat restauration sécurisée de la file personnelle
+- Base dev.4 : commit d62892bd73d16aa76159333d0a9bd580d55908e1. Nouveau journal IndexedDB `off05-outbox-journal-v2`, schéma 2, clé compte/contexte de démo ou classique, séquence CAS et SHA-256 (intégrité accidentelle, pas une signature). Aucune sauvegarde de jeton dans le journal.
+- Écriture durable avant copie locale et avant tentative RPC ; suivi des révisions ayant pu être envoyées. Vidage durable après confirmation ou choix explicite de résolution. Une tentative incertaine n’est pas renvoyée automatiquement si le serveur ne présente pas déjà la valeur attendue ; le dialogue de conflit existant est utilisé.
+- Restauration automatique uniquement si la clé active est absente, le journal est vérifié, aucune tentative incertaine et le cache confirme le compte, les joueurs, l’équipe et le tournoi. Un journal vide ne restaure aucune estimation. Si les deux files divergent, elles sont conservées et les écritures/synchronisations personnelles bloquées.
+- Pas de fusion des anciens snapshots schema 1 ; une file active valide est reprise prudemment comme incertaine. Démos Supabase : autorisation serveur préalable, identifiant de session/document conservé dans sessionStorage ; aucune récupération sous un nouveau compte anonyme. Pas de restauration complète cache/contexte ni de première ouverture hors connexion à ce stade.
+- Web Locks et IndexedDB requis pour la nouvelle file ; défaillance = blocage conservatoire, pas de suppression. Les erreurs sont signalées ; arbitrage et récupération des cas bloqués restent à compléter.
+- Recette simulée : 17 groupes journal, 13 groupes Chromium DOM (stockage et serveur simulés). Navigation directe interdite dans le sandbox ; tests IndexedDB réel, Safari, multi-onglets et reprise après fermeture physique à effectuer. Aucun changement CSS, R02-motion, moteur, SQL ou Edge.
