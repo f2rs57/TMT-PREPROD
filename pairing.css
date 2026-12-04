@@ -3291,3 +3291,6 @@ html body #pairingDialog .p-active-board .p-card .p-code > .p-faction-line{posit
 
 /* Caption baseline for measured ink centering, including descenders. */
 html body #pairingDialog .p-active-board .p-card .p-faction-baseline{display:inline-block!important;width:0!important;height:0!important;vertical-align:baseline!important;margin:0!important;padding:0!important;border:0!important;font-size:0!important;line-height:0!important;}
+
+/* Tighter leading in the card caption only. */
+html body #pairingDialog .p-active-board .p-card .p-code{line-height:1!important;}

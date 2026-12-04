@@ -1,11 +1,12 @@
 TMT 0.15 — PREPROD uniquement — candidat de recette globale
 Base exacte : dev.4, commit d62892bd73d16aa76159333d0a9bd580d55908e1.
-Affichage utilisateur : Version 0.15. Cache technique : 0.15.0-preprod-20261204f.
+Affichage utilisateur : Version 0.15. Cache technique : 0.15.0-preprod-20261204g.
 Déposer le PATCH complet en une seule fois à la racine du dépôt TMT-PREPROD. Aucun SQL à exécuter. Ne jamais déposer sur PROD.
 OFF03 : seules les démos Supabase sont actives. Les anciens liens locaux sont refusés sans effacer leurs données ; utiliser un lien sandbox existant ou en créer un en ligne dans Démos.
 Avant dépôt : synchroniser les saisies sur les appareils de test, conserver les sauvegardes et fermer les autres onglets PREPROD. Ne jamais vider le stockage navigateur.
 La recette globale est nécessaire : vérifier recette-015.html (14/14 attendus), puis les parcours réels PC et mobile. Le candidat ne constitue pas une homologation.
 Correctif graphique A01–A03 : en-tête avec export, espacement des phases attaquants/acceptation, centrage de la matrice finale. Moteur, ressources, animations R02 et modules de stockage inchangés. OFF07 reste ouvert.
-Révision ciblée R01 : noms complets sur les cartes, zone fixe de deux lignes, centrage et ajustement individuel. Matrices inchangées. Réception visuelle requise.
+Révision ciblée R01 : noms complets sur les cartes, zone fixe de deux lignes, centrage et taille uniforme pour toutes les factions du même affichage. Matrices inchangées.
 Révision cartes : centrage des noms entre séparateur et bord inférieur, marges latérales, pseudonymes légèrement agrandis et éloignés du bord supérieur.
 Révision cartes : taille de faction uniforme sur tout le plateau, calculée sur le catalogue complet ; centrage sur les contours réels des glyphes, marge de sécurité sous les descendantes.
+Révision typographique R01 approuvée le 04/12/2026 : plafond relevé, interligne 100 %, mêmes contraintes de marges, taille commune calculée sur les 16 factions. Réception du déploiement PREPROD encore à confirmer.

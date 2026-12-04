@@ -221,10 +221,10 @@ function fitFactionCaptions(cards,base,ctx,mobile){
  const font=s=>{ctx.font=`${weight} ${s}px ${family}`;};
  const fits=s=>{font(s);return all.every(full=>{
    const lines=factionLines(full,room,ctx),ms=lines.map(t=>ctx.measureText(t));
-   const inkHeight=ms[0].actualBoundingBoxAscent+ms[ms.length-1].actualBoundingBoxDescent+(ms.length-1)*s*1.04;
+   const inkHeight=ms[0].actualBoundingBoxAscent+ms[ms.length-1].actualBoundingBoxDescent+(ms.length-1)*s;
    return ms.every(m=>Math.max(m.width,m.actualBoundingBoxLeft+m.actualBoundingBoxRight)<=room)&&inkHeight<=height;
  });};
- let size=Math.floor(base*10)/10;
+ let size=Math.floor((base+2)*10)/10;
  while(size>.5&&!fits(size))size=Math.round((size-.1)*10)/10;
  font(size);
  for(const {card,caption} of entries){
