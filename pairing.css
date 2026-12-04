@@ -3273,3 +3273,18 @@ html body:not(.workspace-focused)[data-workspace-view=pairing] #pairingDialog:is
 @media (min-width:1024px) and (min-height:601px){
  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog:is([data-phase=offer],[data-phase=accept]) .p-active-board .p-center .p-decision > .p-decision-hints{margin-bottom:7px!important;}
 }
+
+/* R01 — full faction names on pairing cards only; keep the two-line band and card geometry. */
+html body #pairingDialog .p-active-board .p-card .p-code{
+ display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;
+ height:var(--caption-band,2.08em)!important;min-height:var(--caption-band,2.08em)!important;max-height:var(--caption-band,2.08em)!important;
+ white-space:normal!important;text-align:center!important;line-height:1.04!important;gap:0!important;
+}
+html body #pairingDialog .p-active-board .p-card .p-code > .p-faction-line{display:block;white-space:nowrap;line-height:inherit;font:inherit;max-width:none;flex:none;}
+
+/* R01 targeted revision — inset nickname, and center caption in actual bottom band. */
+html body #pairingDialog .p-active-board .p-card .p-name{translate:0 2px!important;}
+html body #pairingDialog .p-active-board .p-card .p-code > .p-faction-line{position:relative;top:var(--caption-shift,0px);}
+@media (max-width:700px) and (orientation:portrait){
+ html body #pairingDialog .p-active-board .p-card .p-name{translate:0 1.5px!important;}
+}

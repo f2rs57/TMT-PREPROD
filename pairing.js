@@ -58,7 +58,7 @@ function select(side,i){if(matrixHolding)return;const s=active.state,mine=side==
  else if(s.phase==='accept'){const k=mine?'x':'y';s[k]=s[k]===i?null:i;selected=s[k]===i;}
  clearSelectionToast();if(selected)notifySelection(side,i);persist();render();}
 function eligible(side,i){const s=active.state,mine=side==='own';if(!remaining(side).includes(i))return false;if(s.phase==='def')return true;if(s.phase==='offer')return i!==(mine?s.d:s.e)&&((mine?s.ours:s.theirs).length<2||(mine?s.ours:s.theirs).includes(i));if(s.phase==='accept')return (mine?s.ours:s.theirs).includes(i);return false;}
-function card(side,i,central=false){const s=active.state,p=active[side][i],mine=side==='own',sel=i===(mine?s.d:s.e)||(s.phase==='offer'&&(mine?s.ours:s.theirs).includes(i))||(s.phase==='accept'&&i===(mine?s.x:s.y));const suggested=!!currentAdvice()?.[side]?.includes(i)&&!sel;const b=button('',()=>select(side,i),'p-card'+(sel||central?' selected':'')+(suggested?' recommended':''));const code=factionCodes[p.faction]||'?';b.dataset.faction=code;b.style.setProperty('--faction-tint',factionTints[code]||'#ede9df');const nick=playerNameNode(p,'span','p-name');nick.dataset.armyPlayer=p.id;nick.dataset.nickname=nick.title;nick.title='';nick.querySelector('.captain-star')?.removeAttribute('title');b.append(el('span',null,'p-aura'),nick,iconFor(p),el('span',code,'p-code'));b.disabled=central&&!eligible(side,i);if(!central&&!eligible(side,i))b.setAttribute('aria-disabled','true');if(central&&!b.disabled){b.classList.add('p-central-action');}b.setAttribute('aria-pressed',String(sel));b.setAttribute('aria-label',name(p)+' · '+factionLabel(p.faction)+(suggested?TMTI18n.t(" · Recommandé"):'')+(sel?TMTI18n.t(" · Sélectionné"):''));b.title=name(p)+' · '+factionLabel(p.faction)+(central&&!b.disabled?' · '+(sel?TMTI18n.t("Cliquer pour retirer cette sélection"):TMTI18n.t("Cliquer pour retenir cet attaquant")):'');return b;}
+function card(side,i,central=false){const s=active.state,p=active[side][i],mine=side==='own',sel=i===(mine?s.d:s.e)||(s.phase==='offer'&&(mine?s.ours:s.theirs).includes(i))||(s.phase==='accept'&&i===(mine?s.x:s.y));const suggested=!!currentAdvice()?.[side]?.includes(i)&&!sel;const b=button('',()=>select(side,i),'p-card'+(sel||central?' selected':'')+(suggested?' recommended':''));const code=factionCodes[p.faction]||'?';b.dataset.faction=code;b.style.setProperty('--faction-tint',factionTints[code]||'#ede9df');const nick=playerNameNode(p,'span','p-name');nick.dataset.armyPlayer=p.id;nick.dataset.nickname=nick.title;nick.title='';nick.querySelector('.captain-star')?.removeAttribute('title');b.append(el('span',null,'p-aura'),nick,iconFor(p),el('span',factionLabel(p.faction),'p-code'));b.disabled=central&&!eligible(side,i);if(!central&&!eligible(side,i))b.setAttribute('aria-disabled','true');if(central&&!b.disabled){b.classList.add('p-central-action');}b.setAttribute('aria-pressed',String(sel));b.setAttribute('aria-label',name(p)+' · '+factionLabel(p.faction)+(suggested?TMTI18n.t(" · Recommandé"):'')+(sel?TMTI18n.t(" · Sélectionné"):''));b.title=name(p)+' · '+factionLabel(p.faction)+(central&&!b.disabled?' · '+(sel?TMTI18n.t("Cliquer pour retirer cette sélection"):TMTI18n.t("Cliquer pour retenir cet attaquant")):'');return b;}
 function slot(label){const box=el('div',null,'p-slot');box.append(el('b','+'),el('span',label));return box;}
 function pool(side){const box=el('div',null,'p-pool '+side),a=remaining(side);const cards=el('div',null,'p-cards');cards.dataset.count=a.length;cards.style.setProperty("--pool-count",String(a.length));for(const i of a)cards.append(card(side,i));box.append(cards);return box;}
 function lane(attackSide) {
@@ -192,6 +192,35 @@ function validate(){if(matrixHolding||!valid())return;clearSelectionToast();cons
 function results(){const s=active.state,box=el('details',null,'p-results');box.open=s.phase==='done';box.append(el('summary',s.matches.length+' / '+active.n+TMTI18n.t(" matchs validés")));let lo=0,hi=0,known=0;for(const [i,j] of s.matches){const v=score(i,j),index=labels.indexOf(v),row=el('div',null,'p-result');if(index>=0){lo+=estimateBounds[index][0];hi+=estimateBounds[index][1];known++;}row.append(el('span',name(active.own[i])),el('span',name(active.away[j])),el('span',v||'…',color(v)));box.append(row);}if(s.matches.length)box.append(el('p',known===s.matches.length?TMTI18n.t("Somme des fourchettes : ")+lo+'–'+hi+' / '+(20*active.n):TMTI18n.t("Total non calculable : estimation(s) manquante(s)."),'p-footnote'));return box;}
 function matrixPanel(){const panel=el('aside',null,'p-matrix-panel'),h=el('div',null,'p-matrix-heading');h.append(el('h3',TMTI18n.t("Matrice de l’équipe")),el('span',localDemo?TMTI18n.t("Démonstration · données locales"):online?TMTI18n.t("Synchronisation automatique"):TMTI18n.t("Hors ligne · données locales"),'p-sync'));panel.dataset.size=String(active.n);panel.style.setProperty('--matrix-rows',String(active.own.length+1));panel.append(h,el('p',active.ownName+' / '+active.awayName,'p-footnote'));const wrap=el('div',null,'p-matrix-wrap matrix-scroll'),tbl=el('table',null,'p-matrix');wrap.setAttribute('role','region');wrap.setAttribute('aria-label',TMTI18n.t("Matrice des estimations, adversaires en colonnes"));tbl.setAttribute('aria-label',TMTI18n.t("Matrice de l’équipe — estimations"));tbl.style.setProperty('--cols',active.away.length+1);const header=el('tr');header.append(el('th',''));const a=remaining('own'),b=remaining('away');for(let j=0;j<active.away.length;j++){const th=el('th');th.scope='col';th.append(person(active.away[j]));if(!b.includes(j))th.classList.add('p-paired');header.append(th)}const thead=el('thead');thead.append(header);tbl.append(thead);const body=el('tbody');for(let i=0;i<active.own.length;i++){const tr=el('tr'),th=el('th');th.scope='row';th.append(person(active.own[i]));if(!a.includes(i))th.classList.add('p-paired');tr.append(th);for(let j=0;j<active.away.length;j++){const v=score(i,j),needed=a.includes(i)&&b.includes(j),paired=active.state.matches.some(m=>m[0]===i&&m[1]===j);const td=el('td',v||'…',color(v)|| (v?'legacy':'empty'));if(!needed)td.classList.add('p-paired');if(needed&&!labels.includes(v))td.classList.add('p-missing');markCaptainEstimate(td,active.m.id,active.own[i].id,active.away[j].id);if(paired){td.classList.add('p-confirmed');td.append(el('span','✓','p-matrix-check'))}td.title=name(active.own[i])+' / '+name(active.away[j])+': '+(v||TMTI18n.t("à renseigner"))+(v&&!labels.includes(v)?TMTI18n.t(" (ancienne fourchette)"):'');if(needed&&!paired)wireMissingEstimate(td,active.m,active.own[i],active.away[j]);tr.append(td)}body.append(tr)}tbl.append(body);wrap.append(tbl);panel.append(wrap);panel.append(el('p',TMTI18n.t("Contour rouge : estimation à actualiser. ✓ : match validé. Survole un pseudo pour lire sa liste d’armée, ou clique pour ouvrir la fiche."),'p-footnote'));return panel;}
 let layoutRequest=0;
+// R01 targeted revision: use the full faction name, at most two word-wrapped
+// lines, in the same fixed caption band. Only the long caption gets smaller.
+function fitFactionCaption(caption,base,ctx){
+ const full=caption.dataset.fullFaction||(caption.dataset.fullFaction=caption.textContent.trim());
+ caption.style.setProperty('--caption-band',2.08*base+'px');
+ const style=getComputedStyle(caption),card=caption.closest('.p-card'),inset=Math.max(4,Math.min(7,card.clientWidth*.065)),room=Math.max(1,Math.min(caption.clientWidth,card.clientWidth-2*inset)-1);
+ const words=full.split(/\s+/);ctx.font=`${style.fontWeight} ${base}px ${style.fontFamily}`;
+ const width=t=>ctx.measureText(t).width;
+ let lines=[full],widest=width(full);
+ if(widest>room&&words.length>1){
+   let best=Infinity;
+   for(let i=1;i<words.length;i++){
+     const a=words.slice(0,i).join(' '),b=words.slice(i).join(' '),wa=width(a),wb=width(b),w=Math.max(wa,wb);
+     if(w<best){best=w;lines=[a,b];}
+   }
+   widest=best;
+ }
+ const fitted=Math.min(base,base*room/Math.max(1,widest));
+ caption.style.setProperty('font-size',Math.floor(fitted*100)/100+'px','important');
+ if(caption.dataset.lines!==lines.join('\n')){
+   caption.replaceChildren(...lines.map(line=>el('span',line,'p-faction-line')));
+   caption.dataset.lines=lines.join('\n');
+ }
+ // Center the text between the visible separator and the card's lower edge.
+ caption.style.setProperty('--caption-shift','0px');
+ const c=card.getBoundingClientRect(),b=caption.getBoundingClientRect(),first=caption.firstElementChild.getBoundingClientRect(),last=caption.lastElementChild.getBoundingClientRect();
+ const target=(b.top+1+c.bottom-parseFloat(getComputedStyle(card).borderBottomWidth))/2;
+ caption.style.setProperty('--caption-shift',(target-(first.top+last.bottom)/2)+'px');
+}
 function spacePoolNames(board){
  const cards=[...board.querySelectorAll('.p-card')].filter(c=>c.clientWidth>0),mobile=phoneLayout();
  if(!cards.length)return;
@@ -199,9 +228,9 @@ function spacePoolNames(board){
  // One nominal size per board. Only a long label may be narrowed horizontally;
  // short names never grow and the physical card geometry never changes.
  const base=mobile?Math.min(10,Math.max(7,minWidth*.17)):Math.min((innerWidth>=1024?Math.max(12,innerHeight*.012):12),Math.max(9,minWidth*.14));
- const size=Math.floor(base*10)/10,ctx=document.createElement('canvas').getContext('2d');
+ const size=Math.floor((base+(mobile?.5:1))*10)/10,ctx=document.createElement('canvas').getContext('2d');
  const sample=getComputedStyle(cards[0].querySelector('.p-name'));ctx.font=`${sample.fontWeight} ${size}px ${sample.fontFamily}`;
- for(const card of cards){const nick=card.querySelector('.p-name');if(!nick)continue;const reserve=nick.querySelector('.captain-star')?2*(size*.85+3):0;const room=Math.max(1,card.clientWidth-8);const label=nick.dataset.nickname||nick.textContent.replace('★','');const scale=Math.min(1,room/Math.max(1,ctx.measureText(label).width+reserve));nick.style.setProperty('font-size',size+'px','important');nick.style.transform='scaleX('+scale+')';const caption=card.querySelector('.p-code');if(caption)caption.style.setProperty('font-size',Math.min(mobile?8:(innerWidth>=1024?Math.max(9,innerHeight*.009):9),size*.8)+'px','important');}
+ for(const card of cards){const nick=card.querySelector('.p-name');if(!nick)continue;const reserve=nick.querySelector('.captain-star')?2*(size*.85+3):0;const room=Math.max(1,card.clientWidth-2*Math.max(5,Math.min(8,card.clientWidth*.075)));const label=nick.dataset.nickname||nick.textContent.replace('★','');ctx.font=`${sample.fontWeight} ${size}px ${sample.fontFamily}`;const scale=Math.min(1,room/Math.max(1,ctx.measureText(label).width+reserve));nick.style.setProperty('font-size',size+'px','important');nick.style.transform='scaleX('+scale+')';const caption=card.querySelector('.p-code');if(caption)fitFactionCaption(caption,Math.min(mobile?9:(innerWidth>=1024?Math.max(11,innerHeight*.011):10),Math.max(7,base*.95)),ctx);}
 }
 function scheduleBoardLayout(){
  if(layoutRequest)return;
