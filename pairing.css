@@ -3294,3 +3294,16 @@ html body #pairingDialog .p-active-board .p-card .p-faction-baseline{display:inl
 
 /* Tighter leading in the card caption only. */
 html body #pairingDialog .p-active-board .p-card .p-code{line-height:1!important;}
+
+/* A06/A07 — advice is fully visible; keep a stable reserve across phase renders.
+   No hidden or internally scrolled advice. The page remains the overflow fallback. */
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision > .p-decision-hints{
+ height:auto!important;min-height:var(--advice-reserve,56px)!important;max-height:none!important;flex:0 0 auto!important;overflow:visible!important;
+ overflow-anchor:none!important;justify-content:flex-start!important;align-content:start!important;
+}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision-hints > *{flex-shrink:0!important;min-width:0;overflow-wrap:anywhere;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision-hints .p-pool-advice{max-height:none!important;overflow:visible!important;overflow-wrap:anywhere;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision-hints .p-pool-advice :is(strong,span){white-space:normal!important;overflow-wrap:anywhere;}
+@media (max-width:700px) and (orientation:portrait){
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision > .p-decision-hints{min-height:var(--advice-reserve,44px)!important;}
+}
