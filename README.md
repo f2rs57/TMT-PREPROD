@@ -1,3 +1,9 @@
+# TMT 0.15 — Audit final / correctif A04 PREPROD
+
+Une autorisation de démonstration explicitement refusée par le serveur ne permet plus une réouverture hors ligne. Marqueur local durable, aucune suppression de la file ou du cache de la démo ; réautorisation serveur requise pour lever le blocage. Les envois sont bloqués après refus connu ; journal de contexte également bloqué si récupération incohérente. A04 à réceptionner sur PREPROD. Aucun changement de styles, moteur, ressources ou SQL.
+
+---
+
 # TMT 0.15 — PREPROD uniquement
 
 Correctif de cohérence OFF03 : création et première ouverture en ligne, reprise du même lien hors ligne après autorisation et sauvegarde. Candidat de recette globale, base dev.4 commit d62892bd73d16aa76159333d0a9bd580d55908e1. Version visible : 0.15. Cache technique indépendant. Aucun SQL ni modification Edge. R01/R02 CSS, graphismes, moteur et motion inchangés. Estimations personnelles et déléguées dans journal durable ; scénarios et rencontres dans journal séparé ; démos Supabase uniquement, formats 4/5/6/8 selon le tournoi source et capitaine choisi. Les créations et anciens liens purement locaux sont désactivés ; aucun stockage existant supprimé. Démos hébergées : session anonyme persistante dans namespace SHA-256 du lien après autorisation serveur ; révocation vérifiée à la reconnexion. Conflits et données non restaurables conservés, export manuel. Le cache navigateur doit avoir été préparé en ligne. Recette réelle obligatoire, notamment Safari, fermeture physique et permissions. Ne pas effacer le stockage ni déployer en PROD. Page de tests fictifs : recette-015.html. Voir rapport privé pour réserves et procédure de retour arrière.

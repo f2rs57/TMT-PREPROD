@@ -1,6 +1,6 @@
 TMT 0.15 — PREPROD uniquement — candidat de recette globale
 Base exacte : dev.4, commit d62892bd73d16aa76159333d0a9bd580d55908e1.
-Affichage utilisateur : Version 0.15. Cache technique : 0.15.0-preprod-20261204g.
+Affichage utilisateur : Version 0.15. Cache technique : 0.15.0-preprod-20261204h.
 Déposer le PATCH complet en une seule fois à la racine du dépôt TMT-PREPROD. Aucun SQL à exécuter. Ne jamais déposer sur PROD.
 OFF03 : seules les démos Supabase sont actives. Les anciens liens locaux sont refusés sans effacer leurs données ; utiliser un lien sandbox existant ou en créer un en ligne dans Démos.
 Avant dépôt : synchroniser les saisies sur les appareils de test, conserver les sauvegardes et fermer les autres onglets PREPROD. Ne jamais vider le stockage navigateur.
@@ -10,3 +10,5 @@ Révision ciblée R01 : noms complets sur les cartes, zone fixe de deux lignes, 
 Révision cartes : centrage des noms entre séparateur et bord inférieur, marges latérales, pseudonymes légèrement agrandis et éloignés du bord supérieur.
 Révision cartes : taille de faction uniforme sur tout le plateau, calculée sur le catalogue complet ; centrage sur les contours réels des glyphes, marge de sécurité sous les descendantes.
 Révision typographique R01 approuvée le 04/12/2026 : plafond relevé, interligne 100 %, mêmes contraintes de marges, taille commune calculée sur les 16 factions. Réception du déploiement PREPROD encore à confirmer.
+
+A04 : refus serveur connu mémorisé ; réouverture hors ligne interdite jusqu’à réautorisation. Fichiers et saisies locales préservés. Recette réelle A04 nécessaire.
