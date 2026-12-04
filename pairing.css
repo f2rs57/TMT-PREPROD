@@ -3252,3 +3252,24 @@ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-activ
 html body #pairingDialog .p-active-board > .p-pool.away > .p-cards{background:linear-gradient(180deg,rgba(189,119,118,.25) 0%,rgba(189,119,118,0) 100%)!important;}
 html body #pairingDialog .p-active-board > .p-pool.own > .p-cards{background:linear-gradient(0deg,rgba(114,153,187,.25) 0%,rgba(114,153,187,0) 100%)!important;}
 
+
+/* 0.15 — A02: separate advice/progress from validation in the later phases.
+   R01 defender selection and card/pool dimensions remain unchanged. */
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog:is([data-phase=offer],[data-phase=accept]) .p-active-board .p-center .p-decision{gap:7px!important;}
+@media (max-width:700px) and (orientation:portrait){
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog:is([data-phase=offer],[data-phase=accept]) .p-active-board .p-center .p-decision{gap:5px!important;}
+}
+/* 0.15 — A03: completed matrix is no longer the left lane of the active board.
+   Keep its existing size cap and center it on the page, including its message.
+   The dedicated mobile focus-completed layout is deliberately excluded. */
+html body #pairingDialog[data-phase=done] .p-board:not(.p-active-board) > .p-matrix-panel{box-sizing:border-box;align-self:center;margin-inline:auto;max-width:100%;width:min(100%,800px);}
+html body #pairingDialog[data-phase=done] .p-board:not(.p-active-board) > .p-matrix-panel + p{align-self:center;text-align:center;margin-inline:auto;max-width:100%;}
+/* Normal board uses block flow: gap alone has no effect there. */
+html body:not(.workspace-focused)[data-workspace-view=pairing] #pairingDialog:is([data-phase=offer],[data-phase=accept]) .p-active-board .p-center .p-decision > .p-decision-hints{margin-bottom:7px!important;}
+@media (max-width:700px) and (orientation:portrait){
+ html body:not(.workspace-focused)[data-workspace-view=pairing] #pairingDialog:is([data-phase=offer],[data-phase=accept]) .p-active-board .p-center .p-decision > .p-decision-hints{margin-bottom:5px!important;}
+}
+/* Desktop fullscreen also uses block flow (D9); portrait focus uses flex. */
+@media (min-width:1024px) and (min-height:601px){
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog:is([data-phase=offer],[data-phase=accept]) .p-active-board .p-center .p-decision > .p-decision-hints{margin-bottom:7px!important;}
+}
