@@ -3307,3 +3307,22 @@ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pa
 @media (max-width:700px) and (orientation:portrait){
  html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision > .p-decision-hints{min-height:var(--advice-reserve,44px)!important;}
 }
+
+/* A11 — 1000 ms continuous reveal of the recommendation, no geometry change.
+   Only newly displayed advice receives this class; the legacy orbit and pulse
+   remain unchanged once the reveal ends. Negative delay preserves the reveal
+   timeline across selection and DOM rebuilds. */
+@property --a11-glow { syntax: '<number>'; inherits: true; initial-value: 1; }
+@keyframes a11-reveal { from { --a11-glow:0; } to { --a11-glow:1; } }
+@media (prefers-reduced-motion:no-preference){
+ #pairingDialog .p-board .p-card.recommended.a11-reveal {
+  animation:a11-reveal 1000ms cubic-bezier(.42,0,.58,1) var(--a11-delay,0ms) both;
+  border-color:color-mix(in srgb,#c8bfad,#b98a30 calc(var(--a11-glow)*100%));
+  box-shadow:0 0 0 1px rgb(213 171 82 / var(--a11-glow)),0 0 7px 2px rgb(213 171 82 / calc(var(--a11-glow)*.6));
+ }
+ #pairingDialog .p-board .p-card.recommended.a11-reveal.selected {border-color:color-mix(in srgb,#a68b57,#b98a30 calc(var(--a11-glow)*100%));}
+ #pairingDialog .p-board .p-card.recommended.a11-reveal:not(:focus-visible){outline-color:rgb(185 138 48 / var(--a11-glow));}
+ #pairingDialog .p-board .p-card.recommended.a11-reveal::before {opacity:var(--a11-glow)!important;animation-play-state:paused;}
+ #pairingDialog .p-board .p-card.recommended.a11-reveal .p-aura {filter:opacity(var(--a11-glow));animation-play-state:paused;}
+ @media(any-hover:hover){#pairingDialog .p-board .p-card.recommended.a11-reveal:hover{box-shadow:0 0 0 1px rgb(213 171 82 / var(--a11-glow)),0 0 13px 2px rgb(213 171 82 / calc(var(--a11-glow)*.6));}}
+}
