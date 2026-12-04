@@ -1,3 +1,10 @@
+TMT — Version Beta 0.15.0 — PREPROD exclusivement
+Livraison cumulative A09–A11r3, validée visuellement par l’utilisateur en PREPROD.
+Cache technique : 0.15.0-preprod-20261204p-a11r3-label1.
+Déployer à la racine de TMT-PREPROD uniquement. Aucun SQL à modifier.
+Ne pas effacer le stockage navigateur. Ne pas déployer sur PROD.
+Historique des livraisons précédentes (instructions anciennes non applicables) :
+
 TMT 0.15 — PREPROD uniquement — candidat de recette globale
 Base exacte : dev.4, commit d62892bd73d16aa76159333d0a9bd580d55908e1.
 Affichage utilisateur : Version 0.15. Cache technique : 0.15.0-preprod-20261204h.

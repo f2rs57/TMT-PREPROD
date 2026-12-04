@@ -1,3 +1,11 @@
+# TMT — Version Beta 0.15.0 — PREPROD
+
+Livraison cumulative A09–A11r3 : export dans l’infobulle, moteur optimisé, surbrillance progressive sur 1 000 ms. Libellé aligné sur PROD ; configuration, stockage et cache PREPROD indépendants. Aucun SQL à modifier.
+
+Cache : `0.15.0-preprod-20261204p-a11r3-label1`. Ne pas déployer en PROD.
+
+## Historique (instructions anciennes)
+
 # TMT 0.15 — Audit final / correctif A04 PREPROD
 
 Une autorisation de démonstration explicitement refusée par le serveur ne permet plus une réouverture hors ligne. Marqueur local durable, aucune suppression de la file ou du cache de la démo ; réautorisation serveur requise pour lever le blocage. Les envois sont bloqués après refus connu ; journal de contexte également bloqué si récupération incohérente. A04 à réceptionner sur PREPROD. Aucun changement de styles, moteur, ressources ou SQL.
