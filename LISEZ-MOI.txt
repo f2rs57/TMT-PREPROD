@@ -1,6 +1,8 @@
 TMT — Version Beta 0.15.0 — PREPROD exclusivement
 Livraison cumulative A09–A11r3, validée visuellement par l’utilisateur en PREPROD.
-Cache technique : 0.15.0-preprod-20261204p-a11r3-label1.
+Cache technique : 0.15.0-preprod-20261205-a16r2.
+A16 : guide de préparation par rôle, candidat à valider. Confirmation des listes en mémoire pour la page et la ronde ; aucune modification des saisies.
+A16r2 : icône livre et animation de fin de préparation ; logique de progression inchangée.
 Déployer à la racine de TMT-PREPROD uniquement. Aucun SQL à modifier.
 Ne pas effacer le stockage navigateur. Ne pas déployer sur PROD.
 Historique des livraisons précédentes (instructions anciennes non applicables) :

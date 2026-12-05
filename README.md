@@ -2,7 +2,13 @@
 
 Livraison cumulative A09–A11r3 : export dans l’infobulle, moteur optimisé, surbrillance progressive sur 1 000 ms. Libellé aligné sur PROD ; configuration, stockage et cache PREPROD indépendants. Aucun SQL à modifier.
 
-Cache : `0.15.0-preprod-20261204p-a11r3-label1`. Ne pas déployer en PROD.
+Cache : `0.15.0-preprod-20261205-a16r2`. Ne pas déployer en PROD.
+
+## A16 — Guide de préparation (candidat PREPROD)
+
+Bouton dans la barre de ronde, hors en-tête. Checklist adaptée au joueur ou capitaine, navigation directe, progression calculée à partir des données existantes. Les anciennes estimations hors fourchette ne sont pas comptées. L'état de synchronisation reflète les saisies de cet appareil, et non le stockage local des appariements. Les étapes stratégie et appariement sont omises si l'assistant est désactivé. La consultation des listes est confirmée manuellement et reste en mémoire uniquement pour cette page et ce contexte. Aucune écriture ni nouvelle requête réseau du guide. Cinq langues. Aucun SQL. Le moteur, les CSS existants et les animations R02 restent identiques. La barre de ronde peut se répartir sur deux lignes à petite largeur. Recette réelle requise avant promotion PROD.
+
+A16r2 : livre vectoriel avec marque-page fleur de lys, anneau à progression de 600 ms, anneau vert fixe et pulsation lumineuse des pages et du halo de 2,8 s à 100 %. Respect de la réduction des animations. Logique de progression inchangée.
 
 ## Historique (instructions anciennes)
 
