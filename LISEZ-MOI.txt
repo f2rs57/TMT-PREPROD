@@ -1,23 +1,54 @@
-TMT — Version Beta 0.15.0 — PREPROD exclusivement
-Livraison cumulative A09–A11r3, validée visuellement par l’utilisateur en PREPROD.
-Cache technique : 0.15.0-preprod-20261205-a16r2.
-A16 : guide de préparation par rôle, candidat à valider. Confirmation des listes en mémoire pour la page et la ronde ; aucune modification des saisies.
-A16r2 : icône livre et animation de fin de préparation ; logique de progression inchangée.
-Déployer à la racine de TMT-PREPROD uniquement. Aucun SQL à modifier.
-Ne pas effacer le stockage navigateur. Ne pas déployer sur PROD.
-Historique des livraisons précédentes (instructions anciennes non applicables) :
+TMT — A15 / A3r1 — PATCH DIFFÉRENTIEL PREPROD
+06/12/2026
 
-TMT 0.15 — PREPROD uniquement — candidat de recette globale
-Base exacte : dev.4, commit d62892bd73d16aa76159333d0a9bd580d55908e1.
-Affichage utilisateur : Version 0.15. Cache technique : 0.15.0-preprod-20261204h.
-Déposer le PATCH complet en une seule fois à la racine du dépôt TMT-PREPROD. Aucun SQL à exécuter. Ne jamais déposer sur PROD.
-OFF03 : seules les démos Supabase sont actives. Les anciens liens locaux sont refusés sans effacer leurs données ; utiliser un lien sandbox existant ou en créer un en ligne dans Démos.
-Avant dépôt : synchroniser les saisies sur les appareils de test, conserver les sauvegardes et fermer les autres onglets PREPROD. Ne jamais vider le stockage navigateur.
-La recette globale est nécessaire : vérifier recette-015.html (14/14 attendus), puis les parcours réels PC et mobile. Le candidat ne constitue pas une homologation.
-Correctif graphique A01–A03 : en-tête avec export, espacement des phases attaquants/acceptation, centrage de la matrice finale. Moteur, ressources, animations R02 et modules de stockage inchangés. OFF07 reste ouvert.
-Révision ciblée R01 : noms complets sur les cartes, zone fixe de deux lignes, centrage et taille uniforme pour toutes les factions du même affichage. Matrices inchangées.
-Révision cartes : centrage des noms entre séparateur et bord inférieur, marges latérales, pseudonymes légèrement agrandis et éloignés du bord supérieur.
-Révision cartes : taille de faction uniforme sur tout le plateau, calculée sur le catalogue complet ; centrage sur les contours réels des glyphes, marge de sécurité sous les descendantes.
-Révision typographique R01 approuvée le 04/12/2026 : plafond relevé, interligne 100 %, mêmes contraintes de marges, taille commune calculée sur les 16 factions. Réception du déploiement PREPROD encore à confirmer.
+OBJECTIF
+Intégrer exclusivement les médaillons A3 ornementés validés, avec le fond
+Défensive vert forêt (moins émeraude), Équilibrée bleu, Offensive rouge.
+Les visuels A3 existants sont réutilisés ; seule la teinte verte est ajustée.
+Sépia au repos ; couleur et scintillement uniquement à la sélection ; 650 ms.
+Le module ne remplace ni les contrôles radio natifs, ni les calculs, ni les
+fichiers app.js, pairing.js, pairing-engine.js, pairing.css ou style.css.
 
-A04 : refus serveur connu mémorisé ; réouverture hors ligne interdite jusqu’à réautorisation. Fichiers et saisies locales préservés. Recette réelle A04 nécessaire.
+INSTALLATION (sur la dernière version de la PREPROD)
+1. Télécharger le ZIP de la branche PREPROD actuelle depuis GitHub et l'extraire.
+2. Extraire cette archive de patch séparément.
+3. Dans un terminal PowerShell, depuis le dossier du patch, exécuter :
+   py appliquer_a15.py "C:\chemin\vers\TMT-PREPROD-main"
+   (Python 3 requis ; aucune dépendance externe.)
+4. Si le script confirme la réussite, publier UNIQUEMENT les trois fichiers
+   générés/modifiés dans le dossier PREPROD :
+   a15-a3.js ; index.html ; sw.js.
+5. Actualiser le site après le déploiement, et vérifier les trois sélections
+   sur PC et smartphone, en ligne et hors ligne.
+
+INSTALLATION MANUELLE SANS PYTHON (équivalente)
+1. Copier a15-a3.js à la racine du dépôt PREPROD.
+2. Dans l'index.html ACTUEL, juste avant </body>, ajouter :
+   <script defer src="a15-a3.js?v=a15-a3r1"></script>
+3. Dans le sw.js ACTUEL, ajouter './a15-a3.js?v=a15-a3r1', au début de la
+   liste FILES des ressources précachées. Ajouter -a15-a3r1 à la fin de la
+   chaîne CACHE (sans changer son préfixe ni les autres ressources).
+4. Ne publier que les trois fichiers concernés.
+   Si la structure du SW a changé, ne pas appliquer à l'aveugle.
+
+CONTRÔLES RÉALISÉS
+- Application du script sur l'archive PREPROD disponible du 03/12/2026.
+- Différence : seulement index.html, sw.js, et nouveau module a15-a3.js.
+- Contrôle de syntaxe JavaScript du module et du SW.
+- Chromium : fixture reproduisant le DOM des trois stratégies et les CSS
+  de l'archive. PC 1366x768 et smartphone 390x844. Les trois états ont été
+  testés, avec recréation du DOM simulant le rendu de pairing.js.
+- Dimensions et positions des boutons identiques avant/après et pendant les
+  sélections stabilisées ; seul le médaillon sélectionné est coloré et brille.
+- L'application complète et le SW en conditions réelles n'ont pas été
+  testés : la navigation Chromium vers le site local était bloquée.
+- A16r2 et la dernière PREPROD distante ne sont pas disponibles ici ;
+  aucune mise en ligne effectuée. La validation PREPROD reste obligatoire.
+
+RETOUR ARRIÈRE
+Le script sauvegarde les deux fichiers modifiés dans un dossier adjacent
+<nom-du-dossier>-backup-A15. Restaurer index.html et sw.js depuis ces copies
+(sous réserve d'absence de changements ultérieurs), supprimer a15-a3.js,
+puis republier avec un identifiant de cache distinct si nécessaire.
+
+AUCUN DÉPLOIEMENT PROD — ne pas remplacer le dépôt par l'archive du 03/12.
