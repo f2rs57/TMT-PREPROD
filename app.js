@@ -439,6 +439,11 @@ function fitMatrix(frame){
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
  function widthAt(node,size){const c=getComputedStyle(node);ctx.font=`${c.fontStyle} ${c.fontWeight} ${size}px ${c.fontFamily}`;return ctx.measureText(node.textContent).width;}
  function available(button){const el=button.querySelector('.matrix-id'),c=getComputedStyle(el);return Math.max(1,el.clientWidth-parseFloat(c.paddingLeft||0)-parseFloat(c.paddingRight||0)-2);}
+ // A17: reserve only the height required for the rotated opponent identities.
+ if(table.id==='matrix'){
+  if(phoneMatrix){const required=Math.max(100,...opponents.map(button=>{const name=button.querySelector('.tmt-player-name'),code=button.querySelector('.faction-code');return Math.ceil(Math.max(widthAt(name,base),widthAt(code,10)+23)+12);}));const size=Math.min(170,required)+'px';if(table.style.getPropertyValue('--a17-summary-head')!==size)table.style.setProperty('--a17-summary-head',size);}
+  else table.style.removeProperty('--a17-summary-head');
+ }
  const compactDesktop=!summary&&!phoneMatrix;
  const compactPhone=phoneMatrix&&table.id!=='matrix';
  const nickBase=summary?15:base;let nickSize=nickBase;
@@ -889,7 +894,7 @@ window.addEventListener('storage',e=>{if(localDemo){if(e.key===localDemoPrefix()
 window.addEventListener('hashchange',()=>{const next=new URLSearchParams(location.hash.slice(1));if(retiredLocalDemo||dynamicDemo||next.has('sandbox')||localDemo||inviteToken||teamToken||next.get('local')==='1'||next.has('invite')||next.has('join'))location.reload();});
 window.addEventListener('beforeunload',e=>{if(roundDrafts.size){e.preventDefault();e.returnValue='';}});
 window.addEventListener('online',()=>reload());window.addEventListener('offline',()=>{if(localDemo)return;online=false;status();renderConflict();window.PairingUI?.syncStatus()});
-if('serviceWorker' in navigator&&preprodHost())navigator.serviceWorker.register('./sw.js?v=0.15.0-preprod-20261207-a15r2-a16r3',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
+if('serviceWorker' in navigator&&preprodHost())navigator.serviceWorker.register('./sw.js?v=0.15.0-preprod-20261207-a15r9-a16r4-a17',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
 function showRetiredDemo(){demoUnavailable=true;show();for(const id of ['login','app','join','demoBanner','refresh','logout','chooseProfile'])$(id).hidden=true;$('demoUnavailableText').textContent=TMTI18n.t('Ce lien local a été retiré. Utilise un lien de démonstration Supabase. Les données locales existantes sont conservées.');$('demoUnavailableExit').textContent=TMTI18n.t('Quitter la démo');$('demoUnavailableExit').onclick=()=>location.replace(location.pathname+location.search);$('demoUnavailable').hidden=false;}
 if(retiredLocalDemo){showRetiredDemo()}else if(dynamicDemo){void startDynamicDemo()}else if(teamToken){show();void openTeamLink()}else if(session){void (async()=>{await initRecovery();loadLocal();show();if(!inviteToken)await reload();})()}else show();let pollTick=0;
 window.TMTLanguageResume=()=>({workspaceTab,adminTab});

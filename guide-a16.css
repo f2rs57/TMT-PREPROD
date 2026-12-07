@@ -47,3 +47,12 @@
 /* A16r3 — optical alignment of the ring; keep the touch target and layout. */
 #workspaceRoundBar #a16GuideButton svg{transform:translateX(-4px)}
 @media(max-width:700px){#workspaceRoundBar #a16GuideButton svg{transform:translateX(-8px)}}
+
+/* A16r4 — same columns and insets for all states, regardless of highlight. */
+#a16Guide .a16-step{padding-inline:6px;gap:10px;display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:start;}
+#a16Guide .a16-next{box-shadow:inset 0 0 0 1px #cfb887;}
+#a16Guide .a16-status{display:block;box-sizing:border-box;width:26px;height:33px;border:0;border-radius:0;background:none;color:inherit;}
+#a16Guide .a16-done .a16-status,#a16Guide .a16-next .a16-status{background:none;border:0;}
+#a16Guide .a16-status svg{display:block;width:26px;height:33px;}
+#a16Guide .a16-copy{grid-column:2;}
+#a16Guide .a16-go{grid-column:3;justify-self:end;align-self:center;}

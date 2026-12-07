@@ -1,0 +1,13 @@
+TMT — Beta 0.15.0 — PREPROD uniquement
+Patch consolidé A15r9 / A16r4 / A17 — 07/12/2026
+
+BASE : archive TMT-PREPROD-main(3).zip (commit 01871d7) + patch A15r2/A16r3.
+INSTALLATION : déposer les 8 fichiers à la racine du dépôt TMT-PREPROD en remplacement des fichiers existants, dans un seul commit. Ne pas exécuter appliquer_a15.py. Si d'autres changements ont été apportés depuis cette base, comparer et fusionner avant remplacement. Aucun SQL ni changement Supabase. Ne pas appliquer en PROD. Attendre la publication GitHub Pages et actualiser la page sans effacer le stockage local.
+
+A15r9 : CSS de la variante validée intégré au module, logos d'origine, marges horizontales 10/6 px, centrage, animations et boutons conservés. Les captures PC/mobile sont identiques octet pour octet aux captures validées.
+A16r4 : bannières SVG vert/coche, or/étoile, beige/sablier ; même grille pour toutes les tâches, surbrillance sans décalage. Espacement livre/ronde A16r3 conservé.
+A17 : uniquement matrice collective mobile ; en-tête ajusté aux pseudonymes, réserve de 100 à 170 px, 100 px dans les deux jeux de test.
+
+CONTRÔLES LOCAUX : syntaxe de tous les JS valide ; 44 ressources de cache présentes et URLs versionnées cohérentes ; 3 sélections à 1366 et 390 px, dimensions stables ; ouverture du guide, 7 étapes, alignements vérifiés ; matrice mobile 6 et 8 joueurs, noms longs visibles. Tests Chromium avec données et stockage simulés. Le service worker réel, Safari/iOS, synchronisation Supabase, authentification et déploiement restent à vérifier sur PREPROD.
+
+RECETTE : ouvrir appariement et sélectionner chaque stratégie ; vérifier les marges, animations et absence de saut ; ouvrir le guide et vérifier les 3 états et la navigation ; ouvrir Résumé sur smartphone et contrôler les noms de colonnes ; vérifier les données et le cache en conditions réelles. PROD inchangée.
