@@ -1,0 +1,8 @@
+TMT PREPROD Beta 0.15.0 — A16r7 focus uniquement
+Base : A16r6 (patch 7 décembre) + A15r9/A17.
+Remplacer les six fichiers à la racine du dépôt en un commit. Pas de SQL.
+Correction : après fermeture par toucher/souris, le contour de focus du livre ne persiste pas. Au clavier (Tab, Entrée, Échap) le focus est préservé.
+Les autres modifications sont exclusivement le versionnement/cache.
+Tests Chromium 360, 390 et 1366 px, données fictives. Safari réel à vérifier.
+Si le patch parallèle A16r7_Profil_Gregus a déjà été installé, ne pas appliquer cette archive : ce patch contient déjà la correction de focus et les modifications parallèles seraient écrasées.
+Animation d'attention non intégrée. Ne pas supprimer le stockage local.

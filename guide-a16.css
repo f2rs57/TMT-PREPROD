@@ -84,3 +84,6 @@
  #a16Guide .a16-scroll-rail:not([hidden]){display:block;position:absolute;right:0;top:0;bottom:0;width:4px;background:#efe7d5;border-radius:4px;pointer-events:none;}
  #a16Guide .a16-scroll-thumb{display:block;width:100%;background:#a58e68;border-radius:4px;}
 }
+
+/* A16r7 — suppress only pointer-induced focus, not keyboard focus. */
+#workspaceRoundBar #a16GuideButton[data-a16-pointer-focus]:focus{outline:none!important;}
