@@ -43,3 +43,7 @@
 #a16Guide .a16-foot{margin:10px 0 0;color:#786c58;font-size:11px;line-height:1.4}
 @media(max-width:700px){#workspaceRoundBar #a16GuideButton{flex-basis:44px;width:44px;height:44px;min-width:44px;min-height:44px}#a16Guide{padding:14px}#a16Guide h2{font-size:22px}#a16Guide .a16-go,#a16Guide .a16-close{min-width:44px;min-height:44px}}
 #a16Guide label.a16-check{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;text-align:left!important}
+
+/* A16r3 — optical alignment of the ring; keep the touch target and layout. */
+#workspaceRoundBar #a16GuideButton svg{transform:translateX(-4px)}
+@media(max-width:700px){#workspaceRoundBar #a16GuideButton svg{transform:translateX(-8px)}}

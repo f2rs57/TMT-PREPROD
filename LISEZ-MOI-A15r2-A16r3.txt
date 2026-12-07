@@ -1,0 +1,18 @@
+TMT — PREPROD uniquement — A15r2 / A16r3
+Base : commit 01871d725e293c8072bc9d4206763f1dc7edfde3.
+
+Remplacer les six fichiers à la racine du dépôt PREPROD, dans un seul commit.
+Aucun script Python à exécuter. Ne pas publier ce document d'instructions.
+Le module a15-a3.js est fourni à l'identique pour une installation complète.
+Le moteur, pairing.js, pairing.css, style.css, guide-a16.js et les journaux de stockage ne sont pas modifiés.
+Les seules modifications app.js et recette-015.html sont les références de version.
+Le livre conserve sa zone cliquable et son animation ; translation optique du SVG de 4 px PC et 8 px mobile <=700px.
+Après déploiement, recharger, ouvrir Appariement, contrôler les trois stratégies, le livre et les trois espacements.
+Ne pas vider les données du site : risque de perdre des saisies locales non synchronisées.
+Console de contrôle :
+console.table({module:!!document.querySelector('script[src*="a15-a3.js"]'),style:!!document.getElementById('tmt-a15-a3-style'),boutons:document.querySelectorAll('.p-strategies label').length,medaillons:document.querySelectorAll('.a15-host').length})
+Attendu sur Appariement normal : true, true, 3, 3.
+
+Validation locale : syntaxe JavaScript OK, 44 ressources cache présentes, 8 sélections PC/mobile stables, guide ouvert, alignement optique à 0,1 px près sur quatre largeurs testées.
+Limites : navigateur testé via injection du HTML/CSS/JS réels, stockage simulé, données fictives ; accès direct au serveur HTTP local bloqué. Service worker, authentification, IndexedDB réel, Supabase et Safari non validés en conditions réelles. A17 global non validé.
+Aucun SQL. Aucun déploiement distant.
