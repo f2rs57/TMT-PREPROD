@@ -1,0 +1,6 @@
+TMT PREPROD Beta 0.15.0 — A16r6
+Base : patch consolidé A15r9/A16r4/A17 + A16r5.
+Remplacer les six fichiers à la racine en un seul commit, sans script Python.
+A16r6 : infobulle non modale ancrée au bord droit visible du livre, haut à mi-distance du séparateur ; mobile centré, hauteur max 55% viewport ; titre/progression fixes, liste à défilement tactile natif et indicateur visuel permanent uniquement si débordement. Fermeture livre, clic extérieur, Échap. Correction A16r5 de synchronisation conservée.
+A15r9 et A17 inchangés. Aucun SQL. Ne pas supprimer le stockage local.
+Tests locaux Chromium, données simulées ; Safari et synchronisation réelle restent à valider.

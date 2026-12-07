@@ -56,3 +56,31 @@
 #a16Guide .a16-status svg{display:block;width:26px;height:33px;}
 #a16Guide .a16-copy{grid-column:2;}
 #a16Guide .a16-go{grid-column:3;justify-self:end;align-self:center;}
+
+/* A16r5 — fullscreen-style single-frame exit. Opening focuses the title;
+   keyboard focus remains visible inside its existing frame. */
+#a16Guide .a16-heading h2:focus{outline:none;}
+#a16Guide .a16-close.p-focus{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:none;width:36px;height:36px;min-width:36px;min-height:36px;padding:8px;border:1px solid #c8bba2;border-radius:8px;background:#f0e2c7;color:#6b5634;box-shadow:0 2px 6px #49372126;line-height:1;cursor:pointer;}
+#a16Guide .a16-close.p-focus svg{display:block;width:18px;height:18px;flex:none;margin:0;}
+#a16Guide .a16-close.p-focus:hover{background:#e8dcc0;}
+#a16Guide .a16-close.p-focus:focus-visible{outline:2px solid #9c7d41;outline-offset:-3px;}
+@media(max-width:700px){#a16Guide .a16-close.p-focus{position:relative;}#a16Guide .a16-close.p-focus::after{content:'';position:absolute;inset:-4px;}}
+
+/* Alternative anchored non-modal guide, visual style of account-popup. */
+#a16Guide[open]{inset:auto;margin:0!important;position:fixed;z-index:1100;box-sizing:border-box;max-width:calc(100vw - 24px);height:fit-content;overflow-y:auto;overscroll-behavior:contain;background:#fffaf0;border:1px solid #cbb995;border-radius:9px;box-shadow:0 5px 16px #4b351f26;padding:12px 13px;}
+#a16Guide .a16-step{padding-block:7px;}
+#a16Guide .a16-subtitle{margin-bottom:8px;}
+#a16Guide .a16-progress{margin-bottom:8px;}
+
+/* A16r6: like estimate lists, only the content scrolls on mobile. */
+#a16Guide .a16-scroll-wrap,#a16Guide .a16-scroll-body{display:contents;}
+#a16Guide .a16-scroll-rail{display:none;}
+@media(max-width:700px){
+ #a16Guide[open]{display:flex;flex-direction:column;overflow:hidden;}
+ #a16Guide .a16-heading,#a16Guide .a16-subtitle,#a16Guide .a16-progress{flex:none;}
+ #a16Guide .a16-scroll-wrap{display:flex;flex-direction:column;position:relative;flex:1 1 auto;min-height:0;}
+ #a16Guide .a16-scroll-body{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:8px;scrollbar-width:none;}
+ #a16Guide .a16-scroll-body::-webkit-scrollbar{display:none;}
+ #a16Guide .a16-scroll-rail:not([hidden]){display:block;position:absolute;right:0;top:0;bottom:0;width:4px;background:#efe7d5;border-radius:4px;pointer-events:none;}
+ #a16Guide .a16-scroll-thumb{display:block;width:100%;background:#a58e68;border-radius:4px;}
+}

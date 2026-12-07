@@ -8,9 +8,13 @@ trigger.innerHTML='<svg viewBox="0 0 110 110" width="34" height="34" aria-hidden
 $('workspaceRoundBar').append(trigger);
 const dialog=node('dialog',null,'a16-dialog');dialog.id='a16Guide';dialog.setAttribute('aria-labelledby','a16Title');
 const header=node('div',null,'a16-heading'),title=node('h2');title.id='a16Title';
-const close=button('×','a16-close',()=>dialog.close());close.setAttribute('aria-label',t('Fermer'));header.append(title,close);
+title.tabIndex=-1;header.append(title);
 const subtitle=node('p',null,'a16-subtitle'),progress=node('div',null,'a16-progress'),track=node('progress'),count=node('strong');track.max=1;track.setAttribute('aria-label',t('Progression de la préparation'));progress.append(track,count);
-const stepsHost=node('ol',null,'a16-steps'),foot=node('p',null,'a16-foot');dialog.append(header,subtitle,progress,stepsHost,foot);document.body.append(dialog);
+const stepsHost=node('ol',null,'a16-steps'),foot=node('p',null,'a16-foot');const scrollWrap=node('div',null,'a16-scroll-wrap'),scrollBody=node('div',null,'a16-scroll-body'),scrollRail=node('span',null,'a16-scroll-rail'),scrollThumb=node('span',null,'a16-scroll-thumb');scrollRail.setAttribute('aria-hidden','true');scrollRail.append(scrollThumb);scrollBody.append(stepsHost,foot);scrollWrap.append(scrollBody,scrollRail);dialog.append(header,subtitle,progress,scrollWrap);document.body.append(dialog);
+const mobileGuide=matchMedia('(max-width:700px)');
+function updateScrollIndicator(){const h=scrollBody.clientHeight,range=scrollBody.scrollHeight-h,overflow=mobileGuide.matches&&dialog.open&&h>0&&range>1;scrollRail.hidden=!overflow;if(!overflow)return;const rail=scrollRail.clientHeight,thumb=Math.min(rail,Math.max(18,rail*h/scrollBody.scrollHeight));scrollThumb.style.height=thumb+'px';scrollThumb.style.transform=`translateY(${(rail-thumb)*Math.max(0,Math.min(1,scrollBody.scrollTop/range))}px)`;}
+scrollBody.addEventListener('scroll',updateScrollIndicator,{passive:true});
+if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(updateScrollIndicator);observer.observe(scrollBody);observer.observe(stepsHost);}
 let frame=0,previousSignature='',ackScope='',listsRead=false,dialogScope='',navigateAfterClose=false;
 const phaseNames={def:'Choisir les défenseurs',offer:'Choisir les attaquants',accept:'Retenir les attaquants',done:'Appariement terminé'};
 const strategyNames={defensive:'Défensive',global:'Défensive',balanced:'Équilibrée',high:'Offensive'};
@@ -56,7 +60,7 @@ function snapshot(){
     pending?pending+' '+t('saisie(s) en attente sur cet appareil'):
     sync==='ready'?t('Aucune saisie en attente sur cet appareil.'):
     sync==='offline'?t('Hors connexion : confirmation serveur indisponible.'):t('Vérification en cours.');
-  step('sync','Synchroniser les saisies',personalDone&&sync==='ready'&&pending===0&&!problem,detail,'');
+  step('sync','Synchroniser les saisies',sync==='ready'&&pending===0&&!problem,detail,'');
  }
  return {scope,captain,steps,foot:[captain&&enabled?t('L’appariement est sauvegardé sur cet appareil uniquement.'):null,captain&&!enabled?t('Assistant d’appariement non activé pour cette équipe.'):null,localDemo?t('Démonstration locale : aucune synchronisation serveur.'):null,t('Le guide ne bloque aucune action.')].filter(Boolean).join(' '),round:t('Ronde ')+context.r};
 }
@@ -81,7 +85,7 @@ function render(){
   if(row.id==='lists'&&row.action){const label=node('label',null,'a16-check');const check=node('input');check.type='checkbox';check.checked=listsRead;check.dataset.a16Focus='confirm-lists';check.addEventListener('change',()=>{listsRead=check.checked;render();});label.append(check,document.createTextNode(t('J’ai consulté les listes.')));copy.append(label);}
   fragment.append(li);
  }
- stepsHost.replaceChildren(fragment);if(focusId){const next=[...stepsHost.querySelectorAll('[data-a16-focus]')].find(x=>x.dataset.a16Focus===focusId);next?.focus({preventScroll:true});}
+ stepsHost.replaceChildren(fragment);requestAnimationFrame(updateScrollIndicator);if(focusId){const next=[...stepsHost.querySelectorAll('[data-a16-focus]')].find(x=>x.dataset.a16Focus===focusId);next?.focus({preventScroll:true});}
 }
 function statusBanner(state){
  const palettes={done:['#778957','#526a40','#b5c29b','#fffdf4'],next:['#ad833b','#896326','#e6c57f','#fffdf4'],pending:['#f7f1e4','#c5b495','#e7dac0','#927343']};
@@ -89,9 +93,29 @@ function statusBanner(state){
  const mark=state==='done'?`<path d="m9 15 4 4 8-9" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`:state==='next'?`<path d="M15 7l1.8 5.2 5.2-1.6-3.5 4.1 3.5 4.1-5.2-1.6L15 22l-1.8-4.8-5.2 1.6 3.5-4.1L8 10.6l5.2 1.6Z" fill="${ink}"/>`:`<path d="M10 8h10M10 22h10M11 8c0 3.5 1.7 5 4 7-2.3 2-4 3.5-4 7m8-14c0 3.5-1.7 5-4 7 2.3 2 4 3.5 4 7" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
  return `<svg viewBox="0 0 30 38" aria-hidden="true" focusable="false"><path d="M2 2H28V31L23 28 15 36 7 28 2 31Z" fill="${fill}" stroke="${edge}" stroke-width="1.25"/><path d="M4 4H26V27L23 25.5 15 33 7 25.5 4 27Z" fill="none" stroke="${inner}" stroke-width=".9"/>${mark}</svg>`;
 }
-function openGuide(){const s=snapshot();if(!s||dialog.open||document.querySelector('dialog[open]'))return;dialogScope=s.scope;previousSignature='';navigateAfterClose=false;dialog.showModal();trigger.setAttribute('aria-expanded','true');render();close.focus({preventScroll:true});}
+function placeGuide(){
+ if(!dialog.open)return;
+ const r=trigger.getBoundingClientRect(),v=window.visualViewport,w=v?.width||innerWidth,h=v?.height||innerHeight,x=v?.offsetLeft||0,y=v?.offsetTop||0;
+ if(r.bottom<y||r.top>y+h){dialog.close();return;}
+ const ring=trigger.querySelector('.a16-ring-track'),svg=trigger.querySelector('svg'),rr=ring.getBoundingClientRect(),stroke=2*svg.getBoundingClientRect().width/110;
+ const mobile=matchMedia('(max-width:700px)').matches;
+ const right=Math.min(rr.right+stroke,x+w-12),width=mobile?Math.max(1,2*(right-x)-w):Math.min(410,right-x-12),left=right-width;
+ const separator=$('workspaceRoundBar').getBoundingClientRect().bottom-.5;
+ const ringBottom=rr.bottom+stroke;
+ const top=(ringBottom+Math.max(ringBottom,separator))/2;
+ const below=y+h-top-12,above=rr.top-stroke-y-12,up=below<160&&above>below;
+ const limit=Math.max(60,Math.min(up?above:below,mobile?h*.55:Infinity));
+ dialog.style.width=width+'px';dialog.style.left=left+'px';dialog.style.maxHeight=limit+'px';dialog.style.top=(up?'auto':top+'px');dialog.style.bottom=up?(innerHeight-rr.top+stroke+6)+'px':'auto';
+ const rect=dialog.getBoundingClientRect(),dx=right-rect.right;
+ if(Math.abs(dx)>.05)dialog.style.left=(left+dx)+'px';
+ if(!up&&Math.abs(top-rect.top)>.05)dialog.style.top=(top+top-rect.top)+'px';
+ updateScrollIndicator();
+}
+function openGuide(){if(dialog.open){dialog.close();return;}const s=snapshot();if(!s||document.querySelector('dialog[open]'))return;dialogScope=s.scope;previousSignature='';navigateAfterClose=false;dialog.show();scrollBody.scrollTop=0;dialog.scrollTop=0;trigger.setAttribute('aria-expanded','true');render();title.focus({preventScroll:true});placeGuide();requestAnimationFrame(placeGuide);}
 dialog.addEventListener('close',()=>{trigger.setAttribute('aria-expanded','false');previousSignature='';if(!navigateAfterClose&&!trigger.hidden)trigger.focus({preventScroll:true});navigateAfterClose=false;});
-dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close();});
+document.addEventListener('pointerdown',e=>{if(dialog.open&&!dialog.contains(e.target)&&!trigger.contains(e.target)){navigateAfterClose=true;dialog.close();}},true);
+document.addEventListener('keydown',e=>{if(dialog.open&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dialog.close();}},true);
+window.addEventListener('resize',placeGuide);window.addEventListener('scroll',placeGuide,{passive:true});window.visualViewport?.addEventListener('resize',placeGuide);window.visualViewport?.addEventListener('scroll',placeGuide);
 function refresh(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;try{render();}catch(e){trigger.hidden=true;if(dialog.open)dialog.close();console.warn('A16 guide unavailable',e?.name||'Error');}});}
 window.TMTGuide=Object.freeze({refresh});
 // Pairing saves and rebuilds its board on user decisions; do not observe per-frame animation attributes.
