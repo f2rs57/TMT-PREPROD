@@ -3329,3 +3329,36 @@ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pa
  /* A stationary pointer over a newly rebuilt card must not skip the reveal. */
  @media(any-hover:hover){#pairingDialog .p-board .p-card.recommended.a11-reveal:hover img{opacity:calc(.45 + .5 * var(--a11-glow));}#pairingDialog .p-board .p-card.recommended.a11-reveal.selected:hover img{opacity:.95;}}
 }
+
+/* A14 approved strategy and risk UI */
+.a14-strategy-wrap{position:relative;min-width:0;display:grid;align-items:stretch}#pairingDialog .a14-strategy-wrap>label{height:100%;width:100%;box-sizing:border-box;padding-inline-end:34px}#pairingDialog .a14-strategy-info{position:absolute!important;right:7px;bottom:7px;display:grid!important;place-items:center;min-height:24px!important;min-width:24px!important;width:24px!important;height:24px!important;padding:0!important;border:1px solid #aa9875!important;border-radius:50%!important;background:#f8f3e7!important;color:#6b5638!important;font:italic 700 15px/1 Georgia,serif!important;box-shadow:none!important;cursor:pointer;z-index:2}#pairingDialog .a14-strategy-info[aria-expanded=true]{background:#e5d7b8!important;border-color:#967744!important}#pairingDialog .a14-strategy-info:focus-visible{outline:2px solid #967744;outline-offset:2px}#a14-strategy-popup{position:fixed;z-index:10000;width:min(350px,calc(100vw - 28px));padding:15px 16px;border:1px solid #c5b28a;border-radius:10px;background:#fcf8ee;color:#40382c;box-shadow:0 6px 22px #4b351f30;font:14px/1.45 "TMT Lato",Arial,sans-serif;overflow:auto;overscroll-behavior:contain}#a14-strategy-popup[hidden]{display:none!important}#a14-strategy-popup h3{margin:0 0 7px;font:700 19px/1.2 "TMT Libertine",Georgia,serif}#a14-strategy-popup p{margin:7px 0}#a14-strategy-popup .a14-example{border-top:1px solid #ddd1b8;padding-top:8px;font-size:13px}#a14-strategy-popup .risk{color:#9c3926;font-weight:700}#a14-strategy-popup .a14-shared{color:#766a55;font-size:12px;margin-bottom:0} @media(max-width:720px){#pairingDialog .a14-wrap>label{padding-inline-end:36px}}
+#pairingDialog .a14-strategy-info{border-color:#b6a17b!important;background:#f4eddd!important}#pairingDialog .a14-strategy-info svg{width:23px;height:23px;display:block;flex:none;pointer-events:none}#pairingDialog .a14-strategy-info[aria-expanded=true]{background:#e5d7b8!important}
+#pairingDialog .a14-strategy-info{border:0!important;background:transparent!important}#pairingDialog .a14-strategy-info svg{width:24px;height:24px;display:block}#pairingDialog .a14-strategy-info[aria-expanded=true]{background:transparent!important}#pairingDialog .a14-strategy-info[aria-expanded=true] svg>circle{stroke:#a9823d;stroke-width:1.6;fill:#e5d7b8}
+#pairingDialog .a14-strategy-wrap{--a14-edge:10px;--a14-size:24px}
+#pairingDialog .a14-strategy-wrap>label{padding-inline-start:var(--a14-edge)!important;padding-inline-end:calc(var(--a14-size) + 2 * var(--a14-edge))!important}
+#pairingDialog .a14-strategy-wrap>label>input[type=radio]{top:var(--a14-edge)!important;right:calc(var(--a14-edge) + (var(--a14-size) - 13px)/2)!important;margin:0!important}
+#pairingDialog .a14-strategy-wrap>.a14-strategy-info{right:calc(1px + var(--a14-edge))!important;bottom:calc(1px + var(--a14-edge))!important;}
+#pairingDialog .a14-strategy-info[aria-expanded=true] svg>circle{fill:none!important;stroke-width:revert-layer;}
+#pairingDialog .a14-strategy-info[aria-expanded=true] svg>circle:nth-child(2){stroke:#753024!important;stroke-width:1.4!important}
+#pairingDialog .a14-strategy-info[aria-expanded=true] svg>circle:nth-child(3){stroke:#F5DEB3!important;stroke-width:.7!important}
+@media(max-width:720px){#pairingDialog .a14-strategy-wrap{--a14-edge:6px}}
+
+/* A14: shared vertical axis; seal anchored to the bottom-right corner. */
+#pairingDialog .a14-strategy-wrap>label>input[type=radio]{top:var(--a14-radio-top,var(--a14-edge))!important;left:auto!important;right:calc(var(--a14-edge) + (var(--a14-size) - 13px)/2)!important;}
+
+#pairingDialog .a14-strategy-wrap:has(input:checked) .a14-seal-face{fill-opacity:1;stroke-opacity:1}
+
+.a14-risk-toggle{display:flex!important;flex-direction:row!important;align-items:center;gap:7px;color:#9c3926;font-size:13px;font-weight:600;margin:3px 0 7px;cursor:pointer}.a14-risk-toggle input{width:17px!important;height:17px!important;margin:0!important;accent-color:#9c3926}.a14-risk-cell{position:relative!important}.a14-risk-label{position:absolute;top:calc(50% + 9px);left:0;right:0;text-align:center;font:700 10px/1.1 Arial,sans-serif;color:#9c3926;pointer-events:none}.mark.a14-risk-cell{opacity:1!important}.mark.a14-risk-cell .a14-risk-label{top:calc(50% + 7px);font-size:9px}@media(max-width:720px){.a14-risk-label{font-size:9px}}
+
+/* A14 — structured strategy help; no changes to strategy buttons or engine. */
+#a14-strategy-popup{box-sizing:border-box;padding:16px 17px;line-height:1.48;scrollbar-width:thin;scrollbar-color:#bca77d transparent}
+#a14-strategy-popup h3{margin:0 0 12px;padding:0 0 10px;border-bottom:1px solid #dcd0b6}
+#a14-strategy-popup .a14-info-section{margin:0;padding:0;background:none;border:0;box-shadow:none;border-radius:0}
+#a14-strategy-popup .a14-info-section+.a14-info-section{margin-top:13px}
+#a14-strategy-popup h4{font:700 13px/1.35 "TMT Lato",Arial,sans-serif;color:#51432d;margin:0 0 4px;letter-spacing:0;text-transform:none}
+#a14-strategy-popup .a14-info-section p{margin:0;font-size:14px;line-height:1.48;color:#40382c}
+#a14-strategy-popup .a14-example-section{padding:9px 10px;border:1px solid #e1d6be;border-radius:6px;background:#f4eedf}
+#a14-strategy-popup .a14-example{border:0;padding:0}
+#a14-strategy-popup .a14-shared{margin:12px 0 0;padding-top:9px;border-top:1px solid #ddd1b8;font-size:12px;line-height:1.4;color:#766a55}
+
+.a14-conflict-risk{display:block;color:#9c3926;font-size:12px;line-height:1.2}

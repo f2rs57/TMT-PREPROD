@@ -1,0 +1,101 @@
+TMT BETA 0.16.0-rc.2 — ARCHIVE UNIQUE À DÉPLOYER EN PREPROD POUR RECETTE
+Base : export TMT-PREPROD-main(4).zip du 8 décembre 2026 (commit 68e30902eac730865ebaf79ad89fd81290281378).
+Supabase PREPROD : migration SQL A14 02r2 déjà réussie, résultat fourni par l'utilisateur. NE PAS relancer ce SQL. Aucun autre SQL nécessaire pour cette recette.
+Cette archive remplace intégralement la rc.1 et le candidat intermédiaire 0.16.0-dev.A14. Correction ciblée : crédit Gregus et renouvellement du cache PWA. Aucun nouveau SQL. Ne pas déployer sur PROD. Ne pas effacer le stockage local ni IndexedDB.
+
+1. INSTALLATION PREPROD
+- Vérifier que le dépôt GitHub PREPROD n'a pas reçu de nouveaux changements depuis l'export (4). Si la branche a évolué, ne pas écraser : comparer d'abord les modifications.
+- Synchroniser les saisies en attente, ou utiliser l'export de secours existant si nécessaire. Conserver les données de l'appareil. Faire un point de sauvegarde Git du dépôt actuel, puis fermer les anciens onglets TMT.
+- Décompresser l'archive. Copier les fichiers du dossier TMT-PREPROD-main à la racine du dépôt PREPROD, en conservant les chemins. Ne pas déposer le ZIP ni créer un sous-dossier TMT-PREPROD-main dans le dépôt.
+- Seuls les 11 fichiers ci-dessous et ce guide doivent être remplacés/ajoutés, dans un seul commit. Le reste est identique à la base. Les anciens LISEZ-MOI historiques sont conservés à titre d'historique ; celui-ci fait foi pour cette version.
+- Attendre le déploiement GitHub Pages et ouvrir la PREPROD. Contrôler que l'en-tête indique Version Beta 0.16.0-rc.2. Si une ancienne version persiste, fermer les onglets et rouvrir ; ne pas vider les données du site.
+- Réaliser les tests sur un tournoi de démonstration isolé. Ne jamais utiliser un tournoi réel pour des estimations fictives.
+
+2. PÉRIMÈTRE
+A14 : champ booléen ±5, matrice avec valeur nominale inchangée, sceaux 24 px cuivre 75/100 %, infobulles structurées, traduction FR/EN/DE/IT/ES, intégration moteur des trois stratégies, journal de synchronisation incluant le risque, gestion des conflits sur le risque seul, RPC v16 avec rétrocompatibilité v14 pour les écritures anciennes sans champ.
+A15r9 et A17 : conservés (médaillons et règles de matrice).
+A16r7 : guide de préparation et correction du focus conservés.
+A18 : RECONSTITUTION à partir des spécifications approuvées, car le ZIP A18 d'origine n'a pas pu être matérialisé. Livre ouvert tant que la préparation est incomplète. Page aller-retour et ondes dorées de déplacement radial maximal 2,6 px ; animation 2,32 s, une seule fois par ronde et chargement, interrompue au clic. Livre fermé à l'état complet (largeur nominale 55 % du livre ouvert), anneau intégral vert, marque-page vert et halo vert statiques, aucun flou ni animation. Respect de prefers-reduced-motion. Le menu Profil a été reconstitué sous l'icône (8 px) ; emplacement exact d'origine non vérifiable, à contrôler visuellement. Le crédit « (Gregus approved) » remplace exactement « (A4 approved) » dans le bouton Équilibrée, sans crédit en pied de page, conformément à la correction explicite de l'utilisateur. Le fichier A18 d'origine n'est pas présenté comme récupéré.
+
+3. TESTS LOCAUX EXÉCUTÉS SUR RC.1 (HISTORIQUE)
+- 32/32 contrôles Chromium A14, 24/24 contrôles Chromium A18 sur la version consolidée, données fictives et RPC simulées ; 7/7 obtenu avec une simulation de l'état connecté, aucun accès réel Supabase.
+- 6 contrôles de synchronisation simulée Node : saisie et modification du risque seul hors ligne, flush/acquittement, conflit, conservation de la saisie et rétrocompatibilité v14.
+- 435/435 comparaisons exactes sans régression de résultat du moteur : 414 historiques (4/5/6 joueurs et phases avancées du format 8), 3 phases initiales supplémentaires sur une matrice à 8 joueurs, 18 comparaisons sur deux autres matrices 8 joueurs couvrant les phases défense, offre et acceptation avec aucun appariement déjà réalisé. 414 comparaisons historiques avec risque, 170 recommandations principales différentes. 21 calculs supplémentaires avec risque à 8 joueurs ; tous finis avec utilité numérique.
+- 12 contrôles uniformes de la formule, validation du booléen, cache sensible au risque, entrée Worker simulée.
+- Tous les JavaScript passent node --check. Les assets et autres fichiers d'origine sont identiques octet pour octet. Préfixe de stockage local conservé. Version du cache PWA cohérente.
+- Limites : service worker, vrai IndexedDB après redémarrage, navigateur Safari réel, réseau Supabase, droits effectifs et conflit entre deux appareils non testés ici. La recette PREPROD sert à ces vérifications. Aucune modification ni déploiement effectué sur GitHub ou en PROD.
+
+Temps de calcul, machine locale (ms) :
+Matrice 1, début défense seulement :
+  global: ancien 1380, rc sans risque 1386, rc avec risque 1242
+  balanced: ancien 1362, rc sans risque 1341, rc avec risque 1421
+  high: ancien 1075, rc sans risque 1095, rc avec risque 1258
+Matrices 2 et 3, 3 phases consécutives cumulées avec cache interne de chaque moteur :
+  matrice 2, global: ancien 1542, rc sans risque 1544, rc avec risque 1249
+  matrice 2, balanced: ancien 1595, rc sans risque 1647, rc avec risque 1584
+  matrice 2, high: ancien 1775, rc sans risque 1800, rc avec risque 1456
+  matrice 3, global: ancien 1401, rc sans risque 1435, rc avec risque 1187
+  matrice 3, balanced: ancien 1450, rc sans risque 1445, rc avec risque 1509
+  matrice 3, high: ancien 1283, rc sans risque 1319, rc avec risque 1457
+
+3bis. CONTRÔLES CIBLÉS RC.2
+- Chromium : 6/6 configurations (3 stratégies × 2 largeurs) : crédit unique dans Équilibrée, absent du pied de page, sans chevauchement du sceau, alignements inchangés, aucune exception JS.
+- Le moteur, les règles de synchronisation et la migration SQL sont inchangés. Les tests réseau réels restent à effectuer en PREPROD.
+
+4. RECETTE RÉELLE (AVANT TOUTE PROD)
+[ ] Affichage de la version 0.16.0-rc.2 après déploiement GitHub Pages ; pas de mélange d'assets anciens et nouveaux.
+[ ] Joueur : enregistrer un score avec ±5, recharger, puis retirer le ±5 sans changer le score. Vérifier la matrice, l'écriture et les permissions.
+[ ] Capitaine : vérifier saisie personnelle et saisie déléguée, affichage ±5 et étoiles.
+[ ] Hors ligne : modifier le risque seul, fermer et rouvrir, vérifier la file puis reconnecter et contrôler le serveur. Conserver la possibilité d'exporter les saisies en attente. Tester les deux choix de résolution d'un conflit sur deux appareils avec score identique, risque différent, versions distinctes.
+[ ] Vérifier sur comptes de test que les droits SQL interdisent les écritures hors équipe et non autorisées, et que les RPC v16 refusent les horodatages obsolètes. Pas de modification des règles d'accès.
+[ ] Appariement : tester les trois stratégies avec et sans risque, notamment un tournoi 8 joueurs dès la phase initiale sur smartphone réel, les valeurs collectives restant nominales. Vérifier les aides et les explications.
+[ ] Guide : animation unique, arrêt au clic, ouverture/fermeture du popover par clavier et toucher, livre fermé vert à 7/7 et aucune animation. Vérifier menu Profil et crédit Gregus exclusivement sur le bouton Équilibrée. Le guide et le menu Profil A18 sont reconstitués et non une copie du ZIP d'origine.
+[ ] Safari iOS et Chrome desktop/mobile, mise à jour PWA et retour hors ligne, langues et régression des autres fonctionnalités A15–A17.
+
+5. FICHIERS MODIFIÉS (11)
+app.js
+guide-a16.css
+guide-a16.js
+i18n.js
+index.html
+off05-recovery.js
+pairing-engine.js
+pairing.css
+pairing.js
+style.css
+sw.js
+
+Empreintes SHA-256 source → rc.1 :
+app.js
+  b94a62d751a34274f87d39d92dddabff90154dcb13b175f85b4cc31c5117ad70
+  37c7b50caa18c45650aca338da472eb6f001dafa32f09250b8be74c0eed4d8f3
+guide-a16.css
+  50928da601260b7bb4360fc9374d04e4502de678a26fd6da6a8a1510ea144bf7
+  f885b028839fe0d2baadae05db8c339ef27c6f43cb3efbad47076e18fe24b1a5
+guide-a16.js
+  3f402f290267346db74b585b722edcad0267f1e3d485e0e831066988a144177e
+  ef6b5841a85576d67792c43bc5857c30078196975eaedc1dff7e16e8031c606f
+i18n.js
+  3b718a56a7616c8a91eccc09c980e18de04e14be310634dc9fd528e94861479e
+  dbdb92935c05ff092a13f8b139d1e3ff9c0a44e39e98664f9f09240ae62d2188
+index.html
+  81f4e9dfde31ae09dd89d02ece9a4a6a6e09f16c379856961ba6151db9db903b
+  92b3f032b900c6aa57c4502d7f8a29178b06fafe14175bc7dd7f7bb69747b514
+off05-recovery.js
+  464b77ff55d627da7b3deecdf2ab2d02a3172bfbdd5968f09b4ff2e479b027f0
+  6f87f1384882883e85e4855ad360179dcde240dd2b1d65602eade78d7fbc7a44
+pairing-engine.js
+  63e48e9396836b3dcfa21a552b1f66e502135674ffb58ef668033f878dd8a9e0
+  c58be15f12a64d6978fa14ee010fd74e34d19b515a44a2cb73785931bc882d68
+pairing.css
+  98aba4ef2ccece3806481bcc601b449ef5d9c76bbb13d0ac8e2f443a2b911570
+  4162bc938a1f5ebd596cbb5b6f7cfc06108cf9416123564ed058a44657b92299
+pairing.js
+  6075cf5d95bc395c0587d28065b7365a688560eda1efe031c452df7a22342e57
+  1ff69b986f01dc0516ffc2829792db38bbd3dde7078f17f40839579894268d0d
+style.css
+  09ed41b35f7c8a04859d8fcd78e0cd0d312b5fa5901f19eb6ef25affae4af3dd
+  e9ce349e76d02a0f0e21ef7ffd3d0fb93062d733e19cbf92b79c367eaf70ff84
+sw.js
+  40813a360138ebbdc9b85eab7a1446233fa47516dc2ff568d098aa5822735a1e
+  bacce61d68a12b56bae1f8c42edd5c5e4e9e6deb7d3bac0ecccb1bb75805e610

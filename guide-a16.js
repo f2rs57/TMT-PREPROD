@@ -4,7 +4,7 @@ const t=key=>TMTI18n.t(key);
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,cls,fn)=>{const b=node('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;};
 const trigger=button(null,'a16-trigger',openGuide);trigger.id='a16GuideButton';trigger.hidden=true;trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','a16Guide');trigger.setAttribute('aria-expanded','false');
-trigger.innerHTML='<svg viewBox="0 0 110 110" width="34" height="34" aria-hidden="true"><defs><radialGradient id="a16BookHalo"><stop stop-color="#f8d775" stop-opacity=".85"/><stop offset="1" stop-color="#f8d775" stop-opacity="0"/></radialGradient><filter id="a16BookBlur" x="-40%" y="-50%" width="180%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs><circle class="a16-ring-track" cx="55" cy="55" r="44"/><circle class="a16-ring-progress" cx="55" cy="55" r="44" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 55 55)"/><circle class="a16-book-light" cx="55" cy="55" r="42" fill="url(#a16BookHalo)"/><g transform="translate(27 33)"><path class="a16-book-light" d="M4 1Q18 -2 28 8Q39 -2 52 1V36Q39 33 28 42Q17 33 4 36Z" fill="#ffe5a0" stroke="#e9b33a" stroke-width="7" filter="url(#a16BookBlur)"/><g stroke="#96743c" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5L0 8V43Q15 37 28 45Q41 37 56 43V8L52 5" fill="#d9c49c"/><path class="a16-book-pages" d="M4 1Q18 -2 28 8Q39 -2 52 1V36Q39 33 28 42Q17 33 4 36Z" fill="#fcf3dc"/><path d="M28 8V42" fill="none"/><path d="M34 0H46V25L40 20L34 25Z" fill="#a9823d" stroke-width="1"/><path d="M40 4Q35 10 40 14Q45 10 40 4M40 15Q34 7 36 15L40 18L44 15Q46 7 40 15M37 18H43M40 16V21" fill="#fff1cd" stroke="#fff1cd" stroke-width=".8"/></g></g></svg>';
+trigger.innerHTML='<svg viewBox="0 0 110 110" width="34" height="34" aria-hidden="true"><circle class="a16-ring-track" cx="55" cy="55" r="44"/><circle class="a16-ring-progress" cx="55" cy="55" r="44" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 55 55)"/><g class="a18-waves" fill="none" stroke="#c59a43" stroke-width="2.2"><circle class="a18-wave a18-wave-one" cx="55" cy="55" r="44"/><circle class="a18-wave a18-wave-two" cx="55" cy="55" r="44"/></g><g class="a18-open-book" transform="translate(27 33)" stroke="#96743c" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5L0 8V43Q15 37 28 45Q41 37 56 43V8L52 5" fill="#d9c49c"/><path class="a16-book-pages" d="M4 1Q18 -2 28 8Q39 -2 52 1V36Q39 33 28 42Q17 33 4 36Z" fill="#fcf3dc"/><path d="M28 8V42" fill="none"/><path d="M34 0H46V25L40 20L34 25Z" fill="#a9823d" stroke-width="1"/><path d="M40 4Q35 10 40 14Q45 10 40 4M40 15Q34 7 36 15L40 18L44 15Q46 7 40 15M37 18H43M40 16V21" fill="#fff1cd" stroke="#fff1cd" stroke-width=".8"/><g class="a18-page" transform="translate(28 8)"><path d="M0 0Q12 -10 24 -7V28Q12 25 0 34Z" fill="#fff8e4" stroke="#96743c" stroke-width="1.7"/><path d="M5 5Q12 0 19 0M5 11Q12 6 19 6M5 17Q12 12 19 12" stroke="#bdab83" stroke-width="1.1" fill="none"/></g></g><g class="a18-closed-book"><circle cx="55" cy="55" r="36" fill="#a1be78" opacity=".15"/><circle cx="55" cy="55" r="30" fill="#a1be78" opacity=".13"/><g transform="translate(39.6 32)" stroke="#96743c" stroke-linejoin="round" stroke-linecap="round"><path d="M0 3H28.8V45H2Q0 45 0 42Z" fill="#d9c49c" stroke-width="2"/><path d="M3 5H30.8V40H3Z" fill="#fcf3dc" stroke-width="1.5"/><path d="M0 0H30.8V37H3Q0 37 0 40Z" fill="#a9823d" stroke-width="1.6"/><path d="M4 3H27V33H4Z" fill="none" stroke="#e9cf95" stroke-width="1.4"/><path d="M9 10L15.4 5 21.8 10 15.4 15Z" fill="#e9cf95" stroke-width="1"/><path d="M12 37H20V47L16 43 12 47Z" fill="#659343" stroke="#466b33" stroke-width="1.2"/></g></g></svg>';
 $('workspaceRoundBar').append(trigger);
 const dialog=node('dialog',null,'a16-dialog');dialog.id='a16Guide';dialog.setAttribute('aria-labelledby','a16Title');
 const header=node('div',null,'a16-heading'),title=node('h2');title.id='a16Title';
@@ -16,6 +16,20 @@ function updateScrollIndicator(){const h=scrollBody.clientHeight,range=scrollBod
 scrollBody.addEventListener('scroll',updateScrollIndicator,{passive:true});
 if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(updateScrollIndicator);observer.observe(scrollBody);observer.observe(stepsHost);}
 let frame=0,previousSignature='',ackScope='',listsRead=false,dialogScope='',navigateAfterClose=false;
+const a18SeenRounds=new Set();
+const a18ReduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let a18ActiveScope='';
+function a18Stop(){trigger.classList.remove('a18-attention');}
+function a18Attention(scope,complete){
+ if(a18ActiveScope!==scope){a18Stop();a18ActiveScope=scope;}
+ if(complete){a18Stop();a18SeenRounds.add(scope);return;}
+ if(a18SeenRounds.has(scope))return;
+ a18SeenRounds.add(scope);
+ if(!a18ReduceMotion.matches&&!dialog.open)trigger.classList.add('a18-attention');
+}
+trigger.addEventListener('animationend',e=>{if(e.animationName==='tmtA18PageTurn')a18Stop();});
+a18ReduceMotion.addEventListener('change',e=>{if(e.matches)a18Stop();});
+trigger.addEventListener('click',a18Stop,true);
 const phaseNames={def:'Choisir les défenseurs',offer:'Choisir les attaquants',accept:'Retenir les attaquants',done:'Appariement terminé'};
 const strategyNames={defensive:'Défensive',global:'Défensive',balanced:'Équilibrée',high:'Offensive'};
 function savedPairing(m,own,away){
@@ -71,9 +85,10 @@ function go(action){
 }
 function render(){
  const s=snapshot();trigger.hidden=!s;
- if(!s){previousSignature='';ackScope='';listsRead=false;if(dialog.open)dialog.close();return;}
+ if(!s){a18Stop();a18ActiveScope='';previousSignature='';ackScope='';listsRead=false;if(dialog.open)dialog.close();return;}
  const done=s.steps.filter(x=>x.done).length,total=s.steps.length,complete=done===total;
  const aria=t('Guide de préparation')+' · '+done+'/'+total;trigger.title=aria;trigger.setAttribute('aria-label',aria);trigger.classList.toggle('a16-complete',complete);trigger.querySelector('.a16-ring-progress').setAttribute('stroke-dasharray',`${100*done/total} 100`);
+ a18Attention(JSON.stringify([session.user.id,context.t,context.team,context.r]),complete);
  if(!dialog.open)return;
  if(dialogScope!==s.scope||[...document.querySelectorAll('dialog[open]')].some(x=>x!==dialog)){dialog.close();return;}
  const signature=JSON.stringify([s,listsRead]);if(signature===previousSignature)return;previousSignature=signature;
