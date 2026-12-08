@@ -239,7 +239,8 @@ function decisionBar(help){
  const back=button(TMTI18n.t("← Retour"),previous);back.disabled=!active.history.length;
  const label=s.phase==='def'?TMTI18n.t("Valider les défenseurs"):s.phase==='offer'?TMTI18n.t("Valider les attaquants"):TMTI18n.t("Valider l’appariement · cycle ")+(Math.floor(s.matches.length/2)+1);
  const next=button(label,validate,'primary');next.disabled=!valid();
- const hints=el('div',null,'p-decision-hints');recommendationNote(hints,s.phase==='accept'?'away':'own');hints.append(el('p',help,'p-help'),progress);controls.append(back,next);bar.append(hints,controls);
+ const hints=el('div',null,'p-decision-hints');recommendationNote(hints,s.phase==='accept'?'away':'own');hints.append(el('p',help,'p-help'));
+ bar.classList.add('p-validation-integrated');next.textContent='';next.classList.add('pv-action');next.append(el('span',label,'pv-label'));progress.classList.remove('p-progress');progress.classList.add('pv-count');progress.removeAttribute('role');next.append(progress);next.setAttribute('aria-label',label+' · '+selectionProgress(s));controls.append(back,next);bar.append(hints,controls);
  return bar;
 }
 function extremeTitle(i,kind,confirmed=false){const player=name(active.own[i]);return kind==='truck'?(confirmed?player+TMTI18n.t(" a bien été jeté sous le bus pour le bien de l’équipe. Merci à lui 👍"):TMTI18n.t("Jeter ")+player+TMTI18n.t(" sous le bus 👍")):(confirmed?player+TMTI18n.t(" est officiellement chauffeur de bus. À lui de rouler sur son adversaire ! 👍"):TMTI18n.t("Mettre ")+player+TMTI18n.t(" au volant du bus 👍"));}

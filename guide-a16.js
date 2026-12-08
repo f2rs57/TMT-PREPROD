@@ -16,20 +16,26 @@ function updateScrollIndicator(){const h=scrollBody.clientHeight,range=scrollBod
 scrollBody.addEventListener('scroll',updateScrollIndicator,{passive:true});
 if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(updateScrollIndicator);observer.observe(scrollBody);observer.observe(stepsHost);}
 let frame=0,previousSignature='',ackScope='',listsRead=false,dialogScope='',navigateAfterClose=false;
-const a18SeenRounds=new Set();
+// RC3: one recurring reminder, start-to-start 10 s; no animation in the open guide.
 const a18ReduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let a18ActiveScope='';
-function a18Stop(){trigger.classList.remove('a18-attention');}
+const A18_INTERVAL=10000;
+let a18ActiveScope='',a18Complete=true,a18Timer=null,a18EndTimer=null,a18EligibleBefore=false,a18View='';
+function a18Stop(){if(a18EndTimer!==null){clearTimeout(a18EndTimer);a18EndTimer=null;}trigger.classList.remove('a18-attention');}
+function a18Cancel(){if(a18Timer!==null){clearTimeout(a18Timer);a18Timer=null;}a18Stop();a18EligibleBefore=false;}
+function a18Eligible(){return !!a18ActiveScope&&!a18Complete&&!trigger.hidden&&trigger.getClientRects().length>0&&!dialog.open&&!a18ReduceMotion.matches&&document.visibilityState==='visible';}
+function a18Schedule(delay=A18_INTERVAL){if(a18Timer!==null)clearTimeout(a18Timer);a18Timer=setTimeout(()=>{a18Timer=null;if(!a18Eligible()){a18Cancel();return;}a18Pulse();},delay);}
+function a18Pulse(){if(!a18Eligible()){a18Cancel();return;}a18Stop();trigger.classList.add('a18-attention');a18EndTimer=setTimeout(a18Stop,2320);a18EligibleBefore=true;a18Schedule();}
 function a18Attention(scope,complete){
- if(a18ActiveScope!==scope){a18Stop();a18ActiveScope=scope;}
- if(complete){a18Stop();a18SeenRounds.add(scope);return;}
- if(a18SeenRounds.has(scope))return;
- a18SeenRounds.add(scope);
- if(!a18ReduceMotion.matches&&!dialog.open)trigger.classList.add('a18-attention');
+ const view=document.body.dataset.workspaceView||'';
+ if(a18ActiveScope!==scope||(view==='pairing'&&a18View!==view))a18Cancel();
+ a18ActiveScope=scope;a18Complete=complete;a18View=view;
+ if(!a18Eligible()){a18Cancel();return;}
+ if(!a18EligibleBefore){a18Pulse();}
 }
 trigger.addEventListener('animationend',e=>{if(e.animationName==='tmtA18PageTurn')a18Stop();});
-a18ReduceMotion.addEventListener('change',e=>{if(e.matches)a18Stop();});
-trigger.addEventListener('click',a18Stop,true);
+a18ReduceMotion.addEventListener('change',()=>{if(a18ReduceMotion.matches)a18Cancel();else refresh();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')a18Cancel();else refresh();});
+trigger.addEventListener('click',a18Cancel,true);
 const phaseNames={def:'Choisir les défenseurs',offer:'Choisir les attaquants',accept:'Retenir les attaquants',done:'Appariement terminé'};
 const strategyNames={defensive:'Défensive',global:'Défensive',balanced:'Équilibrée',high:'Offensive'};
 function savedPairing(m,own,away){
@@ -85,10 +91,10 @@ function go(action){
 }
 function render(){
  const s=snapshot();trigger.hidden=!s;
- if(!s){a18Stop();a18ActiveScope='';previousSignature='';ackScope='';listsRead=false;if(dialog.open)dialog.close();return;}
+ if(!s){a18Cancel();a18ActiveScope='';a18Complete=true;previousSignature='';ackScope='';listsRead=false;if(dialog.open)dialog.close();return;}
  const done=s.steps.filter(x=>x.done).length,total=s.steps.length,complete=done===total;
  const aria=t('Guide de préparation')+' · '+done+'/'+total;trigger.title=aria;trigger.setAttribute('aria-label',aria);trigger.classList.toggle('a16-complete',complete);trigger.querySelector('.a16-ring-progress').setAttribute('stroke-dasharray',`${100*done/total} 100`);
- a18Attention(JSON.stringify([session.user.id,context.t,context.team,context.r]),complete);
+ a18Attention(s.scope,complete);
  if(!dialog.open)return;
  if(dialogScope!==s.scope||[...document.querySelectorAll('dialog[open]')].some(x=>x!==dialog)){dialog.close();return;}
  const signature=JSON.stringify([s,listsRead]);if(signature===previousSignature)return;previousSignature=signature;
@@ -131,11 +137,11 @@ function openGuide(){if(dialog.open){dialog.close();return;}const s=snapshot();i
 let guidePointerInput=false;
 document.addEventListener('pointerdown',()=>{guidePointerInput=true;trigger.setAttribute('data-a16-pointer-focus','');},true);
 document.addEventListener('keydown',e=>{if(!e.metaKey&&!e.ctrlKey&&!e.altKey&& !['Shift','Control','Alt','Meta'].includes(e.key)){guidePointerInput=false;trigger.removeAttribute('data-a16-pointer-focus');}},true);
-dialog.addEventListener('close',()=>{trigger.setAttribute('aria-expanded','false');previousSignature='';if(!navigateAfterClose&&!trigger.hidden){if(guidePointerInput){if(document.activeElement===trigger)trigger.blur();}else trigger.focus({preventScroll:true});}navigateAfterClose=false;});
+dialog.addEventListener('close',()=>{trigger.setAttribute('aria-expanded','false');previousSignature='';if(!navigateAfterClose&&!trigger.hidden){if(guidePointerInput){if(document.activeElement===trigger)trigger.blur();}else trigger.focus({preventScroll:true});}navigateAfterClose=false;if(a18Eligible()){a18EligibleBefore=true;a18Schedule();}});
 document.addEventListener('pointerdown',e=>{if(dialog.open&&!dialog.contains(e.target)&&!trigger.contains(e.target)){navigateAfterClose=true;dialog.close();}},true);
 document.addEventListener('keydown',e=>{if(dialog.open&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dialog.close();}},true);
 window.addEventListener('resize',placeGuide);window.addEventListener('scroll',placeGuide,{passive:true});window.visualViewport?.addEventListener('resize',placeGuide);window.visualViewport?.addEventListener('scroll',placeGuide);
-function refresh(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;try{render();}catch(e){trigger.hidden=true;if(dialog.open)dialog.close();console.warn('A16 guide unavailable',e?.name||'Error');}});}
+function refresh(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;try{render();}catch(e){a18Cancel();trigger.hidden=true;if(dialog.open)dialog.close();console.warn('A16 guide unavailable',e?.name||'Error');}});}
 window.TMTGuide=Object.freeze({refresh});
 // Pairing saves and rebuilds its board on user decisions; do not observe per-frame animation attributes.
 new MutationObserver(refresh).observe($('pairingDialog'),{childList:true});

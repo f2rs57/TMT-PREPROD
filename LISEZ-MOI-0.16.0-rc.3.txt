@@ -1,0 +1,113 @@
+TMT BETA 0.16.0-rc.3 — ARCHIVE UNIQUE PREPROD
+Base exacte : TMT_Beta_0.16.0-rc.2_PREPROD_COMPLETE(1).zip fourni par l'utilisateur.
+Remplace la rc.2. Aucun SQL supplémentaire. Ne pas déployer sur PROD.
+
+1. INSTALLATION
+- Synchroniser les saisies en attente ou les exporter avec la fonction de secours existante. Ne pas effacer le stockage local ni IndexedDB.
+- Sauvegarder le dépôt PREPROD. Si le dépôt contient des modifications postérieures à la rc.2 fournie, ne pas les écraser : comparer d'abord.
+- Décompresser le ZIP et copier le contenu du dossier TMT-PREPROD-main à la racine du dépôt GitHub PREPROD, sans créer de sous-dossier.
+- Commit unique : Beta 0.16.0-rc.3 — validation responsive et rappel guide.
+- Vérifier Version Beta 0.16.0-rc.3 après publication. Fermer puis rouvrir les anciens onglets si besoin. Ne pas effacer les données du site.
+
+2. MODIFICATIONS RC.3
+- Compteurs intégrés dans le bouton de validation, plus de ligne séparée au-dessus. A sur ordinateur (>700px) : texte et compteurs côte à côte, retour à la ligne de sécurité si espace insuffisant. B sur smartphone (<=700px) : deux lignes, compteurs sous le libellé. Défense, offre et acceptation couvertes. Le libellé accessible contient également la progression. Aucun changement de la condition d'activation, des sélections ou des calculs.
+- Guide : animation initiale puis répétition toutes les 10 s (début à début), durée CSS 2,32 s, 7,68 s de repos. SVG et ondes inchangés. Suspension au clic / guide ouvert, reprise 10 s après fermeture si incomplet. Annulation à préparation complète, hors contexte ou document masqué et si préférence de mouvement réduit. Reprise immédiate lors du retour au contexte éligible. Un seul rappel programmé à la fois, avec arrêt de sécurité à 2,32 s.
+- Cache PWA et numéro de version renouvelés. Moteur, SQL, synchronisation, graphismes, crédit Gregus et autres fichiers préservés.
+
+3. CONTRÔLES RC.3
+36/36 contrôles Chromium sur HTML réel avec données fictives et adaptateur mémoire. Mesures des deux largeurs 1366 et 390 px, étapes défenseurs, attaquants, acceptation. Horloge simulée pour le cycle de rappel, durée CSS vérifiée. État complet simulé par sauvegarde d'un appariement terminé ; pas de test réseau.
+OK — 1366 Defenseurs_0 compteur 0/2
+OK — 1366 Defenseurs_0 disposition
+OK — 1366 Defenseurs_2 compteur 2/2
+OK — 1366 Defenseurs_2 disposition
+OK — 1366 Attaquants_0 compteur 0/4
+OK — 1366 Attaquants_0 disposition
+OK — 1366 Attaquants_4 compteur 4/4
+OK — 1366 Attaquants_4 disposition
+OK — 1366 Acceptation compteur 0/2
+OK — 1366 Acceptation disposition
+OK — 1366 aucune erreur JS
+OK — 390 Defenseurs_0 compteur 0/2
+OK — 390 Defenseurs_0 disposition
+OK — 390 Defenseurs_2 compteur 2/2
+OK — 390 Defenseurs_2 disposition
+OK — 390 Attaquants_0 compteur 0/4
+OK — 390 Attaquants_0 disposition
+OK — 390 Attaquants_4 compteur 4/4
+OK — 390 Attaquants_4 disposition
+OK — 390 Acceptation compteur 0/2
+OK — 390 Acceptation disposition
+OK — 390 aucune erreur JS
+OK — animation initiale
+OK — durée 2.32 s
+OK — repos après animation
+OK — redémarrage à 10 s
+OK — ouverture arrête animation
+OK — aucune répétition guide ouvert
+OK — fermeture repos
+OK — reprise après fermeture
+OK — mouvement réduit
+OK — aucune répétition mouvement réduit
+OK — réactivation mouvement
+OK — préparation complète arrêt immédiat
+OK — aucune répétition complète
+OK — livre fermé visible
+Tous les JavaScript passent node --check. Intégrité ZIP vérifiée. Seuls six fichiers applicatifs changés par rapport à rc.2.
+
+4. RECETTE RÉELLE PREPROD
+- Vérifier sur ordinateur et smartphone : compteurs, activation/désactivation, sélection et retour, acceptation, modes normal et plein écran. Tester les langues et les noms d'équipe longs.
+- Observer le livre pendant au moins 30 s, ouvrir/fermer le guide, vérifier l'arrêt à 7/7 et la reprise lorsqu'une étape redevient incomplète. Vérifier Safari iOS, mode mouvement réduit et changement d'onglet.
+- Les recettes réelles Supabase, permissions, synchronisation hors ligne après fermeture/rechargement, conflit sur deux appareils, PWA et performances à huit joueurs restent à confirmer si non encore effectuées. Aucun SQL supplémentaire : A14 02r2 déjà réussi en PREPROD.
+
+5. FICHIERS MODIFIÉS (RC.2 -> RC.3) — SHA256
+app.js
+  37c7b50caa18c45650aca338da472eb6f001dafa32f09250b8be74c0eed4d8f3
+  5b5e30b2ab491c2463197380117605c409b3f95461a323cff413d95024e4e2d6
+guide-a16.js
+  ef6b5841a85576d67792c43bc5857c30078196975eaedc1dff7e16e8031c606f
+  be8e155f2bafb57c6ffd15d2410521e79cc54ae948e49153a8bcc4ed82985b01
+index.html
+  92b3f032b900c6aa57c4502d7f8a29178b06fafe14175bc7dd7f7bb69747b514
+  acf973b3bfc043c876c3f9b96e115967138e5cbd139ada0bdb82c3fe0e2d4d0c
+pairing.css
+  4162bc938a1f5ebd596cbb5b6f7cfc06108cf9416123564ed058a44657b92299
+  4249eee64a26d1d6a6f910c0bfd52f1449f1195036f50a050d4e55bfdefff05c
+pairing.js
+  1ff69b986f01dc0516ffc2829792db38bbd3dde7078f17f40839579894268d0d
+  880ede8e5c826ebcffea3712f659fbc40288c0a04bb37d84d9895c1a265d598e
+sw.js
+  bacce61d68a12b56bae1f8c42edd5c5e4e9e6deb7d3bac0ecccb1bb75805e610
+  e368da517e98110c8f4b251b41627897571e4fe72895194da039d4d807f0779c
+
+ANNEXE — HISTORIQUE DES DÉVELOPPEMENTS ET TESTS RC.1 / RC.2 (NON RÉEXÉCUTÉS INTÉGRALEMENT)
+2. PÉRIMÈTRE
+A14 : champ booléen ±5, matrice avec valeur nominale inchangée, sceaux 24 px cuivre 75/100 %, infobulles structurées, traduction FR/EN/DE/IT/ES, intégration moteur des trois stratégies, journal de synchronisation incluant le risque, gestion des conflits sur le risque seul, RPC v16 avec rétrocompatibilité v14 pour les écritures anciennes sans champ.
+A15r9 et A17 : conservés (médaillons et règles de matrice).
+A16r7 : guide de préparation et correction du focus conservés.
+A18 : RECONSTITUTION à partir des spécifications approuvées, car le ZIP A18 d'origine n'a pas pu être matérialisé. Livre ouvert tant que la préparation est incomplète. Page aller-retour et ondes dorées de déplacement radial maximal 2,6 px ; animation 2,32 s, une seule fois par ronde et chargement en rc.2 (remplacé en rc.3 par un rappel toutes les 10 s), interrompue au clic. Livre fermé à l'état complet (largeur nominale 55 % du livre ouvert), anneau intégral vert, marque-page vert et halo vert statiques, aucun flou ni animation. Respect de prefers-reduced-motion. Le menu Profil a été reconstitué sous l'icône (8 px) ; emplacement exact d'origine non vérifiable, à contrôler visuellement. Le crédit « (Gregus approved) » remplace exactement « (A4 approved) » dans le bouton Équilibrée, sans crédit en pied de page, conformément à la correction explicite de l'utilisateur. Le fichier A18 d'origine n'est pas présenté comme récupéré.
+
+3. TESTS LOCAUX EXÉCUTÉS SUR RC.1 (HISTORIQUE)
+- 32/32 contrôles Chromium A14, 24/24 contrôles Chromium A18 sur la version consolidée, données fictives et RPC simulées ; 7/7 obtenu avec une simulation de l'état connecté, aucun accès réel Supabase.
+- 6 contrôles de synchronisation simulée Node : saisie et modification du risque seul hors ligne, flush/acquittement, conflit, conservation de la saisie et rétrocompatibilité v14.
+- 435/435 comparaisons exactes sans régression de résultat du moteur : 414 historiques (4/5/6 joueurs et phases avancées du format 8), 3 phases initiales supplémentaires sur une matrice à 8 joueurs, 18 comparaisons sur deux autres matrices 8 joueurs couvrant les phases défense, offre et acceptation avec aucun appariement déjà réalisé. 414 comparaisons historiques avec risque, 170 recommandations principales différentes. 21 calculs supplémentaires avec risque à 8 joueurs ; tous finis avec utilité numérique.
+- 12 contrôles uniformes de la formule, validation du booléen, cache sensible au risque, entrée Worker simulée.
+- Tous les JavaScript passent node --check. Les assets et autres fichiers d'origine sont identiques octet pour octet. Préfixe de stockage local conservé. Version du cache PWA cohérente.
+- Limites : service worker, vrai IndexedDB après redémarrage, navigateur Safari réel, réseau Supabase, droits effectifs et conflit entre deux appareils non testés ici. La recette PREPROD sert à ces vérifications. Aucune modification ni déploiement effectué sur GitHub ou en PROD.
+
+Temps de calcul, machine locale (ms) :
+Matrice 1, début défense seulement :
+  global: ancien 1380, rc sans risque 1386, rc avec risque 1242
+  balanced: ancien 1362, rc sans risque 1341, rc avec risque 1421
+  high: ancien 1075, rc sans risque 1095, rc avec risque 1258
+Matrices 2 et 3, 3 phases consécutives cumulées avec cache interne de chaque moteur :
+  matrice 2, global: ancien 1542, rc sans risque 1544, rc avec risque 1249
+  matrice 2, balanced: ancien 1595, rc sans risque 1647, rc avec risque 1584
+  matrice 2, high: ancien 1775, rc sans risque 1800, rc avec risque 1456
+  matrice 3, global: ancien 1401, rc sans risque 1435, rc avec risque 1187
+  matrice 3, balanced: ancien 1450, rc sans risque 1445, rc avec risque 1509
+  matrice 3, high: ancien 1283, rc sans risque 1319, rc avec risque 1457
+
+3bis. CONTRÔLES CIBLÉS RC.2
+- Chromium : 6/6 configurations (3 stratégies × 2 largeurs) : crédit unique dans Équilibrée, absent du pied de page, sans chevauchement du sceau, alignements inchangés, aucune exception JS.
+- Le moteur, les règles de synchronisation et la migration SQL sont inchangés. Les tests réseau réels restent à effectuer en PREPROD.
+

@@ -3362,3 +3362,15 @@ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pa
 #a14-strategy-popup .a14-shared{margin:12px 0 0;padding-top:9px;border-top:1px solid #ddd1b8;font-size:12px;line-height:1.4;color:#766a55}
 
 .a14-conflict-risk{display:block;color:#9c3926;font-size:12px;line-height:1.2}
+
+/* RC3: approved A (desktop) / B (phone), identical counters and actions. */
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated > .p-decision-hints{min-height:var(--advice-reserve,34px)!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated .p-controls{height:auto!important;min-height:34px!important;max-height:none!important;flex:0 0 auto!important;align-items:stretch!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated .p-controls button{height:auto!important;min-height:34px!important;max-height:none!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated .pv-action{display:flex!important;align-items:center!important;justify-content:center!important;flex-wrap:wrap!important;gap:2px 8px!important;white-space:normal!important;line-height:1.15!important;padding:3px 6px!important;min-width:0!important;}
+#pairingDialog .pv-label{white-space:normal;line-height:1.15;}
+#pairingDialog .pv-count{font:600 11px/1.15 'TMT Lato',Arial,sans-serif;min-width:0;overflow-wrap:anywhere;white-space:normal;border-left:1px solid currentColor;padding-left:8px;}
+@media(max-width:700px){
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated .pv-action{flex-direction:column!important;gap:2px!important;}
+ #pairingDialog .pv-count{padding-left:0;border-left:0;font-size:10px;}
+}
