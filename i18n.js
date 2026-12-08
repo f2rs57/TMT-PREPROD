@@ -25,6 +25,7 @@ const t=s=>typeof s==='string'&&idx>=0&&Object.hasOwn(catalogue,s)?catalogue[s][
 const scenario=s=>Object.hasOwn(scenarios,s)?s:Object.entries(scenarios).find(([,names])=>names.includes(s))?.[0]??s;
 const locale={fr:'fr-FR',en:'en-GB',de:'de-DE',it:'it-IT',es:'es-ES'}[lang];
 window.TMTI18n=Object.freeze({lang,t,locale,scenario,resume});
+Object.assign(catalogue,{"Nouveaux signalements":["New reports","Neue Meldungen","Nuove segnalazioni","Nuevos avisos"],"Nombre de nouveaux signalements indisponible":["New report count unavailable","Anzahl neuer Meldungen nicht verfügbar","Numero di nuove segnalazioni non disponibile","Número de avisos nuevos no disponible"]});
 document.documentElement.lang=lang;
 // Translate only the static HTML before app.js creates any user data.
 const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode(n){return n.parentElement?.closest('script,style,svg')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT;}});

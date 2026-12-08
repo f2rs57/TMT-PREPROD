@@ -1,0 +1,10 @@
+TMT Beta 0.16.0-rc.13 PREPROD — A19r5
+Base RC9, variantes graphiques RC10–12 abandonnées. Cercle rouge RC9, couleurs et espacement RC9, opacité 100 %, diamètre fixe 16 px PC / 14 px mobile ; taille du texte adaptée, centrage de la forme visible du glyphe. Aucun changement de logique métier. Version/cache actualisés.
+Chromium, RPC simulées : 3 largeurs (1366/390/320), 3 valeurs (2/12/99+), écart maximal par axe 0,125 px mesuré par rapport au centre du cercle rouge sur capture DPR4 ; non-régression A19 (notes, mise à jour, accès admin, masquage zéro). Safari et serveur réel non testés. Aucun SQL.
+Backlog RC9 conservé. Ne pas déployer PROD.
+SHA256 RC9 -> RC13 :
+app.js: ed7f2e2fa89ae2ab0008f1fde6f463ae2f4e0c309051636645a11ebdedc78303 -> e942514cdb6652a05f7bb6b0641a5f89f493b8680f2dafff215c4cbb8d6958d2
+features014.js: b3be64fa28f02a6af3e5711f78f1fb54e55c85e35dbd0776f45799ff23fe7960 -> 098780c8f521c48ec6f38674b89447323674e71d08953812a9ca772c146b77b0
+index.html: 8fbec2be75fa725ca5c6e19f54bdd7b039f69ed7e940e6678351c048a2f248ac -> bcb65984263c3b33d2c2329c38a4d0c1e7d3cacddca3c248540b9cd84ff7c9fa
+style.css: 350934fdd36a237116ed59b1e9b5d270575bbba1f049768c4e7526ebde12171c -> cf63abc297d04ada0ef2f1f5a9dca79b30c92a28ed8cbd8c636799ddfac74737
+sw.js: 7b442442c565855257d41e345a9462ead3a07444b80da69c4ff2656b717d86be -> 6dbdfa5b15f13b07c9cb3c557d4bc864f647d4c978c54c9cfb256b5a291646a7

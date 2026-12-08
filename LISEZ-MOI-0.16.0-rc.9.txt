@@ -1,0 +1,23 @@
+TMT BETA 0.16.0-rc.9 — PREPROD — A19, RECETTE REELLE A FAIRE
+Base cumulative RC8. Compteur des signalements au statut new dans l’onglet Signalements, même sans ouvrir cet onglet. Actualisation toutes les 30 s tant que l’administration est visible, au retour au premier plan et après mise à jour des statuts. Zéro : masqué. Plus de 99 : 99+, total exact accessible. Compteur indisponible : ? gris. Les actualisations du compteur n’écrasent pas les notes en cours. Aucun appel de compteur pour les non-administrateurs ; autorisation serveur inchangée. Réutilise la RPC existante tmt_report_list_v14 (récupération de la liste complète, à optimiser si volume important) ; aucune migration SQL. 5 langues : libellés accessibles traduits, non recettés dans les 5 langues.
+Tests locaux Chromium, fichiers applicatifs HTML/CSS/JS chargés en mémoire, RPC simulées, 1366, 390 et 320 px : compteur avant ouverture, mise à jour externe, conservation de la note en cours, décrément après changement de statut, disparition à zéro, aucun appel en mode non-admin. Vérification visuelle et géométrie des onglets. Pas de test temps réel du délai de 30 s ni de recette Supabase. Aucun autre chantier implémenté.
+Backlog : A19 recette réelle ; A20 historique des signalements ; R08 sécurité ; R09 traductions/PWA ; A21 domaine personnalisé (optionnel) ; A22 gestion et sécurisation des accès joueurs (DIFFÉRÉ, spécifications à valider avant implémentation) ; PROD puis sanctuarisation. Ne pas rejouer A14 SQL 02r2. Installation PREPROD uniquement : sauvegarder, vérifier les écarts du dépôt, remplacer le contenu à la racine, contrôler version/cache. Ne pas effacer le stockage local.
+SHA256 RC8 -> RC9 :
+app.js
+  76c6348055e586018a23bce6f945b4bc2b4d8ceda32ac6c289bc2aaa117d7dba
+  ed7f2e2fa89ae2ab0008f1fde6f463ae2f4e0c309051636645a11ebdedc78303
+features014.js
+  585a42ee13932abe25504cb6fc9b2d19d79a672f4e7aec5a07f9361341b7819a
+  b3be64fa28f02a6af3e5711f78f1fb54e55c85e35dbd0776f45799ff23fe7960
+i18n.js
+  dbdb92935c05ff092a13f8b139d1e3ff9c0a44e39e98664f9f09240ae62d2188
+  7d929947a775c8c2c0b450c11db4b686cafafe17bcbf824942cd36b40ad81612
+index.html
+  2ff2d4cad4ee5b71de03625d0ac8f6520a0ab22879c93dfb762a66ef5da7eef3
+  8fbec2be75fa725ca5c6e19f54bdd7b039f69ed7e940e6678351c048a2f248ac
+style.css
+  e9ce349e76d02a0f0e21ef7ffd3d0fb93062d733e19cbf92b79c367eaf70ff84
+  350934fdd36a237116ed59b1e9b5d270575bbba1f049768c4e7526ebde12171c
+sw.js
+  61435c2af7de03396893bf1990aeed00c91b839587c2a42a6f1edd1576533b66
+  7b442442c565855257d41e345a9462ead3a07444b80da69c4ff2656b717d86be

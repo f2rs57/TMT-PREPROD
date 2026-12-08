@@ -1,0 +1,8 @@
+TMT Beta 0.16.0-rc.14 PREPROD — A19r6
+Base RC13. Sceau rouge sans cercle doré, contour de cire et anneau sombre uniquement. Fond du badge remplacé par un SVG CSS local à #adminTabReports ; aucune modification de features014.js ni de la logique de centrage RC13. 16 px PC / 14 px mobile ; espacement RC13 ; opacité 100 %. État inconnu en gris.
+Chromium, RPC simulées : 1366/390/320 px, valeurs 2/12/99+, contrôles de dimensions, centrage métrique, non-débordement, notes, actualisation, masquage zéro et isolation admin. Safari et serveur réel non testés. Aucun SQL. Ne pas déployer PROD.
+Fichiers modifiés (SHA256 avant/après) :
+sw.js: 6dbdfa5b15f13b07c9cb3c557d4bc864f647d4c978c54c9cfb256b5a291646a7 -> 83a3584767a311e1aef5feaabba0408e75bfa89d8bf05c90b2b8b6c9521a85e2
+index.html: bcb65984263c3b33d2c2329c38a4d0c1e7d3cacddca3c248540b9cd84ff7c9fa -> d4ff5998e9bba406ec7b2513b2be55366367186411c40d12236ec33697cb5407
+app.js: e942514cdb6652a05f7bb6b0641a5f89f493b8680f2dafff215c4cbb8d6958d2 -> 3568f0168ae9effd4bed50c1c2022ccbc393e038812c968e28cf4431a9e98102
+style.css: cf63abc297d04ada0ef2f1f5a9dca79b30c92a28ed8cbd8c636799ddfac74737 -> c39616ac38101f3abbe4a6a2f145f35cebe69aeb71c0a28894784a4b25d48826
