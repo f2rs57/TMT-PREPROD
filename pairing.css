@@ -3374,3 +3374,24 @@ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pa
  html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated .pv-action{flex-direction:column!important;gap:2px!important;}
  #pairingDialog .pv-count{padding-left:0;border-left:0;font-size:10px;}
 }
+
+
+/* Proposition rc.4 : espacement et alignement uniquement. */
+#pairingDialog .a14-strategy-wrap{--a14-radio-size:13px;}
+#pairingDialog .a14-strategy-wrap>label{padding-block:10px!important;}
+#pairingDialog .p-strategies .a14-strategy-wrap .p-strategy-copy{gap:6px;}
+#pairingDialog .p-strategies .a14-strategy-wrap .p-strategy-detail{line-height:1.4;}
+#pairingDialog .a14-strategy-wrap>label>input[type=radio]{box-sizing:border-box!important;width:var(--a14-radio-size)!important;height:var(--a14-radio-size)!important;min-width:0!important;min-height:0!important;right:calc(var(--a14-edge) + (var(--a14-size) - var(--a14-radio-size))/2)!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated.p-validation-integrated .p-controls{height:auto!important;min-height:40px!important;max-height:none!important;flex:0 0 auto!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated.p-validation-integrated .p-controls button{height:auto!important;min-height:40px!important;max-height:none!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated .pv-action{padding:6px 6px!important;}
+#pairingDialog .pv-label,#pairingDialog .pv-count{text-align:center;align-self:center;}
+@media(max-width:720px){
+ #pairingDialog .a14-strategy-wrap{--a14-radio-size:22px;}
+ #pairingDialog .a14-strategy-wrap>label{min-height:76px!important;}
+ #pairingDialog .a14-strategy-wrap>label>input[type=radio]{appearance:none!important;-webkit-appearance:none!important;border-radius:50%!important;border:1.6px solid #929292!important;background:#fff!important;padding:0!important;box-shadow:none!important;}
+ #pairingDialog .a14-strategy-wrap>label>input[type=radio]:checked{border-color:var(--accent,#927b52)!important;background:radial-gradient(circle,#fff 0 23%,var(--accent,#927b52) 27% 100%)!important;}
+}
+@media(max-width:700px){
+ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated .pv-action{gap:4px!important;flex-wrap:nowrap!important;padding:6px!important;}
+}
