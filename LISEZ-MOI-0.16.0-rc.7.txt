@@ -1,0 +1,18 @@
+TMT BETA 0.16.0-rc.7 — PREPROD — RECETTE CIBLEE NON VALIDEE
+Base cumulative : RC6.
+Correction : ancrage du panneau sur le rectangle du bouton de stratégie entier (label), plus sur le sceau. Bord droit commun ; écart vertical de 18 px depuis le bord inférieur du bouton (ou supérieur si retournement). Garde-fous viewport conservés. Survol 350 ms, clic, contenu, CSS, moteur, SQL inchangés.
+Tests Chromium : composant isolé utilisant le HTML, CSS et générateur JS réels avec état local fictif ; trois stratégies sur quatre viewports (1440×900, 1024×768, 390×844, 320×640) : alignement mesuré 0 px et écart 18 px ; ouverture et fermeture au survol réussies (12 cas). Pas de recette intégrée ni de connexion Supabase.
+Installation PREPROD seulement : synchroniser/exporter les saisies, sauvegarder le dépôt, vérifier les modifications éventuelles depuis RC6, remplacer le contenu à la racine par celui de TMT-PREPROD-main, vérifier version/cache. Ne pas effacer le stockage local. Aucun SQL à rejouer. Pas de PROD.
+SHA256 RC6 -> RC7 :
+app.js
+  9f47cdc46b17893a5f520e35d76c729e35f3bc2d5a2fddd7c3126376b3e1e365
+  1ca198737eed4b39f12c32ac29b5bc0ef5534cad4039ba3f3ae56735bee2ab41
+index.html
+  af4a8b5c9e6d42ff329468d52bda2184c8061ba3d7ccea74f358ece2792a7777
+  4af52053a4d699a7ed1e47dbc5c1889b5a61d2bbe968fc6ff767777c6a50fb32
+pairing.js
+  19481f07022184c9aa7312c5a1b7b6797e9a446bfe69bf9661ef84126e2af297
+  fc45ff4d6aee41d1a726573bcf050fe1d24cc91af2396b109c096c03240da429
+sw.js
+  fd0ea414ae2c30c2f88929d5205154d6edff7b5618477b56ba0dfc6382b1f9a6
+  a7c2cb8e317b6386dded41cbbdd6988065fb109aed9b8b86f580b5d4447809fb

@@ -1,0 +1,77 @@
+TMT BETA 0.16.0-rc.5 — ARCHIVE COMPLETE PREPROD
+Base exacte : TMT_Beta_0.16.0-rc.4_PREPROD_COMPLETE.zip.
+Ne pas déployer sur PROD. Aucun SQL supplémentaire.
+
+INSTALLATION
+Synchroniser/exporter les saisies en attente. Sauvegarder le dépôt PREPROD ; comparer les éventuelles modifications postérieures à rc.4 avant remplacement. Copier le contenu de TMT-PREPROD-main à la racine du dépôt. Commit : Beta 0.16.0-rc.5 — survol stratégies. Vérifier la version après publication. Ne pas effacer le stockage local ni IndexedDB.
+
+MODIFICATION
+Survol souris de toute carte de stratégie et de son sceau : ouverture de l’infobulle existante après 350 ms. Fermeture 350 ms après sortie, sauf si survol du panneau ou épinglage par clic sur le sceau. Clic suivant sur sceau, clic extérieur et Échap ferment le panneau. Le survol ne change pas la stratégie. Le clic sur la carte sélectionne normalement et ne rouvre pas involontairement le panneau lors de la reconstruction de l’interface. Tactile : ouverture/fermeture par clic sur sceau, comme précédemment. Texte, présentation, moteur, guide, SQL et synchronisation inchangés. Suppression du tooltip natif dupliqué sur les cartes ; cache PWA et version renouvelés.
+
+CONTRÔLES CIBLÉS RC.5
+47/47 contrôles Chromium sur HTML local, données fictives, formats 1366 et 390 px, tactile simulé. Pas de test réseau ni de Safari iOS.
+OK — 1366 masqué initialement
+OK — Défensive délai anti-déclenchement
+OK — 1366 Défensive ouverture
+OK — 1366 Défensive contenu intégral
+OK — 1366 Défensive sélection inchangée
+OK — 1366 Défensive position dans écran
+OK — Défensive consultation au survol de la bulle
+OK — Défensive fermeture hors survol
+OK — Équilibrée délai anti-déclenchement
+OK — 1366 Équilibrée ouverture
+OK — 1366 Équilibrée contenu intégral
+OK — 1366 Équilibrée sélection inchangée
+OK — 1366 Équilibrée position dans écran
+OK — Équilibrée consultation au survol de la bulle
+OK — Équilibrée fermeture hors survol
+OK — Offensive délai anti-déclenchement
+OK — 1366 Offensive ouverture
+OK — 1366 Offensive contenu intégral
+OK — 1366 Offensive sélection inchangée
+OK — 1366 Offensive position dans écran
+OK — Offensive consultation au survol de la bulle
+OK — Offensive fermeture hors survol
+OK — sceau au survol
+OK — clic sur sceau épingle
+OK — second clic ferme
+OK — Échap ferme survol
+OK — survol bref ignoré
+OK — clic carte sélectionne normalement
+OK — 1366 absence erreur JS
+OK — 390 masqué initialement
+OK — 390 Défensive ouverture
+OK — 390 Défensive contenu intégral
+OK — 390 Défensive sélection inchangée
+OK — 390 Défensive position dans écran
+OK — Défensive fermeture tactile au second clic
+OK — 390 Équilibrée ouverture
+OK — 390 Équilibrée contenu intégral
+OK — 390 Équilibrée sélection inchangée
+OK — 390 Équilibrée position dans écran
+OK — Équilibrée fermeture tactile au second clic
+OK — 390 Offensive ouverture
+OK — 390 Offensive contenu intégral
+OK — 390 Offensive sélection inchangée
+OK — 390 Offensive position dans écran
+OK — Offensive fermeture tactile au second clic
+OK — tactile sélection normale
+OK — 390 absence erreur JS
+Syntaxe de tous les JS vérifiée. Intégrité ZIP contrôlée.
+
+RECETTE
+R01–R07 : 60/60 contrôles déclarés réussis par l’utilisateur sur rc.4. Ces résultats ne constituent pas une recette exhaustive de rc.5. Vérifier en PREPROD les nouveaux survols et clics, et reprendre R08 (permissions serveur) et R09 (traductions/cache PWA). Vérifier que le changement de stratégie, les recommandations et les autres contrôles visuels restent conformes. Conserver les rapports antérieurs pour historique.
+
+FICHIERS MODIFIÉS (RC.4 -> RC.5) — SHA256
+app.js
+  e74dec12149c43aa7f0cf4d971941033ee889c8c8af84356be16d818cb8ba78e
+  543303059d7b53fea9fda91e88841a442d9de3215b945ea9064deb91bed79c5f
+index.html
+  0071b1b7c6bd24315d99566e24561beab46838af75053afe4f001fe4656edb99
+  41dad4636dcaefbf2072b08df767fb604bf80100d3456266e7e54d32bce115a1
+pairing.js
+  880ede8e5c826ebcffea3712f659fbc40288c0a04bb37d84d9895c1a265d598e
+  5fd3dcc807dd03aeb7ad588703f1dd21b3569f8335d13fe590b8651bd3eb2484
+sw.js
+  c91e6af8ed2d0600e261a9ebb11c182154fd41475b9d5ea98ccfc4d465dd3885
+  d0454e07e7cbf88832f65a6a6d33aef2a035e03a779f56acef00f111bd663f58

@@ -1,0 +1,18 @@
+TMT BETA 0.16.0-rc.8 — PREPROD — RECETTE CIBLEE NON VALIDEE
+Base cumulative : RC7.
+Correction : l'écart vertical de l'aide des stratégies reproduit la distance visible anneau/panneau du guide A16, calculée depuis le milieu anneau-séparateur. Ancrage horizontal et vertical sur le bouton de stratégie entier. Repli à 6 px si le guide est absent/masqué, ou si le panneau doit s'ouvrir vers le haut (même écart que le guide dans ce sens). Aucun changement du guide, CSS, moteur, SQL, contenu ou temporisations.
+Tests Chromium : composant isolé, HTML/CSS/JS de production, état local fictif. 3 stratégies × 4 viewports (1440×900, 1024×768, 390×844, 320×640) ; alignement droit 0 px et écart inférieur de 6,641 px contre 6,626 px pour le guide (11 cas), dernier cas retourné à 6 px. Ouverture/fermeture au survol réussies (12 cas). Syntaxe JS vérifiée. Pas de recette intégrée ni de connexion Supabase.
+Installation PREPROD seulement : synchroniser/exporter les saisies, sauvegarder le dépôt, vérifier les modifications éventuelles depuis RC7, remplacer le contenu à la racine par celui de TMT-PREPROD-main, vérifier version/cache. Ne pas effacer le stockage local. Aucun SQL à rejouer. Pas de PROD.
+SHA256 RC7 -> RC8 :
+app.js
+  1ca198737eed4b39f12c32ac29b5bc0ef5534cad4039ba3f3ae56735bee2ab41
+  76c6348055e586018a23bce6f945b4bc2b4d8ceda32ac6c289bc2aaa117d7dba
+index.html
+  4af52053a4d699a7ed1e47dbc5c1889b5a61d2bbe968fc6ff767777c6a50fb32
+  2ff2d4cad4ee5b71de03625d0ac8f6520a0ab22879c93dfb762a66ef5da7eef3
+pairing.js
+  fc45ff4d6aee41d1a726573bcf050fe1d24cc91af2396b109c096c03240da429
+  4b96fb4c79f1bfeae09870f65e59b66991a55962ff4970fe94afcae1267c3e92
+sw.js
+  a7c2cb8e317b6386dded41cbbdd6988065fb109aed9b8b86f580b5d4447809fb
+  61435c2af7de03396893bf1990aeed00c91b839587c2a42a6f1edd1576533b66

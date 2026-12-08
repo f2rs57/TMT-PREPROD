@@ -1,0 +1,19 @@
+TMT BETA 0.16.0-rc.6 — PREPROD — RECETTE CIBLEE NON VALIDEE
+Base : RC5 complète fournie par l’utilisateur (8 décembre 2026).
+Correction demandée : aligner le bord droit de l’infobulle des trois stratégies sur celui du bouton d’aide ; espacement vertical augmenté de 12 à 18 px. Utilisation du viewport visible au lieu des limites du body. Réduction de largeur si nécessaire ; repli dans l’écran si l’alignement exact ne laisse pas assez d’espace (moins de 180 px). Délai de survol, épinglage, contenu, guide, moteur et SQL inchangés.
+Contrôles : syntaxe JS et intégrité des fichiers ; assertions de géométrie simulée (pas un rendu navigateur). Chromium local bloque les navigations fichier et HTTP local ; aucun aperçu réel PC/mobile ni recette visuelle à ce stade. Ne pas considérer la RC6 comme validée.
+Installation PREPROD pour recette uniquement : synchroniser/exporter les saisies en attente ; sauvegarder le dépôt RC5 ; vérifier les éventuelles modifications postérieures ; remplacer le contenu à la racine par celui de TMT-PREPROD-main ; un commit Beta 0.16.0-rc.6 — position infobulles stratégies. Vérifier version/cache. Ne pas effacer le stockage local ni IndexedDB. Aucun SQL à rejouer. Ne pas déployer sur PROD.
+Recette : survol des trois stratégies, bord droit et écart, ouverture/fermeture 350 ms, passage souris vers panneau, clic/épinglage/Échap, mobile et fenêtre étroite. Vérifier aussi la sélection et le guide de progression inchangés.
+Empreintes SHA256 RC5 -> RC6 :
+app.js
+  543303059d7b53fea9fda91e88841a442d9de3215b945ea9064deb91bed79c5f
+  9f47cdc46b17893a5f520e35d76c729e35f3bc2d5a2fddd7c3126376b3e1e365
+index.html
+  41dad4636dcaefbf2072b08df767fb604bf80100d3456266e7e54d32bce115a1
+  af4a8b5c9e6d42ff329468d52bda2184c8061ba3d7ccea74f358ece2792a7777
+pairing.js
+  5fd3dcc807dd03aeb7ad588703f1dd21b3569f8335d13fe590b8651bd3eb2484
+  19481f07022184c9aa7312c5a1b7b6797e9a446bfe69bf9661ef84126e2af297
+sw.js
+  d0454e07e7cbf88832f65a6a6d33aef2a035e03a779f56acef00f111bd663f58
+  fd0ea414ae2c30c2f88929d5205154d6edff7b5618477b56ba0dfc6382b1f9a6
