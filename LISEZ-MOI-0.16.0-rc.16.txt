@@ -1,0 +1,45 @@
+TMT Beta 0.16.0-rc.16 PREPROD — R09
+Base cumulative : RC14 exclusivement (RC15/A20 abandonnée).
+
+Changements :
+- Traduction du libellé/infobulle « Appariement validé » (EN/DE/IT/ES).
+- Manifeste relatif au périmètre PREPROD, nom TMT PREPROD, mode standalone,
+  thème #faf7ef, icône existante 192 px et dérivée 512 px du logo 420 px.
+  Aucune modification du logo ni des icônes existantes. Pas de masque adaptatif déclaré.
+- Service Worker : URL d'enregistrement stable, cache versionné RC16,
+  préchargement du manifeste et de l'icône ; shell de la version active servi
+  pour les deux entrées (racine et index.html), autres navigations non interceptées.
+  Activation native après fermeture des clients de la version précédente,
+  sans skipWaiting, clients.claim ni rechargement forcé. Nettoyage des anciens
+  caches PREPROD à l'activation seulement ; cache PROD non touché.
+- Métadonnée de version des nouveaux signalements alignée sur RC16 (seule
+  modification de features014.js). Aucun changement du compteur ni des droits.
+- Aucun SQL, changement de configuration Supabase ou changement CSS/moteur.
+
+Vérifications locales : 15 contrôles Node.js réussis avec API CacheStorage / SW
+simulées, dont 46 URL exactes présentes, cinq langues, shell cohérent, routage
+et isolation du cache. Syntaxe JS vérifiée. Chromium : navigation bloquée par
+politique de l'environnement (ERR_BLOCKED_BY_ADMINISTRATOR). Aucun test réel
+PWA, Safari, Android, ni test réel de cycle de vie effectué pour RC16.
+
+Recette PREPROD :
+1. Déployer l'ensemble des fichiers RC16 en conservant la racine du dépôt.
+2. Fermer tous les onglets et fenêtres PWA TMT PREPROD après synchronisation
+   des saisies, puis rouvrir ; si l'ancienne version reste visible, vérifier
+   l'installation du nouveau SW et recommencer. Ne pas effacer le stockage.
+3. Vérifier les cinq langues et la persistance après réouverture ; tester
+   l'infobulle de validation et le signalement (version RC16).
+4. Installer la PWA sur appareils disponibles ; vérifier nom, icône, mode
+   autonome, absence de mélange PROD/PREPROD.
+5. Après activation et chargement complet, vérifier navigation hors ligne,
+   reconnexion et synchronisation. Ne pas déduire qu'une première visite hors
+   ligne ou une opération serveur hors ligne est possible.
+6. Pour tester une mise à jour future, utiliser deux clients ouverts et une
+   nouvelle release ; vérifier que la version active est conservée jusqu'à
+   fermeture des clients et que les saisies restent intactes. La transition
+   RC14 -> RC16 peut encore être gérée par l'ancien SW au début.
+7. Refaire contrôle graphique et fonctionnel ciblé ; pas de déploiement PROD.
+
+Retour RC14 : redéployer intégralement RC14 en PREPROD si nécessaire. Un
+ancien SW peut rester actif jusqu'à actualisation ; ne pas effacer les
+stockages locaux, surtout en présence de saisies en attente.
