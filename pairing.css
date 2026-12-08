@@ -3395,3 +3395,21 @@ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pa
 @media(max-width:700px){
  html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated .pv-action{gap:4px!important;flex-wrap:nowrap!important;padding:6px!important;}
 }
+
+/* RC17 — mobile round strip: two scenario rows, fixed controls alongside.
+   Desktop and strategy help layout are unchanged. */
+@media (max-width:700px){
+ html body.team-workspace:not(.workspace-focused) #workspaceRoundBar{
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;
+  grid-template-rows:auto auto;column-gap:8px;row-gap:2px;
+  align-items:center;justify-content:stretch;min-height:44px;
+ }
+ html body.team-workspace:not(.workspace-focused) #workspaceRoundBar:not(:has(#a16GuideButton:not([hidden]))){grid-template-columns:minmax(0,1fr) auto;}
+ html body.team-workspace:not(.workspace-focused) #workspaceRoundBar .workspace-round-info{
+  grid-column:1;max-width:none;min-width:0;text-align:left;overflow-wrap:break-word;
+ }
+ html body.team-workspace:not(.workspace-focused) #workspaceRoundBar #workspaceDeployment{grid-row:1;align-self:end;}
+ html body.team-workspace:not(.workspace-focused) #workspaceRoundBar #workspaceScenario{grid-row:2;align-self:start;border-inline-start:0;padding-inline-start:0;}
+ html body.team-workspace:not(.workspace-focused) #workspaceRoundBar #workspaceRoundSlot{grid-column:2;grid-row:1 / 3;}
+ html body.team-workspace:not(.workspace-focused) #workspaceRoundBar #a16GuideButton{grid-column:3;grid-row:1 / 3;}
+}

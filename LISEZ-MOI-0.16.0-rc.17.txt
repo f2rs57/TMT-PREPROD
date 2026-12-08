@@ -1,0 +1,7 @@
+TMT Beta 0.16.0-rc.17 PREPROD — R09, retours de recette
+Base cumulative : RC16.
+- Bandeau mobile de ronde : grille sur deux lignes de scénarios à gauche, ronde et livre côte à côte à droite ; ordinateur inchangé.
+- Reformulation de la pondération de la stratégie équilibrée dans les cinq langues. Aucun changement de calcul, de sceau, de temporisation ou de positionnement des infobulles.
+- Versions cache, HTML et métadonnées des signalements alignées sur RC17.
+Aucun SQL. Ne pas déployer sur PROD.
+Tests : composant HTML/CSS isolé dans Chromium, pas de session Supabase réelle. Recette Safari et PWA à confirmer.

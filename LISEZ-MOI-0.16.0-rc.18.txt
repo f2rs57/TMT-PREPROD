@@ -1,0 +1,5 @@
+TMT Beta 0.16.0-rc.18 PREPROD — R09, pédagogie des stratégies
+Base cumulative : RC17.
+Reformulation des trois infobulles et de leur note commune, dans les cinq langues. Explication des priorités, des ajustements de risque et des bonus de classement. Aucun changement de calcul, de CSS, de sceaux, de temporisation ou de positionnement. Versions cache, HTML et métadonnées des signalements alignées sur RC18.
+Aucun SQL. Ne pas déployer sur PROD.
+Tests Chromium : 45 rendus localisés (3 stratégies × 5 langues × 3 largeurs), composant isolé, défilement vertical accessible à 320 × 568. Recette Safari et Supabase réels non réalisée.
