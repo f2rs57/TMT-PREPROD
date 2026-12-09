@@ -15,18 +15,16 @@
 #statsAdmin .tmt-stats-day{display:grid;grid-template-rows:auto 84px auto;text-align:center;gap:5px;min-width:0;font-size:11px;font-variant-numeric:tabular-nums}
 #statsAdmin .tmt-stats-track{position:relative;background:#efe7d6;border-radius:4px 4px 0 0;border-bottom:1px solid #cdbb98;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
 #statsAdmin .tmt-stats-bar{width:64%;background:#a98c53;border-radius:4px 4px 0 0;max-width:48px}
-#statsAdmin .tmt-stats-demo{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:8px 12px;align-items:center;border-top:1px solid #e0d5c1;padding:10px 0;min-width:0}
+#statsAdmin .tmt-stats-demo{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:8px 12px;align-items:center;border-top:1px solid #e0d5c1;padding:10px 0;min-width:0}
 #statsAdmin .tmt-stats-identity,#statsAdmin .tmt-stats-metric{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}
 #statsAdmin .tmt-stats-metric strong{font-size:17px;font-variant-numeric:tabular-nums}
 #statsAdmin .tmt-stats-last{grid-column:1/-1}
-@media(max-width:600px){#statsAdmin .tmt-stats-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#statsAdmin .tmt-stats-kpi,#statsAdmin .tmt-stats-block{padding:9px}#statsAdmin .tmt-stats-chart{gap:4px}#statsAdmin .tmt-stats-demo{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#statsAdmin .tmt-stats-identity{grid-column:1/-1}#statsAdmin .tmt-stats-kpi strong{font-size:24px}}
-/* A24 RC2: keep the original label sizing; no equal-width tabs.
-   First three tabs on row one, fourth and future tabs flow on row two. */
+@media(max-width:600px){#statsAdmin .tmt-stats-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#statsAdmin .tmt-stats-kpi,#statsAdmin .tmt-stats-block{padding:9px}#statsAdmin .tmt-stats-chart{gap:4px}#statsAdmin .tmt-stats-demo{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#statsAdmin .tmt-stats-identity{grid-column:1/-1}#statsAdmin .tmt-stats-kpi strong{font-size:24px}}
+/* A24 RC3: preserve the historical first row, move only additional tabs. */
 @media(max-width:700px){
- body.admin-workspace:not(.workspace-focused) #admin #adminTabs{flex-wrap:wrap!important;gap:2px!important;justify-content:space-between!important;overflow:visible}
- body.admin-workspace:not(.workspace-focused) #admin #adminTabs::before{content:"";flex:0 0 100%;height:0;order:1}
- html body.admin-workspace:not(.workspace-focused) #admin #adminTabs .workspace-tab:not([hidden]){flex:0 0 auto!important;min-width:max-content!important}
- body.admin-workspace:not(.workspace-focused) #admin #adminTabs .workspace-tab:nth-child(n+4){order:2}
+ body.admin-workspace:not(.workspace-focused) #admin #adminTabs{flex-wrap:wrap!important;row-gap:0!important;overflow:visible}
+ body.admin-workspace:not(.workspace-focused) #admin #adminTabs::before{content:"";flex:0 0 100%;height:1px;background:#cfbfa2;order:1}
+ html body.admin-workspace:not(.workspace-focused) #admin #adminTabs .workspace-tab:nth-child(n+4):not([hidden]){flex:0 0 auto!important;min-width:max-content!important;order:2}
 }
 #statsAdmin .tmt-stats-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
 #statsAdmin .tmt-stats-kpi:first-child strong,#statsAdmin .tmt-stats-online{color:#39764e}
@@ -42,3 +40,19 @@
 @media(max-width:600px){#statsAdmin .tmt-stats-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#statsAdmin .tmt-stats-kpi:first-child{grid-column:1/-1;text-align:center}#statsAdmin .tmt-stats-kpi:first-child strong{font-size:35px}}
 
 @media(max-width:600px){#statsAdmin .tmt-stats-chart:not([data-scale="day"]){grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:2px;overflow-x:hidden}#statsAdmin .tmt-stats-chart:not([data-scale="day"]) .tmt-stats-day{font-size:10px}#statsAdmin .tmt-stats-chart:not([data-scale="day"]) .tmt-stats-day span{font-size:9px;overflow:hidden;text-overflow:clip}#statsAdmin .tmt-stats-chart[data-scale="week"] .tmt-stats-day:nth-child(even) span{visibility:hidden}}
+
+/* RC4: two observed metrics; historical tab layout untouched. */
+#statsAdmin .tmt-stats-legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;margin:6px 0 10px;color:#655b4a}
+#statsAdmin .tmt-stats-legend>span{display:inline-flex;align-items:center;gap:5px}
+#statsAdmin .tmt-stats-swatch{display:inline-block;width:10px;height:10px;border-radius:2px}
+#statsAdmin .tmt-stats-swatch.average,#statsAdmin .tmt-stats-bar.average{background:#c6ad7a}
+#statsAdmin .tmt-stats-swatch.peak,#statsAdmin .tmt-stats-bar.peak{background:#8e7140}
+#statsAdmin button.tmt-stats-day{appearance:none;display:grid;grid-template-rows:auto 84px auto;text-align:center;gap:5px;min-width:0;width:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:inherit;box-shadow:none;font-family:inherit;font-weight:400;line-height:normal;cursor:pointer}
+#statsAdmin button.tmt-stats-day[aria-pressed="true"]>span{font-weight:700;text-decoration:underline;text-underline-offset:2px}
+#statsAdmin button.tmt-stats-day:focus-visible{outline:2px solid #927744;outline-offset:-2px}
+#statsAdmin .tmt-stats-track{gap:2px;padding:0 2px}
+#statsAdmin .tmt-stats-bar{width:42%;max-width:23px}
+#statsAdmin .tmt-stats-selection{font-size:12px;color:#655b4a;margin:6px 0;overflow-wrap:anywhere;line-height:1.4}
+@media(max-width:600px){#statsAdmin .tmt-stats-track{gap:1px;padding:0 1px}#statsAdmin .tmt-stats-chart:not([data-scale="day"]) .tmt-stats-day strong{font-size:9px;overflow:hidden}}
+#statsAdmin button.tmt-stats-day{justify-items:stretch;align-items:stretch;justify-content:stretch;align-content:stretch;grid-template-columns:minmax(0,1fr)}
+#statsAdmin .tmt-stats-day .tmt-stats-track{width:100%;height:84px;box-sizing:border-box;align-self:stretch}
