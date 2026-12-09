@@ -20,13 +20,21 @@
 #statsAdmin .tmt-stats-metric strong{font-size:17px;font-variant-numeric:tabular-nums}
 #statsAdmin .tmt-stats-last{grid-column:1/-1}
 @media(max-width:600px){#statsAdmin .tmt-stats-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#statsAdmin .tmt-stats-kpi,#statsAdmin .tmt-stats-block{padding:9px}#statsAdmin .tmt-stats-chart{gap:4px}#statsAdmin .tmt-stats-demo{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#statsAdmin .tmt-stats-identity{grid-column:1/-1}#statsAdmin .tmt-stats-kpi strong{font-size:24px}}
-/* Fourth tab remains reachable on small screens; original tab styles unchanged. */
-@media(max-width:700px){body.admin-workspace:not(.workspace-focused) #admin #adminTabs{flex-wrap:nowrap!important;gap:2px!important;justify-content:space-between!important;overflow-x:auto;overflow-y:hidden}html body.admin-workspace:not(.workspace-focused) #admin #adminTabs .workspace-tab:not([hidden]){flex:0 0 auto!important;min-width:max-content!important;font-size:clamp(10px,2.85vw,13px)!important;padding-inline:3px!important}}
+/* A24 RC2: keep the original label sizing; no equal-width tabs.
+   First three tabs on row one, fourth and future tabs flow on row two. */
+@media(max-width:700px){
+ body.admin-workspace:not(.workspace-focused) #admin #adminTabs{flex-wrap:wrap!important;gap:2px!important;justify-content:space-between!important;overflow:visible}
+ body.admin-workspace:not(.workspace-focused) #admin #adminTabs::before{content:"";flex:0 0 100%;height:0;order:1}
+ html body.admin-workspace:not(.workspace-focused) #admin #adminTabs .workspace-tab:not([hidden]){flex:0 0 auto!important;min-width:max-content!important}
+ body.admin-workspace:not(.workspace-focused) #admin #adminTabs .workspace-tab:nth-child(n+4){order:2}
+}
 #statsAdmin .tmt-stats-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
 #statsAdmin .tmt-stats-kpi:first-child strong,#statsAdmin .tmt-stats-online{color:#39764e}
 #statsAdmin .tmt-stats-controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:end}
 #statsAdmin .tmt-stats-controls label{flex:1 1 125px;min-width:0;font-size:12px}
-#statsAdmin .tmt-stats-controls select,#statsAdmin .tmt-stats-controls input{width:100%;min-width:0}
+#statsAdmin .tmt-stats-controls select,#statsAdmin .tmt-stats-controls input{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#statsAdmin .tmt-stats-controls input[type="date"]{display:block;inline-size:100%;min-inline-size:0;max-inline-size:100%}
+#statsAdmin .tmt-stats-controls input[type="date"]::-webkit-date-and-time-value{min-width:0}
 #statsAdmin .tmt-stats-graph{overflow-x:auto}
 #statsAdmin .tmt-stats-chart{grid-template-columns:repeat(var(--cols),minmax(37px,1fr));gap:5px;min-width:0;overflow-x:auto;padding-bottom:5px}
 #statsAdmin .tmt-stats-day span{white-space:nowrap;font-size:10px}
