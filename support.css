@@ -1,0 +1,27 @@
+/* A26 RC2 — additive footer/support styles; historical R01 untouched. */
+body main .site-brand .tmt-footer-actions{position:relative}
+body main .site-brand .tmt-footer-actions #tmtSupport:not([hidden]){box-sizing:border-box;position:relative;display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;min-width:38px;min-height:38px;margin:0;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;transform:none!important;line-height:1;cursor:pointer;overflow:visible}
+#tmtSupport[hidden]{display:none!important}
+body main .site-brand #tmtSupport img{display:block;width:34px;height:auto;max-height:34px;object-fit:contain;opacity:1!important;transition:filter .15s,scale .15s;grid-area:1/1;pointer-events:none}
+#tmtSupport:hover .tmt-support-original,#tmtSupport:focus-visible .tmt-support-original{filter:saturate(1.2);scale:1.08}
+#tmtSupport[aria-disabled=true]{cursor:default!important}
+body main .site-brand #tmtSupport .tmt-support-layer{visibility:hidden;transition:none;filter:none;scale:1}
+#tmtSupport.tmt-support-clink .tmt-support-original{visibility:hidden}
+body main .site-brand #tmtSupport.tmt-support-clink .tmt-support-layer{visibility:visible}
+.tmt-support-left{clip-path:inset(0 50% 0 0)}
+.tmt-support-right{clip-path:inset(0 0 0 50%)}
+/* Keep the original heart fixed above the moving halves. */
+.tmt-support-heart{clip-path:polygon(42% 19%,58% 19%,60% 28%,56% 35%,50% 39%,44% 35%,40% 28%)}
+.tmt-support-clink .tmt-support-left{animation:tmt-clink-left .4s ease-in-out}
+.tmt-support-clink .tmt-support-right{animation:tmt-clink-right .4s ease-in-out}
+@keyframes tmt-clink-left{0%,100%{transform:translateX(0)}35%{transform:translateX(-2px)}65%{transform:translateX(0.5px)}}
+@keyframes tmt-clink-right{0%,100%{transform:translateX(0)}35%{transform:translateX(2px)}65%{transform:translateX(-0.5px)}}
+.tmt-support-message{display:block;flex:none;margin:0 auto;text-align:center;max-width:100%;font-family:Lato,sans-serif;font-size:11px;line-height:1.35;color:#796749;overflow-wrap:anywhere}
+.tmt-support-message[data-state=success]{color:#a54848}
+.tmt-support-flight{position:fixed;z-index:2147483640;width:25px;height:25px;pointer-events:none;opacity:0;animation:tmt-heart-rise 1.15s ease-out both}
+.tmt-support-flight svg{display:block;width:100%;height:100%;overflow:visible}
+@keyframes tmt-heart-rise{0%,25%{opacity:0;transform:translate(-50%,0) scale(.5)}40%{opacity:1;transform:translate(-50%,-24px) scale(1)}75%{opacity:1;transform:translate(-50%,-76px) scale(1.3)}100%{opacity:0;transform:translate(-50%,-95px) scale(.9)}}
+@media(prefers-reduced-motion:reduce){#tmtSupport img{animation:none!important;transition:none!important;scale:1!important}.tmt-support-flight{display:none!important}}
+#statsAdmin .tmt-support-history .tmt-stats-bar{background:#a54848}
+#statsAdmin .tmt-support-history .tmt-stats-kpi{margin:0 0 8px}
+#statsAdmin .tmt-support-history .tmt-stats-kpi strong{color:#a54848}
