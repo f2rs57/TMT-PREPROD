@@ -5,7 +5,7 @@ const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.
 const button=(text,cls,fn)=>{const b=node('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;};
 const trigger=button(null,'a16-trigger',openGuide);trigger.id='a16GuideButton';trigger.hidden=true;trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','a16Guide');trigger.setAttribute('aria-expanded','false');
 trigger.innerHTML='<svg viewBox="0 0 110 110" width="34" height="34" aria-hidden="true"><circle class="a16-ring-track" cx="55" cy="55" r="44"/><circle class="a16-ring-progress" cx="55" cy="55" r="44" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 55 55)"/><g class="a18-waves" fill="none" stroke="#c59a43" stroke-width="2.2"><circle class="a18-wave a18-wave-one" cx="55" cy="55" r="44"/><circle class="a18-wave a18-wave-two" cx="55" cy="55" r="44"/></g><g class="a18-open-book" transform="translate(27 33)" stroke="#96743c" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5L0 8V43Q15 37 28 45Q41 37 56 43V8L52 5" fill="#d9c49c"/><path class="a16-book-pages" d="M4 1Q18 -2 28 8Q39 -2 52 1V36Q39 33 28 42Q17 33 4 36Z" fill="#fcf3dc"/><path d="M28 8V42" fill="none"/><path d="M34 0H46V25L40 20L34 25Z" fill="#a9823d" stroke-width="1"/><path d="M40 4Q35 10 40 14Q45 10 40 4M40 15Q34 7 36 15L40 18L44 15Q46 7 40 15M37 18H43M40 16V21" fill="#fff1cd" stroke="#fff1cd" stroke-width=".8"/><g class="a18-page" transform="translate(28 8)"><path d="M0 0Q12 -10 24 -7V28Q12 25 0 34Z" fill="#fff8e4" stroke="#96743c" stroke-width="1.7"/><path d="M5 5Q12 0 19 0M5 11Q12 6 19 6M5 17Q12 12 19 12" stroke="#bdab83" stroke-width="1.1" fill="none"/></g></g><g class="a18-closed-book"><circle cx="55" cy="55" r="36" fill="#a1be78" opacity=".15"/><circle cx="55" cy="55" r="30" fill="#a1be78" opacity=".13"/><g transform="translate(39.6 32)" stroke="#96743c" stroke-linejoin="round" stroke-linecap="round"><path d="M0 3H28.8V45H2Q0 45 0 42Z" fill="#d9c49c" stroke-width="2"/><path d="M3 5H30.8V40H3Z" fill="#fcf3dc" stroke-width="1.5"/><path d="M0 0H30.8V37H3Q0 37 0 40Z" fill="#a9823d" stroke-width="1.6"/><path d="M4 3H27V33H4Z" fill="none" stroke="#e9cf95" stroke-width="1.4"/><path d="M9 10L15.4 5 21.8 10 15.4 15Z" fill="#e9cf95" stroke-width="1"/><path d="M12 37H20V47L16 43 12 47Z" fill="#659343" stroke="#466b33" stroke-width="1.2"/></g></g></svg>';
-$('workspaceRoundBar').append(trigger);
+$('workspaceRoundControls').append(trigger);
 const dialog=node('dialog',null,'a16-dialog');dialog.id='a16Guide';dialog.setAttribute('aria-labelledby','a16Title');
 const header=node('div',null,'a16-heading'),title=node('h2');title.id='a16Title';
 title.tabIndex=-1;header.append(title);
@@ -39,7 +39,7 @@ trigger.addEventListener('click',a18Cancel,true);
 const phaseNames={def:'Choisir les défenseurs',offer:'Choisir les attaquants',accept:'Retenir les attaquants',done:'Appariement terminé'};
 const strategyNames={defensive:'Défensive',global:'Défensive',balanced:'Équilibrée',high:'Offensive'};
 function savedPairing(m,own,away){
- if(!m||!pairingEnabled()||own.length!==away.length||![4,5,6,8].includes(own.length))return null;
+ if(!m||!pairingEnabled()||own.length!==away.length||![3,4,5,6,8].includes(own.length))return null;
  const s=read(prefix+'pairing09:'+session.user.id+':'+m.id,null);
  if(s?.version!==1||JSON.stringify(s.rosters)!==JSON.stringify([own.map(p=>p.id),away.map(p=>p.id)])||!Object.hasOwn(strategyNames,s.strategy)||!Object.hasOwn(phaseNames,s.state?.phase)||!Array.isArray(s.history)||!Array.isArray(s.state.matches))return null;
  const pairs=s.state.matches,n=own.length;
@@ -87,7 +87,7 @@ function snapshot(){
 function go(action){
  const routes={opponent:['summary','opponent'],scenario:['summary','deploy'],summary:['summary','summaryPanel'],lists:['estimates','entries'],estimates:['estimates','entries'],matrix:['summary','matrixSection'],strategy:['pairing','pairingDialog'],pairing:['pairing','pairingDialog']};
  const route=routes[action];if(!route)return;navigateAfterClose=true;dialog.close();selectWorkspaceTab(route[0]);
- requestAnimationFrame(()=>{const target=action==='strategy'?$('pairingDialog').querySelector('.p-strategies'):$(route[1]);if(!target||!target.getClientRects().length)return;const focus=target.matches('select,button')&&!target.disabled?target:target.querySelector('button:not([disabled]),select:not([disabled]),input:not([disabled])');if(focus)focus.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});});
+ requestAnimationFrame(()=>{const target=action==='strategy'?$('pairingDialog').querySelector('.p-strategies'):$(route[1]);if(!target||!target.getClientRects().length)return;const focus=target.matches('select,button')&&!target.disabled?target:target.querySelector('button:not([disabled]),select:not([disabled]),input:not([disabled])');if(focus)focus.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});window.TMPTour?.flash(()=>action==='strategy'?$('pairingDialog').querySelector('.p-strategies'):action==='scenario'?$('deploy').closest('.scenario-panel')||target:action==='pairing'?$('pairingDialog').querySelector('.p-center')||target:$(route[1]));});
 }
 function render(){
  const s=snapshot();trigger.hidden=!s;
@@ -138,7 +138,7 @@ let guidePointerInput=false;
 document.addEventListener('pointerdown',()=>{guidePointerInput=true;trigger.setAttribute('data-a16-pointer-focus','');},true);
 document.addEventListener('keydown',e=>{if(!e.metaKey&&!e.ctrlKey&&!e.altKey&& !['Shift','Control','Alt','Meta'].includes(e.key)){guidePointerInput=false;trigger.removeAttribute('data-a16-pointer-focus');}},true);
 dialog.addEventListener('close',()=>{trigger.setAttribute('aria-expanded','false');previousSignature='';if(!navigateAfterClose&&!trigger.hidden){if(guidePointerInput){if(document.activeElement===trigger)trigger.blur();}else trigger.focus({preventScroll:true});}navigateAfterClose=false;if(a18Eligible()){a18EligibleBefore=true;a18Schedule();}});
-document.addEventListener('pointerdown',e=>{if(dialog.open&&!dialog.contains(e.target)&&!trigger.contains(e.target)){navigateAfterClose=true;dialog.close();}},true);
+document.addEventListener('pointerdown',e=>{if(dialog.open&&!dialog.contains(e.target)&&!trigger.contains(e.target)&&!e.target.closest?.('.a28-tip')){navigateAfterClose=true;dialog.close();}},true);
 document.addEventListener('keydown',e=>{if(dialog.open&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dialog.close();}},true);
 window.addEventListener('resize',placeGuide);window.addEventListener('scroll',placeGuide,{passive:true});window.visualViewport?.addEventListener('resize',placeGuide);window.visualViewport?.addEventListener('scroll',placeGuide);
 function refresh(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;try{render();}catch(e){a18Cancel();trigger.hidden=true;if(dialog.open)dialog.close();console.warn('A16 guide unavailable',e?.name||'Error');}});}

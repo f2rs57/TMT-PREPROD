@@ -1,9 +1,10 @@
-const VERSION='0.16.3-preprod-20261210-rc2', ASSET_VERSION='0.10.38', CACHE='tmt-preprod-extzlmrdendohfsyutbl-shell-v0.16.3-preprod-20261210-rc2';
-const VERSIONED=['guide-a16.css','guide-a16.js','style.css','i18n.js','features014.js','demo.js','r02-motion.js','off02-storage.js','off05-recovery.js','off07-context.js','app.js','pairing.css','pairing.js','pairing-engine.js','favicon.svg','apple-touch-icon.png','tmt-logo.webp','gatti-logo.png','gatti-approved.png','favicon.png'].map(f=>'./'+f+'?v='+(['guide-a16.css','guide-a16.js','style.css','i18n.js','features014.js','pairing.css','app.js','pairing.js','pairing-engine.js','demo.js','r02-motion.js','off02-storage.js','off05-recovery.js','off07-context.js'].includes(f)?VERSION:(['favicon.svg','apple-touch-icon.png','tmt-logo.webp','favicon.png'].includes(f)?'0.14.0-r3':ASSET_VERSION)));
-const FILES=['./support.css?v='+VERSION,'./support.js?v='+VERSION,'./tmt-support.webp?v='+VERSION,'./privacy.css?v='+VERSION,'./privacy.js?v='+VERSION,'./admin-stats.css?v='+VERSION,'./admin-stats.js?v='+VERSION,'./index.html','./manifest.webmanifest?v='+VERSION,'./pwa-icon-512.png','./a15-a3.js?v='+VERSION,...VERSIONED,'./favicon.ico','./favicon.ico?v=0.14.0-r3','./t9a-banner.png',...['global','balanced','high'].map(x=>'./emblems/strategy-'+x+'.webp?v='+ASSET_VERSION),...['BH','DL','DE','DH','EOS','HE','ID','KOE','OK','ONG','SA','SE','UD','VC','VS','WDG'].map(x=>'./emblems/'+x+'.webp?v='+ASSET_VERSION)];
+importScripts('./preprod-config.js?v=0.17.1-preprod-20261213-a27-a28');
+const VERSION='0.17.1-preprod-20261213-a27-a28', ASSET_VERSION='0.10.38', CACHE='tmt-preprod-shell-v0.17.1-preprod-20261213-a27-a28';
+const VERSIONED=['guide-a16.css','guide-a16.js','style.css','i18n.js','features014.js','demo.js','r02-motion.js','off02-storage.js','off05-recovery.js','off07-context.js','mig-v146.js','rollback-check.js','secours.js','app.js','pairing.css','pairing.js','pairing-engine.js','favicon.svg','apple-touch-icon.png','tmt-logo.webp','gatti-logo.png','gatti-approved.png','favicon.png'].map(f=>'./'+f+'?v='+(['guide-a16.css','guide-a16.js','style.css','i18n.js','features014.js','pairing.css','app.js','pairing.js','pairing-engine.js','demo.js','r02-motion.js','off02-storage.js','off05-recovery.js','off07-context.js','mig-v146.js','rollback-check.js','secours.js'].includes(f)?VERSION:(['favicon.svg','apple-touch-icon.png','tmt-logo.webp','favicon.png'].includes(f)?'0.14.0-r3':ASSET_VERSION)));
+const FILES=['./preprod-config.js?v='+VERSION,'./public-tour.css?v='+VERSION,'./public-tour.js?v='+VERSION,'./spotlight-geometry.js?v='+VERSION,'./privacy.css?v='+VERSION,'./privacy.js?v='+VERSION,'./admin-stats.css?v='+VERSION,'./admin-stats.js?v='+VERSION,'./index.html','./secours.html','./manifest.webmanifest?v='+VERSION,'./pwa-icon-512.png','./a15-a3.js?v='+VERSION,...VERSIONED,'./favicon.ico','./favicon.ico?v=0.14.0-r3','./t9a-banner.png',...['global','balanced','high'].map(x=>'./emblems/strategy-'+x+'.webp?v='+ASSET_VERSION),...['BH','DL','DE','DH','EOS','HE','ID','KOE','OK','ONG','SA','SE','UD','VC','VS','WDG'].map(x=>'./emblems/'+x+'.webp?v='+ASSET_VERSION)];
 const URLS=new Set(FILES.map(f=>new URL(f,self.location.href).href));
-self.addEventListener('install',e=>e.waitUntil((self.registration.scope==='https://f2rs57.github.io/TMT-PREPROD/'?Promise.resolve():Promise.reject(new Error('PREPROD scope required'))).then(()=>caches.open(CACHE)).then(c=>c.addAll(FILES.map(f=>new Request(new URL(f,self.location.href),{cache:'reload'}))))));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('tmt-preprod-extzlmrdendohfsyutbl-shell-v')&&k!==CACHE).map(k=>caches.delete(k))))));
+self.addEventListener('install',e=>e.waitUntil(((TMTPreprod.valid&&new URL(self.registration.scope).origin===TMTPreprod.origin)?Promise.resolve():Promise.reject(new Error('PROD scope required'))).then(()=>caches.open(CACHE)).then(c=>c.addAll(FILES.map(f=>new Request(new URL(f,self.location.href),{cache:'reload'}))))));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('tmt-preprod-shell-v')&&k!==CACHE).map(k=>caches.delete(k))))));
 self.addEventListener('fetch',e=>{
  const url=new URL(e.request.url),scope=new URL(self.registration.scope);
  if(e.request.method!=='GET'||url.origin!==scope.origin||!url.pathname.startsWith(scope.pathname))return;
@@ -13,6 +14,9 @@ self.addEventListener('fetch',e=>{
  if(e.request.mode==='navigate'){
   if(url.pathname===scope.pathname||url.pathname===new URL('./index.html',scope).pathname){
    e.respondWith(caches.open(CACHE).then(c=>c.match('./index.html')).then(r=>r||fetch(e.request,{cache:'no-cache'})));
+  }
+  if(url.pathname===new URL('./secours.html',scope).pathname){
+   e.respondWith(caches.open(CACHE).then(c=>c.match('./secours.html')).then(r=>r||fetch(e.request,{cache:'no-cache'})));
   }
   return;
  }

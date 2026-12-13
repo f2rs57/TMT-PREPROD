@@ -3396,20 +3396,64 @@ html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pa
  html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated .pv-action{gap:4px!important;flex-wrap:nowrap!important;padding:6px!important;}
 }
 
-/* RC17 — mobile round strip: two scenario rows, fixed controls alongside.
-   Desktop and strategy help layout are unchanged. */
+/* RC19 — keep both scenarios together, with their original vertical divider.
+   Controls may move as a unit on narrow screens; desktop retains its flex items. */
+#workspaceScenarioPair,#workspaceRoundControls{display:contents;}
 @media (max-width:700px){
  html body.team-workspace:not(.workspace-focused) #workspaceRoundBar{
-  display:grid;grid-template-columns:minmax(0,1fr) auto auto;
-  grid-template-rows:auto auto;column-gap:8px;row-gap:2px;
-  align-items:center;justify-content:stretch;min-height:44px;
+  display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;
+  gap:0 6px;padding-block:2px;min-height:0;
  }
- html body.team-workspace:not(.workspace-focused) #workspaceRoundBar:not(:has(#a16GuideButton:not([hidden]))){grid-template-columns:minmax(0,1fr) auto;}
- html body.team-workspace:not(.workspace-focused) #workspaceRoundBar .workspace-round-info{
-  grid-column:1;max-width:none;min-width:0;text-align:left;overflow-wrap:break-word;
+ html body.team-workspace:not(.workspace-focused) #workspaceScenarioPair{
+  display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;
+  max-width:100%;min-width:0;gap:4px;white-space:nowrap;
+  font-size:clamp(10px,2.7vw,11px);line-height:1.2;
  }
- html body.team-workspace:not(.workspace-focused) #workspaceRoundBar #workspaceDeployment{grid-row:1;align-self:end;}
- html body.team-workspace:not(.workspace-focused) #workspaceRoundBar #workspaceScenario{grid-row:2;align-self:start;border-inline-start:0;padding-inline-start:0;}
- html body.team-workspace:not(.workspace-focused) #workspaceRoundBar #workspaceRoundSlot{grid-column:2;grid-row:1 / 3;}
- html body.team-workspace:not(.workspace-focused) #workspaceRoundBar #a16GuideButton{grid-column:3;grid-row:1 / 3;}
+ html body.team-workspace:not(.workspace-focused) #workspaceScenarioPair .workspace-round-info{
+  flex:0 0 auto;min-width:0;max-width:none;white-space:nowrap;overflow-wrap:normal;
+  text-align:right;
+ }
+ html body.team-workspace:not(.workspace-focused) #workspaceScenarioPair #workspaceScenario{
+  border-inline-start:1px solid #d6c6a9;padding-inline-start:4px;
+ }
+ html body.team-workspace:not(.workspace-focused) #workspaceRoundControls{
+  display:flex;flex:0 0 auto;align-items:center;gap:4px;
+ }
+ html body.team-workspace:not(.workspace-focused) #workspaceRoundBar #round{
+  padding-inline:6px 23px!important;background-position:right 5px center!important;
+  width:calc(var(--round-natural-width,88px) - 14px)!important;
+ }
+ html body.team-workspace:not(.workspace-focused) #workspaceRoundBar #a16GuideButton svg{transform:none;}
 }
+
+/* RC19 — compact the round strip on every screen, retaining the guide hit area.
+   Status messages belong to the scenario form, not the navigation strip. */
+html body.team-workspace:not(.workspace-focused) #workspaceRoundBar{padding-block:2px;row-gap:0;}
+@media(max-width:700px){
+ html body.team-workspace:not(.workspace-focused) #workspaceRoundBar{padding-block:0;}
+}
+html body.captain-workspace:not(.workspace-focused)[data-workspace-view=summary] #captainControls #scenarioState:empty{display:none!important;min-height:0!important;height:0!important;}
+html body.captain-workspace:not(.workspace-focused)[data-workspace-view=summary] #captainControls #scenarioState:not(:empty){display:block!important;visibility:visible!important;height:auto!important;min-height:0!important;max-height:none!important;font-size:12px!important;line-height:1.25!important;white-space:normal;overflow-wrap:anywhere;}
+@media(min-width:1024px) and (min-height:600px){
+ html body.captain-workspace:not(.workspace-focused)[data-workspace-view=summary] #summaryPanel > #captainControls:not([hidden]):has(#scenarioState:empty){grid-template-rows:minmax(25px,auto) minmax(54px,auto)!important;}
+ html body.captain-workspace:not(.workspace-focused)[data-workspace-view=summary] #captainControls:has(#scenarioState:empty) > .scenario-panel{grid-row:1/3!important;}
+ html body.captain-workspace:not(.workspace-focused)[data-workspace-view=summary] #summaryPanel > #captainControls:not([hidden]):has(#scenarioState:not(:empty)){grid-template-rows:minmax(25px,auto) minmax(54px,auto) auto!important;}
+}
+
+/* 0.16.2.2 — validated header language selector; original footer report stays centered. */
+html body main > header #tmtLang{display:grid!important;place-items:center!important;flex:0 0 34px!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;margin:0!important;padding:0!important;align-self:center!important;}
+html body main > header #tmtLang #tmtLangToggle{box-sizing:border-box!important;display:grid!important;place-items:center!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;margin:0!important;padding:0!important;border:0!important;border-radius:6px!important;background:transparent!important;box-shadow:none!important;transform:none!important;translate:none!important;}
+html body main > header #tmtLang #tmtLangToggle svg{width:34px!important;height:34px!important;max-width:34px!important;max-height:34px!important;display:block!important;}
+html body main > header #tmtLang #tmtLangToggle:focus-visible{outline:2px solid #a68a51;outline-offset:2px;}
+html body main > header #accountActions:has(> #tmtLang){align-items:center!important;flex-wrap:nowrap!important;}
+html body:not(.workspace-focused) main > header[data-lang-compact]:has(#headerTitle){grid-template-columns:minmax(0,1fr) 76px!important;}
+html body:not(.workspace-focused) main > header[data-lang-compact]:has(#headerTitle) .header-account{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;width:76px!important;max-width:76px!important;min-width:76px!important;gap:8px!important;justify-content:flex-end!important;align-items:center!important;}
+@media(max-width:700px){
+ html body:not(.workspace-focused) main > header[data-lang-compact]:has(#headerTitle) #headerTitle .brand-title h1{font-size:clamp(10px,3.35vw,16px)!important;}
+}
+@media(max-width:380px){
+ html body:not(.workspace-focused) main > header[data-lang-compact]:has(#headerTitle) #headerTitle .brand-title h1{white-space:normal!important;}
+ html body:not(.workspace-focused) main > header[data-lang-compact]:has(#headerTitle) #headerTitle .brand-meta{flex-wrap:wrap!important;white-space:normal!important;}
+}
+/* The invitation page previously hid its empty account area on phones. */
+html body.invite-mode main > header:has(#headerTitle) .header-account{display:flex!important;justify-content:flex-end!important;align-items:center!important;}

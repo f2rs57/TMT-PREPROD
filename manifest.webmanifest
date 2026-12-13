@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "TMT - Team Matchup Tool (PREPROD)",
-  "short_name": "TMT PREPROD",
+  "name": "TMT - Team Matchup Tool",
+  "short_name": "TMT",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
