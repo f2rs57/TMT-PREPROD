@@ -10,6 +10,8 @@ const steps=[
 [['Prépare la ronde','Prepare the round','Runde vorbereiten','Prepara il turno','Prepara la ronda','Przygotuj rundę'],['Identifie l’équipe adverse, le déploiement et l’objectif primaire. Enregistre si nécessaire.','Identify the opposing team, deployment and primary objective. Save if needed.','Prüfe Gegnerteam, Aufstellung und Primärziel. Speichere bei Bedarf.','Identifica squadra avversaria, schieramento e obiettivo primario. Salva se necessario.','Identifica rival, despliegue y objetivo primario. Guarda si hace falta.','Sprawdź przeciwnika, rozstawienie i cel główny. Zapisz w razie potrzeby.']],
 [["Consulte les listes","Read the army lists","Armeelisten lesen","Consulta le liste","Consulta las listas","Przejrzyj rozpiski"],["Clique sur un adversaire dont l’estimation est manquante pour consulter sa liste d’armée.","Select an opponent with a missing estimate to read their army list.","Wähle einen Gegner ohne Einschätzung, um seine Armeeliste zu lesen.","Seleziona un avversario senza stima per leggere la sua lista.","Selecciona un rival sin estimación para consultar su lista.","Wybierz przeciwnika bez oceny, aby przeczytać jego rozpiskę."]],
 [["Renseigne les estimations","Enter estimates","Einschätzungen eingeben","Inserisci le stime","Introduce estimaciones","Wprowadź oceny"],["Clique sur un bouton de score pour enregistrer ta fourchette de points. Coche ±5 si le matchup est explosif.","Click a score button to save your estimated points range. Tick ±5 for an explosive matchup.","Klicke auf eine Punktschaltfläche, um deine Spanne zu speichern. Markiere ±5 bei einem explosiven Matchup.","Clicca un pulsante di punteggio per salvare la stima. Seleziona ±5 per un incontro esplosivo.","Pulsa un botón de puntuación para guardar tu estimación. Marca ±5 si el cruce es explosivo.","Kliknij przycisk wyniku, aby zapisać przedział punktów. Zaznacz ±5 przy ryzykownym starciu."]],
+[["Complète une estimation oubliée","Complete a missing teammate estimate","Fehlende Einschätzung ergänzen","Completa una stima mancante","Completa una estimación olvidada","Uzupełnij brakującą ocenę"],["Un coéquipier a oublié une estimation. Clique sur « Modifier les estimations », sélectionne ce joueur, puis le matchup manquant. Compare les listes et clique sur un score pour l’enregistrer.","A teammate missed an estimate. Open Edit estimates, select that player and the missing matchup. Compare army lists and click a score to save.","Ein Mitspieler hat eine Einschätzung vergessen. Öffne Einschätzungen bearbeiten, wähle den Spieler und das fehlende Matchup. Vergleiche die Listen und speichere einen Punktebereich.","Un compagno ha dimenticato una stima. Apri Modifica stime, seleziona il giocatore e l’incontro mancante. Confronta le liste e salva un punteggio.","Un compañero olvidó una estimación. Abre Modificar estimaciones, selecciona al jugador y el cruce pendiente. Compara las listas y pulsa una puntuación para guardar.","Członek drużyny zapomniał o ocenie. Otwórz Edytuj oceny, wybierz gracza i brakujące starcie. Porównaj rozpiski i zapisz wynik."]],
+[["Signale un matchup explosif","Flag an explosive matchup","Explosives Matchup markieren","Segnala un incontro esplosivo","Marca un cruce explosivo","Oznacz ryzykowne starcie"],["Après discussion, un doute subsiste sur un autre matchup déjà estimé. Ouvre cette estimation, coche « Matchup explosif (±5 points) », puis clique sur le score existant pour enregistrer le risque sans changer la fourchette.","After discussion, another already rated matchup remains uncertain. Open that estimate, tick Explosive matchup (±5 points), then click its existing score to save the risk without changing the range.","Nach der Diskussion bleibt ein anderes bereits bewertetes Matchup unsicher. Öffne die Einschätzung, markiere Explosives Matchup (±5 Punkte) und klicke den bisherigen Punktebereich.","Dopo un confronto, resta un dubbio su un altro incontro già valutato. Apri la stima, seleziona Incontro esplosivo (±5 punti) e clicca il punteggio esistente senza cambiare l’intervallo.","Tras hablarlo, persisten dudas sobre otro cruce ya estimado. Abre la estimación, marca Cruce explosivo (±5 puntos) y pulsa la puntuación existente sin cambiar el intervalo.","Po dyskusji pozostają wątpliwości co do innego ocenionego starcia. Otwórz ocenę, zaznacz Ryzykowne starcie (±5 punktów) i kliknij dotychczasowy wynik, nie zmieniając przedziału."]],
 [["Lis la matrice collective","Read the team matrix","Teammatrix lesen","Leggi la matrice","Lee la matriz colectiva","Odczytaj macierz drużyny"],["Lignes : ton équipe. Colonnes : les adversaires. Réfléchis soigneusement à chaque estimation : elles influencent l’ensemble de l’appariement.","Rows: your team. Columns: opponents. Think carefully about every estimate: they influence the entire pairing process.","Zeilen: dein Team. Spalten: Gegner. Überlege jede Einschätzung sorgfältig: Sie beeinflusst den gesamten Paarungsprozess.","Righe: la tua squadra. Colonne: avversari. Valuta ogni stima attentamente: influisce su tutti gli abbinamenti.","Filas: tu equipo. Columnas: rivales. Reflexiona sobre cada estimación: influye en todo el emparejamiento.","Wiersze: twoja drużyna. Kolumny: przeciwnicy. Przemyśl każdą ocenę: wpływa na cały proces parowania."]],
 [["Choisis une stratégie","Choose a strategy","Strategie wählen","Scegli una strategia","Elige una estrategia","Wybierz strategię"],["Compare les approches défensive, équilibrée et offensive. Les joueurs conseillés pour l’appariement seront mis en évidence en doré selon ta stratégie. Tu restes libre de tes choix.","Compare defensive, balanced and offensive approaches. Recommended players for pairing will be highlighted in gold according to your strategy. The choice remains yours.","Vergleiche defensive, ausgewogene und offensive Ansätze. Empfohlene Spieler werden je nach Strategie golden hervorgehoben. Du entscheidest frei.","Confronta gli approcci difensivo, equilibrato e offensivo. I giocatori consigliati saranno evidenziati in oro secondo la strategia. La scelta resta tua.","Compara los enfoques defensivo, equilibrado y ofensivo. Los jugadores recomendados se destacarán en dorado según tu estrategia. Tú decides.","Porównaj strategię defensywną, zrównoważoną i ofensywną. Zalecani gracze będą wyróżnieni na złoto zgodnie ze strategią. Wybór należy do ciebie."]],
 [["Choisis les défenseurs","Choose defenders","Verteidiger wählen","Scegli i difensori","Elige defensores","Wybierz obrońców"],["Choisis librement ton défenseur, puis indique le défenseur adverse. Clique sur « Valider les défenseurs » pour continuer.","Freely choose your defender, then enter the opposing defender. Click Confirm defenders to continue.","Wähle frei deinen Verteidiger und erfasse dann den Gegner. Bestätige die Verteidiger, um fortzufahren.","Scegli liberamente il difensore e indica quello avversario. Conferma i difensori per continuare.","Elige libremente tu defensor e indica el rival. Valida los defensores para continuar.","Wybierz dowolnego obrońcę i wskaż obrońcę przeciwnika. Zatwierdź obrońców, aby kontynuować."]],
@@ -27,8 +29,8 @@ function sync(){const home=!!(prodHost()&&!recoveryStarting&&!session&&!dynamicD
 window.TMTPublicDemo={sync,visibility(r,save){const wrap=make('span','a27-vis');const toggle=b(r.is_public?'pub':'priv',async()=>{if(confirm(t(r.is_public?'hide':'confirm')))await save(!r.is_public);});toggle.setAttribute('aria-pressed',String(!!r.is_public));wrap.append(toggle);if(r.inactive_sessions>0)wrap.append(make('small','muted',r.inactive_sessions+' '+t('idle')));return wrap;}};
 // The overlay is an SVG cut-out, not a clone: the real highlighted controls remain usable.
 const layer=make('div','a28-layer');layer.hidden=true;const ns='http://www.w3.org/2000/svg',S=tag=>document.createElementNS(ns,tag),svg=S('svg'),defs=S('defs'),mask=S('mask'),maskBase=S('rect'),holes=S('g'),shade=S('rect'),rims=S('g');mask.id='a28-cutout';mask.setAttribute('maskUnits','userSpaceOnUse');mask.setAttribute('maskContentUnits','userSpaceOnUse');maskBase.setAttribute('fill','white');holes.setAttribute('fill','black');mask.append(maskBase,holes);defs.append(mask);shade.setAttribute('fill','rgba(25,21,15,.72)');shade.setAttribute('mask','url(#a28-cutout)');rims.setAttribute('fill','none');rims.setAttribute('stroke','#c8a562');rims.setAttribute('stroke-width','2');svg.append(defs,shade,rims);layer.append(svg);document.body.append(layer);
-const tip=make('aside','a28-tip');tip.hidden=true;tip.setAttribute('role','dialog');tip.setAttribute('aria-modal','false');const kicker=make('div','a28-kicker'),cross=b('skip',()=>stop(true),'a28-cross');cross.textContent='×';cross.setAttribute('aria-label',t('skip'));const h=make('h3','');h.id='a28-title';tip.setAttribute('aria-labelledby',h.id);const copy=make('p',''),meter=make('progress','');meter.max=12;meter.setAttribute('aria-label',t('tour'));const foot=make('div','a28-foot');const skip=b('skip',()=>stop(true),'a28-skip'),back=b('back',()=>go(idx-1)),next=b('next',advance,'primary');foot.append(skip,back,next);tip.append(kicker,cross,h,copy,meter,foot);layer.append(tip);
-let idx=-1,flashTimer=0,fadeTimer=0,frame=0,lastPhase='',targetFn=null,flashMode=false,attemptedDemo=false,placementRetry=false,listOpened=false,scoreSaved=false,lastTargetKey='',lastGeometry='';
+const tip=make('aside','a28-tip');tip.hidden=true;tip.setAttribute('role','dialog');tip.setAttribute('aria-modal','false');const kicker=make('div','a28-kicker'),cross=b('skip',()=>stop(true),'a28-cross');cross.textContent='×';cross.setAttribute('aria-label',t('skip'));const h=make('h3','');h.id='a28-title';tip.setAttribute('aria-labelledby',h.id);const copy=make('p',''),meter=make('progress','');meter.max=steps.length;meter.setAttribute('aria-label',t('tour'));const foot=make('div','a28-foot');const skip=b('skip',()=>stop(true),'a28-skip'),back=b('back',()=>go(idx-1)),next=b('next',advance,'primary');foot.append(skip,back,next);tip.append(kicker,cross,h,copy,meter,foot);layer.append(tip);
+let idx=-1,flashTimer=0,fadeTimer=0,frame=0,lastPhase='',targetFn=null,flashMode=false,attemptedDemo=false,placementRetry=false,listOpened=false,scoreSaved=false,delegateSaved=false,riskSaved=false,examples=null,lastTargetKey='',lastGeometry='';
 const flagKey=k=>prefix+'a28:'+k;function readFlag(k){try{return localStorage.getItem(flagKey(k))==='1';}catch{return false;}}function setFlag(k){try{localStorage.setItem(flagKey(k),'1');}catch{}}
 const demoFlag=()=>demoHash?'demo:'+demoHash:'demo';
 function stop(mark=false){if(mark&&idx>=0)setFlag(idx<2?'home':demoFlag());idx=-1;targetFn=null;flashMode=false;placementRetry=false;clearTimeout(flashTimer);clearTimeout(fadeTimer);cancelAnimationFrame(frame);frame=0;hideLayer();tip.hidden=true;lastTargetKey=lastGeometry='';layer.classList.remove('a28-fade');}
@@ -39,7 +41,54 @@ function showLayer(host){host=host||document.body;if(layer.parentNode!==host){if
 function rect(e){const r=e.getBoundingClientRect();let l=Math.max(2,r.left-5),top=Math.max(2,r.top-5),right=Math.min(innerWidth-2,r.right+5),bottom=Math.min(innerHeight-2,r.bottom+5);
  for(let p=e.parentElement;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){const cs=getComputedStyle(p),b=p.getBoundingClientRect();if(/auto|scroll|hidden|clip/.test(cs.overflowX)){l=Math.max(l,b.left+p.clientLeft);right=Math.min(right,b.left+p.clientLeft+p.clientWidth);}if(/auto|scroll|hidden|clip/.test(cs.overflowY)){top=Math.max(top,b.top+p.clientTop);bottom=Math.min(bottom,b.top+p.clientTop+p.clientHeight);}}
  return {l,top,right,bottom,w:right-l,h:bottom-top};}
-const missing=()=>q('#entries .foe.todo')||q('#entries .foe')||$('entries');
+// Resolve exercise cells from real session data; never edit a user's estimates for the tutorial.
+function getExamples(){
+ const m=match(),member=who();
+ if(!m||!member?.player_id)return null;
+ if(examples?.matchId===m.id)return examples;
+ const own=roster(m.own_team_id),away=roster(m.opponent_team_id),captain=own.find(p=>p.id===member.player_id);
+ if(!captain||!away.length)return null;
+ const players=own.filter(p=>p.id!==captain.id),valid=(p,o)=>labels.includes(value(m.id,p.id,o.id)),cell=(p,o)=>p&&o?{playerId:p.id,opponentId:o.id,missing:!valid(p,o)}:null;
+ const personal=cell(captain,away.find(o=>!valid(captain,o))||away[0]);
+ const teammate=players.find(p=>away.some(o=>!valid(p,o)))||players[0];
+ const delegated=cell(teammate,teammate&&(away.find(o=>!valid(teammate,o))||away[0]));
+ let risk=null;
+ for(const p of [teammate,...players.filter(x=>x!==teammate)].filter(Boolean)){
+  const o=away.find(o=>valid(p,o)&&!explosive(m.id,p.id,o.id)&&!(p.id===delegated?.playerId&&o.id===delegated?.opponentId));
+  if(o){risk=cell(p,o);break;}
+ }
+ return examples={matchId:m.id,personal,delegated,risk};
+}
+const sameCell=(e,c)=>!!(e&&c&&e.playerId===c.playerId&&e.opponentId===c.opponentId);
+const findRow=(host,c)=>c&&[...host.querySelectorAll('.foe')].find(e=>e.dataset.tmtEstimatePlayer===c.playerId&&e.dataset.tmtEstimateOpponent===c.opponentId);
+const missing=()=>findRow($('entries'),getExamples()?.personal)||q('#entries .foe.todo')||q('#entries .foe')||$('entries');
+const dialogCell=()=>{const d=$('estimateDialog');return {playerId:d.dataset.tmtEstimatePlayer,opponentId:d.dataset.tmtEstimateOpponent};};
+const exerciseCopy={
+ personal:["Choisis un adversaire pour consulter sa liste. Tu peux aussi revoir une estimation déjà enregistrée.","Select an opponent to read their list. You can also review an existing estimate.","Wähle einen Gegner, um seine Liste zu lesen. Du kannst auch eine vorhandene Einschätzung prüfen.","Seleziona un avversario per leggere la lista. Puoi anche rivedere una stima esistente.","Selecciona un rival para leer su lista. También puedes revisar una estimación existente.","Wybierz przeciwnika, aby przeczytać rozpiskę. Możesz też przejrzeć istniejącą ocenę."],
+ delegate:["Toutes les estimations des coéquipiers sont déjà renseignées dans cette session. Entraîne-toi à modifier celle indiquée, puis clique sur un score pour l’enregistrer.","All teammate estimates are already filled in this session. Practise editing the indicated estimate and click a score to save.","Alle Einschätzungen der Mitspieler sind bereits erfasst. Übe das Bearbeiten der markierten Einschätzung und speichere einen Punktebereich.","Tutte le stime dei compagni sono già compilate. Modifica quella indicata e salva un punteggio.","Todas las estimaciones de los compañeros están completas. Practica modificando la indicada y guarda una puntuación.","Wszystkie oceny drużyny są już uzupełnione. Zmień wskazaną ocenę i zapisz wynik."],
+ noRisk:["Aucune autre estimation non explosive n’est disponible dans cette session. Tu peux poursuivre.","No other non-explosive estimate is available in this session. You can continue.","Keine weitere nicht explosive Einschätzung verfügbar. Du kannst fortfahren.","Non ci sono altre stime non esplosive disponibili. Puoi continuare.","No hay otra estimación no explosiva disponible. Puedes continuar.","Brak innej oceny bez oznaczenia ryzyka. Możesz kontynuować."],
+ wrong:["Reviens à la liste et ouvre l’estimation indiquée.","Return to the list and open the indicated estimate.","Kehre zur Liste zurück und öffne die markierte Einschätzung.","Torna alla lista e apri la stima indicata.","Vuelve a la lista y abre la estimación indicada.","Wróć do listy i otwórz wskazaną ocenę."],
+ riskCheck:["Coche « Matchup explosif (±5 points) » : le risque sera pris en compte dans les recommandations.","Tick Explosive matchup (±5 points): the risk will be considered in recommendations.","Markiere Explosives Matchup (±5 Punkte): Das Risiko wird bei Empfehlungen berücksichtigt.","Seleziona Incontro esplosivo (±5 punti): il rischio sarà considerato nei consigli.","Marca Cruce explosivo (±5 puntos): el riesgo se tendrá en cuenta en las recomendaciones.","Zaznacz Ryzykowne starcie (±5 punktów): ryzyko zostanie uwzględnione w rekomendacjach."],
+ riskSave:["Clique maintenant sur le score déjà sélectionné pour enregistrer le risque sans modifier l’estimation.","Now click the existing score to save the risk without changing the estimate.","Klicke jetzt den bisherigen Punktebereich, um das Risiko zu speichern.","Clicca ora il punteggio esistente per salvare il rischio senza cambiare la stima.","Pulsa ahora la puntuación existente para guardar el riesgo sin modificar la estimación.","Kliknij teraz dotychczasowy wynik, aby zapisać ryzyko bez zmiany oceny."]
+};
+function supplementTarget(kind){
+ const c=getExamples()?.[kind],d=$('estimateDialog'),risk=kind==='risk',host=$('captainSupplement'),toggle=host?.querySelector('.supplement-toggle');
+ if(!c)return group('supplement-unavailable',toggle||host||$('entrySection'));
+ if(d.open){
+  if(!sameCell(dialogCell(),c))return group('wrong-estimate',$('estimateBack'));
+  if(risk){
+   const check=$('a14Risk'),label=check.closest('label'),score=$('scores').querySelector('[aria-pressed=true]')||$('scores');
+   return check.checked?group('risk-save',score,[label],[$('scores')]):group('risk-check',label,[score]);
+  }
+  return group('delegate-score',$('scores'),[],[$('scores').querySelector('button')]);
+ }
+ if(!toggle||toggle.getAttribute('aria-expanded')!=='true')return group('supplement-toggle-'+kind,toggle||host);
+ const player=[...host.querySelectorAll('.supplement-head')].find(e=>e.dataset.supplementAnchor==='player:'+c.playerId);
+ if(!player)return group('supplement-toggle-'+kind,toggle);
+ const row=findRow(host,c);
+ if(player.getAttribute('aria-expanded')!=='true'||!row)return group('supplement-player-'+kind,player);
+ return group('supplement-row-'+kind,row);
+}
 const group=(key,primary,others=[],fallback=[])=>({key,primary,els:[primary,...others],fallback});
 function pairingTargets(){const d=$('pairingDialog'),phase=d.dataset.phase,confirm=d.querySelector('.pv-action'),decision=d.querySelector('.p-decision');if(phase==='done')return group('pair-done',d.querySelector('.p-results'));if(confirm&&!confirm.disabled)return group('pair-confirm',decision||confirm,[],[confirm]);const own=d.querySelector('.p-pool.own'),away=d.querySelector('.p-pool.away'),count=(pool)=>[...pool?.querySelectorAll('button.p-card[aria-pressed=true]')||[]].filter(b=>b.getAttribute('aria-disabled')!=='true').length;
  let side='own';if(phase==='def'&&count(own)>0||phase==='offer'&&count(own)>=2)side='away';if(phase==='accept')side=count(away)>0?'own':'away';
@@ -49,21 +98,37 @@ function getTarget(i){switch(i){
  case 0:return group('tournament',grid,[launch],[grid.querySelector('.a27-card')]);
  case 1:return group('launch',launch);
  case 2:return group('round',$('deploy')?.closest('.scenario-panel'),[$('captainMatchForm')],[$('deploy')?.closest('label'),$('opponent')?.closest('label')]);
- case 3:return $('estimateDialog')?.open?group('army',$('estimateDialog').querySelector('.estimate-away'),[],[$('army')?.querySelector(':first-child'),$('estimateDialog').querySelector('.list-title')]):group('missing-army',missing());
- case 4:return $('estimateDialog')?.open?group('score',$('scores'),[$('a14Risk')?.closest('label')],[$('scores')?.querySelector('button')]):group('missing-score',missing());
- case 5:return group('matrix',$('matrixSection'),[],[$('matrix'),$('matrix')?.querySelector('thead')]);
- case 6:return group('strategy',q('.p-strategies'),[],[q('.p-strategies label')]);
- case 7:case 8:case 9:return pairingTargets();
- case 10:return group('results',q('.p-results'),[],[q('.p-results summary')]);
- case 11:return group('book',$('a16Guide')?.open?$('a16Guide'):$('a16GuideButton'),[],[$('a16GuideButton')]);
+ case 3:return $('estimateDialog')?.open?(sameCell(dialogCell(),getExamples()?.personal)?group('army',$('estimateDialog').querySelector('.estimate-away'),[],[$('army')?.querySelector(':first-child'),$('estimateDialog').querySelector('.list-title')]):group('wrong-estimate',$('estimateBack'))):group('missing-army',missing());
+ case 4:return $('estimateDialog')?.open?(sameCell(dialogCell(),getExamples()?.personal)?group('score',$('scores'),[$('a14Risk')?.closest('label')],[$('scores')?.querySelector('button')]):group('wrong-estimate',$('estimateBack'))):group('missing-score',missing());
+ case 5:return supplementTarget('delegated');
+ case 6:return supplementTarget('risk');
+ case 7:return group('matrix',$('matrixSection'),[],[$('matrix'),$('matrix')?.querySelector('thead')]);
+ case 8:return group('strategy',q('.p-strategies'),[],[q('.p-strategies label')]);
+ case 9:case 10:case 11:return pairingTargets();
+ case 12:return group('results',q('.p-results'),[],[q('.p-results summary')]);
+ case 13:return group('book',$('a16Guide')?.open?$('a16Guide'):$('a16GuideButton'),[],[$('a16GuideButton')]);
  }}
 function normalize(v){return v?.els?v:group('flash',v);}
-function syncNext(){if(idx===3&&$('estimateDialog')?.open)listOpened=true;next.disabled=(idx===0||idx===1)&&!selected||idx===3&&!listOpened||idx===4&&!scoreSaved||idx>=7&&idx<=9;}
+function syncNext(){
+ if(idx===3&&$('estimateDialog')?.open&&sameCell(dialogCell(),getExamples()?.personal))listOpened=true;
+ next.disabled=(idx===0||idx===1)&&!selected||idx===3&&!listOpened||idx===4&&!scoreSaved||idx===5&&!delegateSaved&&!!getExamples()?.delegated||idx===6&&!riskSaved&&!!getExamples()?.risk||idx>=9&&idx<=11;
+}
+function exerciseText(v){
+ if(idx<3||idx>6)return;
+ let msg=steps[idx][1],ex=getExamples();
+ if(v.key==='wrong-estimate')msg=exerciseCopy.wrong;
+ else if(idx===3&&!ex?.personal?.missing)msg=exerciseCopy.personal;
+ else if(idx===5&&ex?.delegated&&!ex.delegated.missing)msg=exerciseCopy.delegate;
+ else if(idx===6&&!ex?.risk)msg=exerciseCopy.noRisk;
+ else if(idx===6&&v.key==='risk-check')msg=exerciseCopy.riskCheck;
+ else if(idx===6&&v.key==='risk-save')msg=exerciseCopy.riskSave;
+ const s=tr(msg);if(copy.textContent!==s)copy.textContent=s;
+}
 function scrollTarget(){const v=normalize(targetFn?.());if(visible(v.primary))v.primary.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});if(!frame)frame=requestAnimationFrame(draw);}
 function renderShade(rs,W,H){const key=JSON.stringify([W,H,rs.map(r=>[r.l,r.top,r.right,r.bottom].map(v=>Math.round(v*10)/10))]);if(key===lastGeometry)return;lastGeometry=key;svg.setAttribute('viewBox','0 0 '+W+' '+H);for(const n of [mask,maskBase,shade]){n.setAttribute('x',0);n.setAttribute('y',0);n.setAttribute('width',W);n.setAttribute('height',H);}holes.replaceChildren();rims.replaceChildren();for(const r of rs){for(const host of [holes,rims]){const e=S('rect');for(const [k,v] of Object.entries({x:r.l,y:r.top,width:r.w,height:r.h,rx:7}))e.setAttribute(k,v);host.append(e);}}}
-function draw(){frame=0;if(!targetFn)return;const modal=[...document.querySelectorAll('dialog[open]')].find(d=>d.id!=='a16Guide');if(modal&&(modal.id!=='estimateDialog'||idx!==3&&idx!==4)){hideLayer();frame=requestAnimationFrame(draw);return;}
+function draw(){frame=0;if(!targetFn)return;const modal=[...document.querySelectorAll('dialog[open]')].find(d=>d.id!=='a16Guide');if(modal&&(modal.id!=='estimateDialog'||idx<3||idx>6)){hideLayer();frame=requestAnimationFrame(draw);return;}
  syncNext();let v=normalize(targetFn());if(!visible(v.primary)){if(flashMode){stop(false);return;}v=group('unavailable',idx<2?catalog:$('workspaceTabs'));if(!visible(v.primary)){hideLayer();frame=requestAnimationFrame(draw);return;}}
- if(v.key!==lastTargetKey){lastTargetKey=v.key;placementRetry=false;v.primary.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});}
+ if(!flashMode)exerciseText(v);if(v.key!==lastTargetKey){lastTargetKey=v.key;placementRetry=false;v.primary.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});}
  const W=innerWidth,H=innerHeight,rects=els=>[...new Set(els.filter(visible))].map(rect).filter(r=>r.w>1&&r.h>1);
  let rs=rects(v.els);if(!rs.length){hideLayer();frame=requestAnimationFrame(draw);return;}
  showLayer(modal||document.body);
@@ -78,15 +143,22 @@ function draw(){frame=0;if(!targetFn)return;const modal=[...document.querySelect
  if(place){tip.style.left=place.x+'px';tip.style.top=place.y+'px';tip.dataset.side=place.side;tip.style.setProperty('--arrow',(place.arrow||0)+'px');}
  }
  renderShade(rs,W,H);frame=requestAnimationFrame(draw);}
-function go(i){if(i<0||i>11)return;if(i===2){listOpened=false;scoreSaved=false;}if(i!==11&&$('a16Guide')?.open)$('a16Guide').close();stop(false);idx=i;flashMode=false;targetFn=()=>getTarget(idx);if(i>=2&&i<=10&&!(i===4&&$('estimateDialog')?.open)){const tab=[3,4].includes(i)?'estimates':i>=6?'pairing':'summary';selectWorkspaceTab(tab);}if(i===11){selectWorkspaceTab('summary');if(visible($('a16GuideButton'))&&!$('a16Guide').open)$('a16GuideButton').click();}
-if(i>=7&&i<=10){const ph=$('pairingDialog').dataset.phase;const actual={def:7,offer:8,accept:9,done:10}[ph];if(actual!=null)idx=actual;lastPhase=ph;}
-kicker.textContent=t('tour').toUpperCase()+' · '+(idx+1)+' / 12';h.textContent=tr(steps[idx][0]);copy.textContent=tr(steps[idx][1]);meter.value=idx+1;back.disabled=idx===0||idx===2;next.textContent=t(idx===11?'finish':idx===1?'launch':'next');syncNext();tip.hidden=false;layer.hidden=false;layer.classList.remove('a28-fade');requestAnimationFrame(()=>{if(idx!==-1)scrollTarget();});}
-function advance(){if(next.disabled)return;if(idx===0){if(!selected){copy.textContent=t('choose');return;}go(1);}else if(idx===1){launch.click();setFlag('home');}else if(idx===11){stop(true);}else if(idx>=7&&idx<=9){return;}else if(idx===6&&!visible(q('.p-center'))&&$('pairingDialog').dataset.phase!=='done'){copy.textContent=t('unavailable');}else go(idx+1);}
+function go(i){if(i<0||i>=steps.length)return;if(i===2){listOpened=false;scoreSaved=false;delegateSaved=false;riskSaved=false;examples=null;}if(i!==13&&$('a16Guide')?.open)$('a16Guide').close();stop(false);idx=i;flashMode=false;targetFn=()=>getTarget(idx);if(i>=2&&i<=12&&!(i>=3&&i<=6&&$('estimateDialog')?.open)){const tab=i>=3&&i<=6?'estimates':i>=8?'pairing':'summary';selectWorkspaceTab(tab);}if(i===13){selectWorkspaceTab('summary');if(visible($('a16GuideButton'))&&!$('a16Guide').open)$('a16GuideButton').click();}
+if(i>=9&&i<=12){const ph=$('pairingDialog').dataset.phase;const actual={def:9,offer:10,accept:11,done:12}[ph];if(actual!=null)idx=actual;lastPhase=ph;}
+kicker.textContent=t('tour').toUpperCase()+' · '+(idx+1)+' / '+steps.length;h.textContent=tr(steps[idx][0]);copy.textContent=tr(steps[idx][1]);meter.value=idx+1;back.disabled=idx===0||idx===2;next.textContent=t(idx===13?'finish':idx===1?'launch':'next');syncNext();tip.hidden=false;layer.hidden=false;layer.classList.remove('a28-fade');requestAnimationFrame(()=>{if(idx!==-1)scrollTarget();});}
+function advance(){if(next.disabled)return;if(idx===0){if(!selected){copy.textContent=t('choose');return;}go(1);}else if(idx===1){launch.click();setFlag('home');}else if(idx===13){stop(true);}else if(idx>=9&&idx<=11){return;}else if(idx===8&&!visible(q('.p-center'))&&$('pairingDialog').dataset.phase!=='done'){copy.textContent=t('unavailable');}else go(idx+1);}
 function start(i){if(i===0&&!grid.children.length)return;go(i);}
 function flash(get){stop(false);flashMode=true;targetFn=typeof get==='function'?get:()=>get;tip.hidden=true;layer.hidden=false;layer.classList.remove('a28-fade');scrollTarget();fadeTimer=setTimeout(()=>layer.classList.add('a28-fade'),3500);flashTimer=setTimeout(()=>stop(false),5000);}
 window.TMPTour={flash,start,stop,pairingTargets};
-document.addEventListener('tmt:estimate-saved',()=>{if(idx===4){scoreSaved=true;syncNext();requestAnimationFrame(()=>{if(idx===4)go(5);});}});
+document.addEventListener('tmt:estimate-saved',e=>{
+ const ex=getExamples(),d=e.detail;if(!ex||!d||d.matchId!==ex.matchId)return;
+ let to=null;const from=idx;
+ if((idx===3||idx===4)&&!d.delegated&&sameCell(d,ex.personal)){listOpened=true;scoreSaved=true;to=5;}
+ else if(idx===5&&d.delegated&&sameCell(d,ex.delegated)){delegateSaved=true;to=6;}
+ else if(idx===6&&d.delegated&&sameCell(d,ex.risk)&&d.risk===true&&labels.includes(d.previousEstimate)){riskSaved=true;to=7;}
+ if(to!==null){syncNext();requestAnimationFrame(()=>{if(idx===from)go(to);});}
+});
 // Re-resolve targets after the real pairing UI re-renders; never synthesize choices or mutate the pairing state.
-let scheduled=false;function reconcile(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;if(idx>=7&&idx<=10){const phase=$('pairingDialog').dataset.phase,actual={def:7,offer:8,accept:9,done:10}[phase];if(phase!==lastPhase&&actual!=null&&actual!==idx){go(actual);return;}}if(dynamicDemo&&!attemptedDemo&&session&&data&&!$('app').hidden&&visible($('a16GuideButton'))){attemptedDemo=true;const again=b('tour',()=>start(2),'a28-restart');$('workspaceRoundControls').append(again);if(!readFlag(demoFlag()))start(2);}if(idx>=2&&$('app').hidden)stop(false);syncNext();});}
+let scheduled=false;function reconcile(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;if(idx>=9&&idx<=12){const phase=$('pairingDialog').dataset.phase,actual={def:9,offer:10,accept:11,done:12}[phase];if(phase!==lastPhase&&actual!=null&&actual!==idx){go(actual);return;}}if(dynamicDemo&&!attemptedDemo&&session&&data&&!$('app').hidden&&visible($('a16GuideButton'))){attemptedDemo=true;const again=b('tour',()=>start(2),'a28-restart');$('workspaceRoundControls').append(again);if(!readFlag(demoFlag()))start(2);}if(idx>=2&&$('app').hidden)stop(false);syncNext();});}
 new MutationObserver(records=>{if(records.some(r=>!layer.contains(r.target)))reconcile();}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','data-phase']});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(idx>=0||flashMode)){e.stopPropagation();stop(true);}},true);launch.addEventListener('click',()=>setFlag('home'));window.addEventListener('pagehide',()=>stop(false));sync();reconcile();
 })();
