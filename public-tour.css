@@ -19,3 +19,58 @@ html body .a28-layer>.a28-tip{position:absolute!important;right:auto!important;b
 /* A28 — strategy explanations remain accessible during the tour. */
 body.a28-strategy-step #pairingDialog .p-strategies{margin-block-start:var(--a28-strategy-room,0px)!important;}
 body.a28-strategy-step #a14-strategy-popup:not([hidden]){z-index:2147483500!important;}
+
+/* A30 — presentation-first landing, separate administrator access. */
+html body.a30-public-home #login{display:none!important;}
+#publicDemo .a30-presentation,#publicDemo .a30-demo-box{max-width:1180px;margin:0 auto;}
+#publicDemo .a30-hero{text-align:center;padding:clamp(12px,2.2vw,28px) 8px 18px;}
+#publicDemo .a30-hero h2{font-size:clamp(22px,3vw,34px);line-height:1.13;color:#483823;margin:0 0 9px;}
+#publicDemo .a30-hero p{max-width:730px;margin:0 auto 7px;font-size:clamp(14px,1.3vw,17px);line-height:1.45;color:#544c3e;}
+#publicDemo .a30-hero small{color:#8e7547;}
+#publicDemo .a30-heading{display:flex;align-items:center;gap:12px;font-size:19px;color:#50402b;margin:14px 0 9px;}
+#publicDemo .a30-heading::after{content:'';flex:1;height:1px;background:#d6c6a6;}
+#publicDemo .a30-flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+#publicDemo .a30-flow-step{position:relative;text-align:center;padding:12px 10px 10px;border:1px solid #d6c8ab;border-radius:8px;background:#f6f0e2;min-width:0;}
+#publicDemo .a30-flow-step:not(:last-child)::after{content:'›';position:absolute;right:-11px;top:44%;font-size:22px;line-height:1;color:#987b43;z-index:1;}
+#publicDemo .a30-number{position:absolute;left:8px;top:8px;width:19px;height:19px;display:grid;place-items:center;border-radius:50%;background:#a88b53;color:white;font-size:11px;}
+#publicDemo .a30-symbol{display:block;color:#967842;font-size:24px;line-height:1.1;margin-bottom:4px;}
+#publicDemo .a30-flow-step strong{font-family:Georgia,serif;font-size:15px;display:block;}
+#publicDemo .a30-flow-step p{margin:4px 0 0;font-size:12px;line-height:1.35;}
+#publicDemo .a30-private{text-align:center;font-size:12px;font-style:italic;color:#766348;background:#ede5d3;border-radius:5px;padding:7px 10px;margin:8px 0 17px;}
+#publicDemo .a30-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch;}
+#publicDemo .a30-preview{margin:0;min-width:0;border:1px solid #d6c8ad;border-radius:9px;overflow:hidden;background:#faf7ee;display:flex;flex-direction:column;}
+#publicDemo .a30-stage{height:clamp(138px,15vw,190px);padding:8px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:5px;background:#f5f0e5;border-bottom:1px solid #ded1b7;}
+#publicDemo .a30-stage:has(.a30-screenshot){padding:3px;}
+#publicDemo .a30-stage .a30-screenshot{display:block;width:100%;height:100%;object-fit:contain;margin:0;}
+#publicDemo .a30-preview figcaption{padding:10px 11px 9px;flex:1;display:flex;flex-direction:column;}
+#publicDemo .a30-preview figcaption strong{font:700 15px Georgia,serif;}
+#publicDemo .a30-preview figcaption p{font-size:12px;line-height:1.4;margin:5px 0 8px;}
+#publicDemo .a30-preview figcaption small{font-size:10px;color:#897a65;margin-top:auto;}
+#publicDemo .a30-fake-link{position:relative;border:1px solid #d6c8aa;padding:5px 19px 5px 7px;border-radius:5px;background:#fbf8f0;min-width:0;font-size:10px;}
+#publicDemo .a30-fake-link b,#publicDemo .a30-fake-link span:not(.a30-link-symbol){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#publicDemo .a30-fake-link span{color:#927342;}
+#publicDemo .a30-link-symbol{position:absolute;right:5px;top:12px;}
+#publicDemo .a30-mini-title{font:700 12px Georgia,serif;color:#574731;padding:1px 0;}
+#publicDemo .a30-player-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;}
+#publicDemo .a30-mini-player{display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #cbbb99;border-radius:4px;background:#f4ecda;padding:3px 1px;min-width:0;font-size:9px;}
+#publicDemo .a30-mini-player img{width:100%;max-width:35px;aspect-ratio:1;object-fit:contain;display:block;}
+#publicDemo .a30-picked{outline:2px solid #ae8a44;outline-offset:-1px;background:#ead9af;}
+#publicDemo .a30-estimate-row{display:flex;align-items:center;gap:7px;min-height:23px;border:1px solid #e4dcc9;border-radius:5px;padding:2px 6px;background:#fbf8f0;font-size:11px;}
+#publicDemo .a30-estimate-row img{width:22px;height:22px;object-fit:contain;}
+#publicDemo .a30-score{margin-left:auto;min-width:34px;text-align:center;padding:2px 5px;border-radius:4px;}
+#publicDemo .a30-score.good{background:#c9dfbf;color:#345c37;}#publicDemo .a30-score.mid{background:#eddfb3;color:#7a632d;}#publicDemo .a30-score.poor{background:#ecc9b5;color:#8d4a39;}#publicDemo .a30-score.blank{background:#eee8db;color:#7b7161;}
+#publicDemo .a30-demo-box{margin-top:20px;padding:15px clamp(10px,2vw,20px);border:1px solid #cbb994;background:#f2ebdc;border-radius:9px;box-sizing:border-box;}
+#publicDemo .a30-demo-box h2{margin-top:0;}
+#publicDemo .a30-demo-box .a27-actions .primary{min-width:160px;}
+#publicDemo .a30-admin-row{display:flex;justify-content:center;margin:15px 0 0;}
+#publicDemo .a30-admin-link,.a30-admin-back{color:#786749;font-size:12px;text-decoration:underline;text-underline-offset:3px;}
+.a30-admin-back{display:inline-block;margin-bottom:9px;}
+.a30-admin-back[hidden]{display:none!important;}
+@media(max-width:950px){#publicDemo .a30-gallery{grid-template-columns:repeat(2,minmax(0,1fr));}#publicDemo .a30-stage{height:180px;}}
+@media(max-width:560px){
+ #publicDemo .a30-flow{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}#publicDemo .a30-flow-step:nth-child(2)::after{display:none;}
+ #publicDemo .a30-flow-step p{font-size:11px;}#publicDemo .a30-hero{padding-top:8px;}
+ #publicDemo .a30-gallery{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,83%);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:7px;}
+ #publicDemo .a30-preview{scroll-snap-align:start;}#publicDemo .a30-stage{height:176px;}
+ #publicDemo .a30-demo-box .a27-actions .primary{min-width:0;}
+}
