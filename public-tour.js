@@ -21,6 +21,7 @@ const steps=[
 [["Où retenir les attaquants ?","Where to retain attackers?","Wo Angreifer auswählen?","Dove scegliere gli attaccanti?","¿Dónde elegir atacantes?","Gdzie wybrać atakujących?"],["Les deux attaquants proposés sont visibles dans leur pool et dans la zone centrale face au défenseur. Tu peux cliquer sur un joueur à l’un ou l’autre endroit : la sélection est identique.","The two offered attackers appear in their pool and in the central area opposite the defender. Click a player in either location: both select the same player.","Die zwei angebotenen Angreifer stehen im Pool und zentral gegenüber dem Verteidiger. Du kannst einen Spieler an beiden Stellen auswählen.","I due attaccanti proposti sono nel pool e nella zona centrale di fronte al difensore. Puoi selezionare un giocatore in entrambi i punti.","Los dos atacantes propuestos aparecen en su grupo y en el centro frente al defensor. Puedes seleccionar al mismo jugador en cualquiera de las dos zonas.","Dwóch zaproponowanych atakujących widać w puli i w centrum naprzeciw obrońcy. Możesz wybrać tego samego gracza w obu miejscach."]],
 [["Repère les joueurs conseillés","Identify recommended players","Empfohlene Spieler erkennen","Individua i giocatori consigliati","Identifica los jugadores recomendados","Rozpoznaj zalecanych graczy"],["Les joueurs mis en évidence en doré sont conseillés par le moteur selon ta stratégie. Le même joueur peut être mis en évidence dans les deux zones. Ce sont des conseils : tu peux choisir un autre attaquant proposé.","Players highlighted in gold are recommended by the engine based on your strategy. The same player can be highlighted in both areas. These are suggestions: you can choose another offered attacker.","Golden hervorgehobene Spieler empfiehlt der Algorithmus anhand deiner Strategie. Derselbe Spieler kann in beiden Bereichen markiert sein. Du kannst einen anderen angebotenen Angreifer wählen.","I giocatori evidenziati in oro sono consigliati dal motore in base alla strategia. Lo stesso giocatore può essere evidenziato in entrambe le zone. Puoi scegliere un altro attaccante proposto.","Los jugadores destacados en dorado son recomendaciones del motor según tu estrategia. Un mismo jugador puede aparecer destacado en ambas zonas. Puedes elegir otro atacante propuesto.","Gracze wyróżnieni na złoto są zalecani przez silnik na podstawie strategii. Ten sam gracz może być wyróżniony w obu miejscach. Możesz wybrać innego zaproponowanego atakującego."]],
 [["Accepte les attaquants","Accept attackers","Angreifer annehmen","Accetta gli attaccanti","Acepta atacantes","Zaakceptuj atakujących"],["Retiens librement un attaquant adverse et indique le choix de l’adversaire. Valide l’appariement, puis répète les cycles nécessaires.","Freely accept an opposing attacker and record the opponent’s choice. Confirm the pairing and repeat as needed.","Wähle frei einen gegnerischen Angreifer und erfasse die Gegenwahl. Bestätige die Paarung und wiederhole bei Bedarf.","Scegli liberamente un attaccante avversario e indica la scelta del rivale. Conferma l’abbinamento e ripeti se serve.","Elige libremente un atacante rival e indica la elección del adversario. Valida el emparejamiento y repite si hace falta.","Wybierz dowolnego atakującego przeciwnika i wskaż jego wybór. Zatwierdź parowanie i powtórz cykle."]],
+[["La matrice s’actualise","The matrix updates","Die Matrix wird aktualisiert","La matrice si aggiorna","La matriz se actualiza","Macierz się aktualizuje"],["Après validation d’un appariement, les lignes et colonnes des joueurs déjà appariés sont estompées. Les matchs validés portent une coche ✓. Tu peux te concentrer sur les matchups encore possibles pour le prochain cycle.","After a pairing is confirmed, rows and columns of paired players are faded. Confirmed matchups have a ✓. Focus on the matchups still available for the next cycle.","Nach der Bestätigung werden Zeilen und Spalten bereits gepaarter Spieler abgeblendet. Bestätigte Paarungen tragen ein ✓. Konzentriere dich auf die noch möglichen Matchups.","Dopo la conferma, le righe e le colonne dei giocatori già abbinati si attenuano. Gli incontri confermati hanno un ✓. Concentrati sugli incontri ancora possibili.","Tras confirmar, las filas y columnas de los jugadores ya emparejados se atenúan. Los cruces confirmados llevan un ✓. Céntrate en los cruces aún posibles.","Po zatwierdzeniu wiersze i kolumny sparowanych graczy zostają przygaszone. Zatwierdzone starcia mają ✓. Skup się na pozostałych możliwych starciach."]],
 [['Consulte le résultat','Review the results','Ergebnis prüfen','Consulta il risultato','Consulta el resultado','Sprawdź wynik'],['Lis les matchs confirmés et le total prévisionnel de l’équipe.','Review the confirmed matchups and estimated team total.','Prüfe bestätigte Paarungen und die geschätzte Teamsumme.','Leggi gli abbinamenti confermati e il totale stimato.','Revisa los cruces confirmados y el total estimado del equipo.','Sprawdź potwierdzone pary i przewidywaną sumę drużyny.']],
 [['Continue avec le livre','Keep track with the book','Mit dem Buch fortfahren','Prosegui con il libro','Continúa con el libro','Kontynuuj z książką'],['Le livre indique ta progression. Clique sur l’étape en cours pour éclairer la zone à renseigner pendant cinq secondes.','The book tracks your progress. Select the current step to highlight the area where you need to act for five seconds.','Das Buch zeigt deinen Fortschritt. Wähle den aktuellen Schritt, um den Bereich fünf Sekunden hervorzuheben.','Il libro mostra i progressi. Seleziona il passo corrente per evidenziare l’area per cinque secondi.','El libro muestra tu progreso. Selecciona el paso actual para iluminar la zona durante cinco segundos.','Książka pokazuje postęp. Wybierz bieżący krok, aby podświetlić obszar na pięć sekund.']]
 ];
@@ -34,7 +35,7 @@ window.TMTPublicDemo={sync,visibility(r,save){const wrap=make('span','a27-vis');
 // The overlay is an SVG cut-out, not a clone: the real highlighted controls remain usable.
 const layer=make('div','a28-layer');layer.hidden=true;const ns='http://www.w3.org/2000/svg',S=tag=>document.createElementNS(ns,tag),svg=S('svg'),defs=S('defs'),mask=S('mask'),maskBase=S('rect'),holes=S('g'),shade=S('rect'),rims=S('g');mask.id='a28-cutout';mask.setAttribute('maskUnits','userSpaceOnUse');mask.setAttribute('maskContentUnits','userSpaceOnUse');maskBase.setAttribute('fill','white');holes.setAttribute('fill','black');mask.append(maskBase,holes);defs.append(mask);shade.setAttribute('fill','rgba(25,21,15,.72)');shade.setAttribute('mask','url(#a28-cutout)');rims.setAttribute('fill','none');rims.setAttribute('stroke','#c8a562');rims.setAttribute('stroke-width','2');svg.setAttribute('preserveAspectRatio','none');svg.append(defs,shade,rims);layer.append(svg);document.body.append(layer);
 const tip=make('aside','a28-tip');tip.hidden=true;tip.setAttribute('role','dialog');tip.setAttribute('aria-modal','false');const kicker=make('div','a28-kicker'),cross=b('skip',()=>stop(true),'a28-cross');cross.textContent='×';cross.setAttribute('aria-label',t('skip'));const h=make('h3','');h.id='a28-title';tip.setAttribute('aria-labelledby',h.id);const copy=make('p',''),meter=make('progress','');meter.max=steps.length;meter.setAttribute('aria-label',t('tour'));const foot=make('div','a28-foot');const skip=b('skip',()=>stop(true),'a28-skip'),back=b('back',()=>go(idx-1)),next=b('next',advance,'primary');foot.append(skip,back,next);tip.append(kicker,cross,h,copy,meter,foot);layer.append(tip);
-let idx=-1,flashTimer=0,fadeTimer=0,frame=0,lastPhase='',targetFn=null,flashMode=false,attemptedDemo=false,placementRetry=false,listOpened=false,scoreSaved=false,delegateSaved=false,riskSaved=false,examples=null,lastTargetKey='',lastGeometry='',acceptExplained=false,focusWasActive=false,strategyRoom=0;
+let idx=-1,flashTimer=0,fadeTimer=0,frame=0,lastPhase='',targetFn=null,flashMode=false,attemptedDemo=false,placementRetry=false,listOpened=false,scoreSaved=false,delegateSaved=false,riskSaved=false,examples=null,lastTargetKey='',lastGeometry='',acceptExplained=false,matrixExplained=false,focusWasActive=false,strategyRoom=0;
 const flagKey=k=>prefix+'a28:'+k;function readFlag(k){try{return localStorage.getItem(flagKey(k))==='1';}catch{return false;}}function setFlag(k){try{localStorage.setItem(flagKey(k),'1');}catch{}}
 const demoFlag=()=>demoHash?'demo:'+demoHash:'demo';
 function stop(mark=false){document.body.classList.remove('a28-strategy-step');document.body.style.removeProperty('--a28-strategy-room');strategyRoom=0;if(mark&&idx>=0)setFlag(idx<2?'home':demoFlag());idx=-1;targetFn=null;flashMode=false;placementRetry=false;clearTimeout(flashTimer);clearTimeout(fadeTimer);cancelAnimationFrame(frame);frame=0;hideLayer();tip.hidden=true;lastTargetKey=lastGeometry='';layer.classList.remove('a28-fade');}
@@ -144,8 +145,9 @@ function getTarget(i){switch(i){
  case 11:case 12:case 15:return pairingTargets();
  case 13:return acceptOverview();
  case 14:return recommendationTarget();
- case 16:return group('results',q('.p-results'),[],[q('.p-results summary')]);
- case 17:return group('book',$('a16Guide')?.open?$('a16Guide'):$('a16GuideButton'),[],[$('a16GuideButton')]);
+ case 16:return group('updated-matrix',q('.p-matrix-panel'),[],[q('.p-matrix'),q('.p-matrix .p-confirmed')]);
+ case 17:return group('results',q('.p-results'),[],[q('.p-results summary')]);
+ case 18:return group('book',$('a16Guide')?.open?$('a16Guide'):$('a16GuideButton'),[],[$('a16GuideButton')]);
  }}
 function normalize(v){return v?.els?v:group('flash',v);}
 function syncNext(){
@@ -191,27 +193,28 @@ function draw(){frame=0;if(!targetFn)return;if(idx===9&&!focusWasActive&&focused
  if(place){tip.style.left=place.x+'px';tip.style.top=place.y+'px';tip.dataset.side=place.side;tip.style.setProperty('--arrow',(place.arrow||0)+'px');}
  }
  renderShade(rs,W,H);frame=requestAnimationFrame(draw);}
-function phaseStep(ph){return ({def:11,offer:12,accept:acceptExplained?15:13,done:16})[ph];}
+function phaseStep(ph){return ({def:11,offer:12,accept:acceptExplained?15:13,done:17})[ph];}
+function hasConfirmedMatch(){return !!q('#pairingDialog .p-matrix .p-confirmed');}
 function go(i){
  if(i<0||i>=steps.length)return;
- if(i===2){listOpened=false;scoreSaved=false;delegateSaved=false;riskSaved=false;examples=null;acceptExplained=false;}
- if(i!==17&&$('a16Guide')?.open)$('a16Guide').close();
+ if(i===2){listOpened=false;scoreSaved=false;delegateSaved=false;riskSaved=false;examples=null;acceptExplained=false;matrixExplained=false;}
+ if(i!==18&&$('a16Guide')?.open)$('a16Guide').close();
  stop(false);idx=i;flashMode=false;targetFn=()=>getTarget(idx);
- if(i>=2&&i<=16&&!(i>=3&&i<=6&&$('estimateDialog')?.open)){
+ if(i>=2&&i<=17&&!(i>=3&&i<=6&&$('estimateDialog')?.open)){
   const tab=i>=3&&i<=6?'estimates':i>=8?'pairing':'summary';
   if(document.body.dataset.workspaceView!==tab)selectWorkspaceTab(tab);
  }
  if(i===8)document.body.classList.add('a28-strategy-step');
  if(i===9)focusWasActive=focused();
- if(i===17){selectWorkspaceTab('summary');if(visible($('a16GuideButton'))&&!$('a16Guide').open)$('a16GuideButton').click();}
- if(i>=10&&i<=16){
+ if(i===18){selectWorkspaceTab('summary');if(visible($('a16GuideButton'))&&!$('a16Guide').open)$('a16GuideButton').click();}
+ if(i>=10&&i<=17){
   const ph=$('pairingDialog').dataset.phase,actual=phaseStep(ph);
-  if(i>=11&&actual!=null&&!(ph==='accept'&&i>=13&&i<=15))idx=actual;
-  lastPhase=ph;if(idx===15)acceptExplained=true;
+  if(i>=11&&i!==16&&actual!=null&&!(ph==='accept'&&i>=13&&i<=15))idx=actual;
+  lastPhase=ph;if(idx===15)acceptExplained=true;if(idx===16)matrixExplained=true;
  }
  kicker.textContent=t('tour').toUpperCase()+' · '+(idx+1)+' / '+steps.length;
  h.textContent=tr(steps[idx][0]);copy.textContent=tr(steps[idx][1]);meter.value=idx+1;
- back.disabled=idx===0||idx===2;next.textContent=t(idx===17?'finish':idx===1?'launch':'next');syncNext();
+ back.disabled=idx===0||idx===2;next.textContent=t(idx===18?'finish':idx===1?'launch':'next');syncNext();
  tip.hidden=false;layer.hidden=false;layer.classList.remove('a28-fade');
  requestAnimationFrame(()=>{if(idx!==-1)scrollTarget();});
 }
@@ -219,10 +222,11 @@ function advance(){
  if(next.disabled)return;
  if(idx===0){if(!selected){copy.textContent=t('choose');return;}go(1);}
  else if(idx===1){launch.click();setFlag('home');}
- else if(idx===17){stop(true);}
+ else if(idx===18){stop(true);}
  else if(idx===11||idx===12||idx===15){return;}
  else if(idx===8&&!visible(q('.p-center'))&&$('pairingDialog').dataset.phase!=='done'){copy.textContent=t('unavailable');}
- else if(idx===8&&$('pairingDialog').dataset.phase==='done'){go(16);}
+ else if(idx===8&&$('pairingDialog').dataset.phase==='done'){go(17);}
+ else if(idx===16){go(phaseStep($('pairingDialog').dataset.phase)??11);}
  else go(idx+1);
 }
 function start(i){if(i===0&&!grid.children.length)return;go(i);}
@@ -237,6 +241,6 @@ document.addEventListener('tmt:estimate-saved',e=>{
  if(to!==null){syncNext();requestAnimationFrame(()=>{if(idx===from)go(to);});}
 });
 // Re-resolve targets after the real pairing UI re-renders; never synthesize choices or mutate the pairing state.
-let scheduled=false;function reconcile(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;if(idx>=10&&idx<=16){const phase=$('pairingDialog').dataset.phase,actual=phaseStep(phase);if(phase!==lastPhase&&actual!=null&&actual!==idx){go(actual);return;}}if(dynamicDemo&&!attemptedDemo&&session&&data&&!$('app').hidden&&visible($('a16GuideButton'))){attemptedDemo=true;const again=b('tour',()=>start(2),'a28-restart');$('workspaceRoundControls').append(again);if(!readFlag(demoFlag()))start(2);}if(idx>=2&&$('app').hidden)stop(false);syncNext();});}
+let scheduled=false;function reconcile(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;if(idx>=10&&idx<=17){const phase=$('pairingDialog').dataset.phase,actual=phaseStep(phase);if(!matrixExplained&&lastPhase==='accept'&&(phase==='def'||phase==='done')&&hasConfirmedMatch()){go(16);return;}if(idx!==16&&phase!==lastPhase&&actual!=null&&actual!==idx){go(actual);return;}}if(dynamicDemo&&!attemptedDemo&&session&&data&&!$('app').hidden&&visible($('a16GuideButton'))){attemptedDemo=true;const again=b('tour',()=>start(2),'a28-restart');$('workspaceRoundControls').append(again);if(!readFlag(demoFlag()))start(2);}if(idx>=2&&$('app').hidden)stop(false);syncNext();});}
 new MutationObserver(records=>{if(records.some(r=>!layer.contains(r.target)))reconcile();}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','data-phase']});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(idx>=0||flashMode)){e.stopPropagation();stop(true);}},true);launch.addEventListener('click',()=>setFlag('home'));window.addEventListener('pagehide',()=>stop(false));sync();reconcile();
 })();
