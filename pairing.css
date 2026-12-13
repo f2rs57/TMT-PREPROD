@@ -3467,4 +3467,4 @@ html body.invite-mode main > header:has(#headerTitle) .header-account{display:fl
 }
 
 /* A29 — slightly soften all language dice; preserve text and hit areas. */
-#tmtLangToggle svg, #tmtLangMenu .tmt-language-choice svg { opacity: .92 !important; }
+#tmtLangToggle svg, #tmtLangMenu .tmt-language-choice svg { opacity: .85 !important; }
