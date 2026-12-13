@@ -3465,3 +3465,6 @@ html body.invite-mode main > header:has(#headerTitle) .header-account{display:fl
  html body :is(#matrixSection #matrix,#pairingDialog .p-active-board .p-matrix) .matrix-id .tmt-player-name{font-size:11px!important;}
  html body :is(#matrixSection #matrix,#pairingDialog .p-active-board .p-matrix) .matrix-id .faction-code{font-size:8px!important;}
 }
+
+/* A29 — slightly soften all language dice; preserve text and hit areas. */
+#tmtLangToggle svg, #tmtLangMenu .tmt-language-choice svg { opacity: .92 !important; }
