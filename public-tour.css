@@ -15,3 +15,7 @@
 html body .a28-layer,html body .a28-layer[popover]{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;box-sizing:border-box!important;transform:none!important;translate:none!important;overflow:visible!important;}
 html body .a28-layer>svg{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;display:block!important;box-sizing:border-box!important;margin:0!important;padding:0!important;border:0!important;transform:none!important;translate:none!important;}
 html body .a28-layer>.a28-tip{position:absolute!important;right:auto!important;bottom:auto!important;inset-inline-end:auto!important;margin:0!important;transform:none!important;translate:none!important;}
+
+/* A28 — strategy explanations remain accessible during the tour. */
+body.a28-strategy-step #pairingDialog .p-strategies{margin-block-start:var(--a28-strategy-room,0px)!important;}
+body.a28-strategy-step #a14-strategy-popup:not([hidden]){z-index:2147483500!important;}

@@ -2,7 +2,7 @@
 (function(root){'use strict';
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),m=10,g=13;
 const area=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
-function place(input,W,H,tw,th){
+function place(input,W,H,tw,th,preferred=null){
  const rs=(Array.isArray(input)?input:[input]).filter(r=>r&&r.right>r.l&&r.bottom>r.top);if(!rs.length||tw>W-2*m||th>H-2*m)return null;
  const all={l:Math.min(...rs.map(r=>r.l)),top:Math.min(...rs.map(r=>r.top)),right:Math.max(...rs.map(r=>r.right)),bottom:Math.max(...rs.map(r=>r.bottom))};
  const candidates=[];
@@ -16,7 +16,7 @@ function place(input,W,H,tw,th){
    if(targets.length)candidates.push({rect:{...targets[0].r,w:targets[0].r.right-targets[0].r.l,h:targets[0].r.bottom-targets[0].r.top},side,x,y,arrow:targets[0].arrow,gap:targets[0].gap});
   }
  }
- return candidates.sort((a,b)=>a.gap-b.gap)[0]||null;
+ return candidates.sort((a,b)=>(preferred?Number(b.side===preferred)-Number(a.side===preferred):0)||a.gap-b.gap)[0]||null;
 }
 function dock(input,W,H,tw,th){if(tw>W-2*m||th>H-2*m)return null;const rs=Array.isArray(input)?input:[input];const options=[{x:m,y:m},{x:W-tw-m,y:m},{x:m,y:H-th-m},{x:W-tw-m,y:H-th-m}].map(p=>({...p,side:'none',arrow:0,overlap:rs.reduce((sum,r)=>sum+area(r,{l:p.x,top:p.y,right:p.x+tw,bottom:p.y+th}),0)}));return options.sort((a,b)=>a.overlap-b.overlap)[0];}
 // All inputs are client rectangles in CSS pixels. Clip the *target* first;
