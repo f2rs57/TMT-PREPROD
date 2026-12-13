@@ -235,7 +235,7 @@ function requestResource(path){return path.split('?')[0].replace(/^\/(rest|auth)
 function refreshRejected(e){return e?.resource==='auth/token'&&['refresh_token_not_found','refresh_token_already_used','session_not_found','session_expired','invalid_grant'].includes(e?.code);}
 async function request(path,{method='GET',body,token,prefer,auth=false}={}){
  if(localDemo)throw Error(TMTI18n.t("Mode démonstration : aucun accès au serveur."));
- if(!prodHost())throw Error(TMTI18n.t('PREPROD : configure une base de test distincte.'));
+ if(!prodHost())throw Error(TMTI18n.t('PREPROD: configure a separate test database.'));
  const resource=requestResource(path),headers={apikey:KEY,'Content-Type':'application/json'};
  if(token)headers.Authorization='Bearer '+token;if(prefer)headers.Prefer=prefer;
  let r;try{r=await fetch(BASE+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(20000)});}catch(cause){const e=new Error(TMTI18n.t("Réseau indisponible (")+resource+').');e.resource=resource;throw e;}
@@ -445,14 +445,14 @@ function fitMatrix(frame){
  function available(button){const el=button.querySelector('.matrix-id'),c=getComputedStyle(el);return Math.max(1,el.clientWidth-parseFloat(c.paddingLeft||0)-parseFloat(c.paddingRight||0)-2);}
  // A17: reserve only the height required for the rotated opponent identities.
  if(table.id==='matrix'){
-  if(phoneMatrix){const required=Math.max(100,...opponents.map(button=>{const name=button.querySelector('.tmt-player-name'),code=button.querySelector('.faction-code');return Math.ceil(Math.max(widthAt(name,base),widthAt(code,10)+23)+12);}));const size=Math.min(170,required)+'px';if(table.style.getPropertyValue('--a17-summary-head')!==size)table.style.setProperty('--a17-summary-head',size);}
+  if(phoneMatrix){const required=Math.max(100,...opponents.map(button=>{const name=button.querySelector('.tmt-player-name'),code=button.querySelector('.faction-code');return Math.ceil(Math.max(widthAt(name,11),widthAt(code,8)+23)+12);}));const size=Math.min(170,required)+'px';if(table.style.getPropertyValue('--a17-summary-head')!==size)table.style.setProperty('--a17-summary-head',size);}
   else table.style.removeProperty('--a17-summary-head');
  }
  const compactDesktop=!summary&&!phoneMatrix;
  const compactPhone=phoneMatrix&&table.id!=='matrix';
- const nickBase=summary?15:base;let nickSize=nickBase;
+ const nickBase=phoneMatrix?11:summary?15:base;let nickSize=nickBase;
  for(const button of buttons){const n=button.querySelector('.tmt-player-name');const star=n.querySelector('.captain-star');const width=widthAt(n,nickBase)-(star?widthAt(star,nickBase):0);const reserve=0;nickSize=Math.min(nickSize,nickBase*Math.max(1,available(button)-reserve)/Math.max(1,width+2));}
- nickSize=compactPhone?10.7:compactDesktop?Math.min(nickBase,Math.max(innerWidth>=1024&&innerHeight>=601?12:11,Math.floor(frame.clientWidth/(opponents.length+1)*.12*10)/10)):Math.max(1,Math.floor(nickSize*10)/10);
+ nickSize=phoneMatrix?11:compactDesktop?Math.min(nickBase,Math.max(innerWidth>=1024&&innerHeight>=601?12:11,Math.floor(frame.clientWidth/(opponents.length+1)*.12*10)/10)):Math.max(1,Math.floor(nickSize*10)/10);
  const factionBase=summary?13.5:compactDesktop?(innerWidth>=1024?Math.max(9,Math.min(16,innerHeight*.009)):9):Math.min(10,nickSize*.82);let factionSize=factionBase;
  for(const button of buttons){const node=button.querySelector(summary?'.faction-full':'.faction-code'),line=button.querySelector('.faction-line'),c=getComputedStyle(line);const icon=line.querySelector('.faction-icon'),divider=line.querySelector('.faction-divider');const gap=parseFloat(c.columnGap)||0;const room=Math.max(1,available(button)-(icon?.offsetWidth||0)-(divider?.offsetWidth||0)-gap*2);factionSize=Math.min(factionSize,factionBase*room/Math.max(1,widthAt(node,factionBase)));}
  factionSize=Math.max(1,Math.floor((summary?factionSize:Math.min(factionSize,nickSize*.92))*10)/10);
@@ -460,8 +460,8 @@ function fitMatrix(frame){
  // A long faction must never reduce every nickname.
  if(summary){nickSize=Math.max(10,nickSize);factionSize=Math.max(9,factionSize);}
  if(compactDesktop)factionSize=Math.max(7,factionSize);
- if(compactPhone)factionSize=9;
- for(const button of buttons){const nick=button.querySelector('.tmt-player-name'),handle=nick.querySelector('.index-handle');nick.style.setProperty('font-size',nickSize+'px','important');let scale=1;if(compactDesktop||compactPhone){const star=nick.querySelector('.captain-star'),width=widthAt(nick,nickSize)-(star?widthAt(star,nickSize):0);scale=Math.min(1,Math.max(1,available(button))/Math.max(1,width));}handle.style.setProperty('transform',scale<1?'scaleX('+scale+')':'none','important');button.querySelector(summary?'.faction-full':'.faction-code').style.setProperty('font-size',factionSize+'px','important');}
+ if(phoneMatrix)factionSize=8;
+ for(const button of buttons){const nick=button.querySelector('.tmt-player-name'),handle=nick.querySelector('.index-handle');nick.style.setProperty('font-size',nickSize+'px','important');let scale=1;if(compactDesktop||phoneMatrix){const star=nick.querySelector('.captain-star'),width=widthAt(nick,nickSize)-(star?widthAt(star,nickSize):0);scale=Math.min(1,Math.max(1,available(button))/Math.max(1,width));}handle.style.setProperty('transform',scale<1?'scaleX('+scale+')':'none','important');button.querySelector(summary?'.faction-full':'.faction-code').style.setProperty('font-size',factionSize+'px','important');}
  // S49: keep one score font per phone matrix, shrinking only if a full range cannot fit.
  table.style.removeProperty('--s49-score-size');
  if(phoneMatrix){
@@ -735,7 +735,7 @@ function renderInitialCaptainProfile(w){
  }
  document.body.classList.remove('team-workspace','captain-workspace','admin-workspace','workspace-focused');document.body.removeAttribute('data-workspace-view');window.PairingUI?.refresh();status();return true;
 }
-function show(){queueMicrotask(()=>window.TMTStats?.sync());window.TMT014?.syncReportBadge();const logged=!!session; $('login').hidden=logged||!!inviteToken||!!teamToken;$('join').hidden=(!inviteToken&&!teamToken)||matrixMode||!$('chooseProfile').hidden;$('app').hidden=!logged||!data||!!inviteToken||!!teamToken;$('refresh').hidden=!logged||!!teamToken||!!inviteToken;$('logout').hidden=!logged||matrixMode||!!teamToken||!!inviteToken;document.body.classList.toggle('invite-mode',!!teamToken||!!inviteToken);status();window.TMTPublicDemo?.sync();if(!logged||!data||inviteToken||teamToken){document.body.classList.remove('team-workspace','captain-workspace','admin-workspace','workspace-focused');document.body.removeAttribute('data-workspace-view');window.PairingUI?.refresh();return;}
+function show(){queueMicrotask(()=>window.TMTStats?.sync());window.TMT014?.syncReportBadge();const logged=!!session; $('login').hidden=logged||!!inviteToken||!!teamToken;$('join').hidden=(!inviteToken&&!teamToken)||matrixMode||!$('chooseProfile').hidden;$('app').hidden=!logged||!data||!!inviteToken||!!teamToken;$('refresh').hidden=!logged||!!teamToken||!!inviteToken;$('logout').hidden=!logged||matrixMode||!!teamToken||!!inviteToken;document.body.classList.toggle('invite-mode',!!teamToken||!!inviteToken);status();if(!logged||!data||inviteToken||teamToken){document.body.classList.remove('team-workspace','captain-workspace','admin-workspace','workspace-focused');document.body.removeAttribute('data-workspace-view');window.PairingUI?.refresh();return;}
  $('admin').hidden=matrixMode||!data.admin;$('contextSection').hidden=false;
  const visible=visibleTournaments();if(data.admin&&context.t&&!visible.some(t=>t.id===context.t))context={t:'',team:'',r:'1',away:''};context.t=options('tournament',visible.map(t=>[t.id,t.name]),context.t);if(!context.t&&visible.length===1){const id=visible[0].id;const saved=read(recentContextKey(),{})[id];context=saved?{...saved}:{t:id,r:'1'};$('tournament').value=id}renderTournamentList();renderDemoList();$('currentTournamentTitle').hidden=!data.admin||!tour();$('currentTournamentTitle').textContent=tour()?.name||'';updateManagerButtons();
  const available=teams().filter(t=>data.admin||data.members.some(m=>m.team_id===t.id&&m.user_id===session.user.id));context.team=options('team',available.map(t=>[t.id,t.name]),context.team);if(!context.team&&available.length===1){context.team=available[0].id;$('team').value=context.team}
@@ -911,7 +911,7 @@ async function migrationSnapshot(accessToken){
 function migrationScreen(message,retry=true){for(const id of ['login','app','join','chooseProfile','refresh','logout','demoBanner'])$(id).hidden=true;$('demoUnavailableText').textContent=message;$('demoUnavailableExit').textContent=retry?TMTI18n.t('Réessayer'):TMTI18n.t('Actualiser');$('demoUnavailableExit').hidden=false;$('demoUnavailableExit').onclick=()=>location.reload();$('demoUnavailable').hidden=false;}
 async function startMigratedApplication(){
  if(retiredLocalDemo){recoveryStarting=false;showRetiredDemo();return;}
- if(!prodHost()){recoveryStarting=false;demoUnavailable=true;migrationScreen(TMTI18n.t('PREPROD : configure une base de test distincte.'));return;}
+ if(!prodHost()){recoveryStarting=false;demoUnavailable=true;migrationScreen(TMTI18n.t('PREPROD: configure a separate test database.'));return;}
  // Do not expose login or auto-create an anonymous profile while legacy recovery is pending.
  migrationScreen(TMTI18n.t('Vérification de la session existante…'));$('demoUnavailableExit').hidden=true;
  recoveryStarting=true;

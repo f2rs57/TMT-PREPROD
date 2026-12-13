@@ -1,1 +1,6 @@
-TMT — Beta 0.17.1 PREPROD (A27/A28). Voir RELEASE-v0.17.1-PREPROD.txt. Ne pas déployer sur le dépôt PROD.
+TMT — Beta 0.16.3 PREPROD — BASE PROPRE (13/12/2026)
+Copie fonctionnelle de l'archive 0.16.3 PROD A29, sans A27/A28 ni A26.
+Ne pas publier dans le dépôt PROD. Sauvegarder le dépôt PREPROD et ses données locales non synchronisées avant remplacement. Remplacer l'arborescence entière (pas une fusion de dossiers). Préserver .git et toute configuration de déploiement PREPROD propre au dépôt après vérification ; ne jamais supprimer les données Supabase pour ce nettoyage.
+Configurer preprod-config.js avec l'URL et la clé publishable/anon d'un projet Supabase DE TEST, et l'origine exacte PREPROD (HTTPS distinct de la PROD, ou http://localhost:8765). Les valeurs sont volontairement vides. Ne pas utiliser de clé secret/service_role ni les identifiants PROD. Le serveur de test doit avoir le schéma compatible 0.16.3 (dont 3v3 et Season Pack). Aucun SQL nouveau à appliquer à la PROD. Le domaine de PROD reste inchangé. Le cache PWA et le stockage sont isolés.
+CNAME et recette-migration-prod.html exclus. Les historiques de release sont conservés à titre documentaire, non actifs. Les anciens fichiers a15-a3.js, guide-a16.*, features014.js, mig-v146.js, off*, rollback-check.js sont des composants utilisés par le code stable et ne sont pas des résidus.
+Contrôles locaux : comparaison de fichiers, syntaxe JS, présence des ressources PWA et test de la configuration. Pas de recette réelle serveur ou navigateur.
