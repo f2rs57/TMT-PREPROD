@@ -28,7 +28,7 @@ async function load(){if(loading)return;loading=true;try{const rows=await reques
 function sync(){const home=!!(prodHost()&&!recoveryStarting&&!session&&!dynamicDemo&&!inviteToken&&!teamToken&&!$('login').hidden&&!demoUnavailable);catalog.hidden=!home;if(home&&!lastHome)void load();if(!home&&idx>=0&&idx<2)stop(false);lastHome=home;}
 window.TMTPublicDemo={sync,visibility(r,save){const wrap=make('span','a27-vis');const toggle=b(r.is_public?'pub':'priv',async()=>{if(confirm(t(r.is_public?'hide':'confirm')))await save(!r.is_public);});toggle.setAttribute('aria-pressed',String(!!r.is_public));wrap.append(toggle);if(r.inactive_sessions>0)wrap.append(make('small','muted',r.inactive_sessions+' '+t('idle')));return wrap;}};
 // The overlay is an SVG cut-out, not a clone: the real highlighted controls remain usable.
-const layer=make('div','a28-layer');layer.hidden=true;const ns='http://www.w3.org/2000/svg',S=tag=>document.createElementNS(ns,tag),svg=S('svg'),defs=S('defs'),mask=S('mask'),maskBase=S('rect'),holes=S('g'),shade=S('rect'),rims=S('g');mask.id='a28-cutout';mask.setAttribute('maskUnits','userSpaceOnUse');mask.setAttribute('maskContentUnits','userSpaceOnUse');maskBase.setAttribute('fill','white');holes.setAttribute('fill','black');mask.append(maskBase,holes);defs.append(mask);shade.setAttribute('fill','rgba(25,21,15,.72)');shade.setAttribute('mask','url(#a28-cutout)');rims.setAttribute('fill','none');rims.setAttribute('stroke','#c8a562');rims.setAttribute('stroke-width','2');svg.append(defs,shade,rims);layer.append(svg);document.body.append(layer);
+const layer=make('div','a28-layer');layer.hidden=true;const ns='http://www.w3.org/2000/svg',S=tag=>document.createElementNS(ns,tag),svg=S('svg'),defs=S('defs'),mask=S('mask'),maskBase=S('rect'),holes=S('g'),shade=S('rect'),rims=S('g');mask.id='a28-cutout';mask.setAttribute('maskUnits','userSpaceOnUse');mask.setAttribute('maskContentUnits','userSpaceOnUse');maskBase.setAttribute('fill','white');holes.setAttribute('fill','black');mask.append(maskBase,holes);defs.append(mask);shade.setAttribute('fill','rgba(25,21,15,.72)');shade.setAttribute('mask','url(#a28-cutout)');rims.setAttribute('fill','none');rims.setAttribute('stroke','#c8a562');rims.setAttribute('stroke-width','2');svg.setAttribute('preserveAspectRatio','none');svg.append(defs,shade,rims);layer.append(svg);document.body.append(layer);
 const tip=make('aside','a28-tip');tip.hidden=true;tip.setAttribute('role','dialog');tip.setAttribute('aria-modal','false');const kicker=make('div','a28-kicker'),cross=b('skip',()=>stop(true),'a28-cross');cross.textContent='×';cross.setAttribute('aria-label',t('skip'));const h=make('h3','');h.id='a28-title';tip.setAttribute('aria-labelledby',h.id);const copy=make('p',''),meter=make('progress','');meter.max=steps.length;meter.setAttribute('aria-label',t('tour'));const foot=make('div','a28-foot');const skip=b('skip',()=>stop(true),'a28-skip'),back=b('back',()=>go(idx-1)),next=b('next',advance,'primary');foot.append(skip,back,next);tip.append(kicker,cross,h,copy,meter,foot);layer.append(tip);
 let idx=-1,flashTimer=0,fadeTimer=0,frame=0,lastPhase='',targetFn=null,flashMode=false,attemptedDemo=false,placementRetry=false,listOpened=false,scoreSaved=false,delegateSaved=false,riskSaved=false,examples=null,lastTargetKey='',lastGeometry='';
 const flagKey=k=>prefix+'a28:'+k;function readFlag(k){try{return localStorage.getItem(flagKey(k))==='1';}catch{return false;}}function setFlag(k){try{localStorage.setItem(flagKey(k),'1');}catch{}}
@@ -38,9 +38,20 @@ function stop(mark=false){if(mark&&idx>=0)setFlag(idx<2?'home':demoFlag());idx=-
 function visible(e){return !!(e&&e.isConnected&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');}
 function hideLayer(){if(layer.matches(':popover-open'))layer.hidePopover();layer.hidden=true;if(layer.parentNode!==document.body)document.body.append(layer);layer.removeAttribute('popover');}
 function showLayer(host){host=host||document.body;if(layer.parentNode!==host){if(layer.matches(':popover-open'))layer.hidePopover();host.append(layer);}if(host!==document.body&&typeof layer.showPopover==='function'){if(!layer.hasAttribute('popover'))layer.setAttribute('popover','manual');if(layer.hidden)layer.hidden=false;if(!layer.matches(':popover-open')){try{layer.showPopover();}catch{layer.removeAttribute('popover');}}}else{if(layer.matches(':popover-open'))layer.hidePopover();layer.removeAttribute('popover');if(layer.hidden)layer.hidden=false;}}
-function rect(e){const r=e.getBoundingClientRect();let l=Math.max(2,r.left-5),top=Math.max(2,r.top-5),right=Math.min(innerWidth-2,r.right+5),bottom=Math.min(innerHeight-2,r.bottom+5);
- for(let p=e.parentElement;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){const cs=getComputedStyle(p),b=p.getBoundingClientRect();if(/auto|scroll|hidden|clip/.test(cs.overflowX)){l=Math.max(l,b.left+p.clientLeft);right=Math.min(right,b.left+p.clientLeft+p.clientWidth);}if(/auto|scroll|hidden|clip/.test(cs.overflowY)){top=Math.max(top,b.top+p.clientTop);bottom=Math.min(bottom,b.top+p.clientTop+p.clientHeight);}}
- return {l,top,right,bottom,w:right-l,h:bottom-top};}
+// Use the measured overlay, not innerWidth (which includes the scrollbar).
+// Every fully visible target has the same margin on all four sides.
+function rect(e,view){
+ const r=e.getBoundingClientRect(),clips=[];
+ for(let p=e.parentElement;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){
+  const cs=getComputedStyle(p),b=p.getBoundingClientRect(),sx=p.offsetWidth?b.width/p.offsetWidth:1,sy=p.offsetHeight?b.height/p.offsetHeight:1;
+  const x=b.left+p.clientLeft*sx,y=b.top+p.clientTop*sy;
+  const clip={};
+  if(/auto|scroll|hidden|clip/.test(cs.overflowX)){clip.left=x;clip.right=x+p.clientWidth*sx;}
+  if(/auto|scroll|hidden|clip/.test(cs.overflowY)){clip.top=y;clip.bottom=y+p.clientHeight*sy;}
+  clips.push(clip);
+ }
+ return TMTSpotlight.highlightRect(r,view,clips,6);
+}
 // Resolve exercise cells from real session data; never edit a user's estimates for the tutorial.
 function getExamples(){
  const m=match(),member=who();
@@ -129,9 +140,11 @@ function renderShade(rs,W,H){const key=JSON.stringify([W,H,rs.map(r=>[r.l,r.top,
 function draw(){frame=0;if(!targetFn)return;const modal=[...document.querySelectorAll('dialog[open]')].find(d=>d.id!=='a16Guide');if(modal&&(modal.id!=='estimateDialog'||idx<3||idx>6)){hideLayer();frame=requestAnimationFrame(draw);return;}
  syncNext();let v=normalize(targetFn());if(!visible(v.primary)){if(flashMode){stop(false);return;}v=group('unavailable',idx<2?catalog:$('workspaceTabs'));if(!visible(v.primary)){hideLayer();frame=requestAnimationFrame(draw);return;}}
  if(!flashMode)exerciseText(v);if(v.key!==lastTargetKey){lastTargetKey=v.key;placementRetry=false;v.primary.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});}
- const W=innerWidth,H=innerHeight,rects=els=>[...new Set(els.filter(visible))].map(rect).filter(r=>r.w>1&&r.h>1);
- let rs=rects(v.els);if(!rs.length){hideLayer();frame=requestAnimationFrame(draw);return;}
  showLayer(modal||document.body);
+ const view=svg.getBoundingClientRect(),W=view.width,H=view.height;
+ if(W<=1||H<=1){frame=requestAnimationFrame(draw);return;}
+ const rects=els=>[...new Set(els.filter(visible))].map(e=>rect(e,view)).filter(r=>r&&r.w>1&&r.h>1);
+ let rs=rects(v.els);if(!rs.length){tip.hidden=true;frame=requestAnimationFrame(draw);return;}
  if(!flashMode){tip.hidden=false;tip.style.maxWidth=Math.max(1,W-20)+'px';tip.style.maxHeight=Math.max(1,H-20)+'px';tip.classList.remove('a28-compact');
  let place=TMTSpotlight.place(rs,W,H,tip.offsetWidth,tip.offsetHeight);
  if(!place){tip.classList.add('a28-compact');place=TMTSpotlight.place(rs,W,H,tip.offsetWidth,tip.offsetHeight);}

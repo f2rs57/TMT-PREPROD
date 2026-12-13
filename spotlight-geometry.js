@@ -19,5 +19,22 @@ function place(input,W,H,tw,th){
  return candidates.sort((a,b)=>a.gap-b.gap)[0]||null;
 }
 function dock(input,W,H,tw,th){if(tw>W-2*m||th>H-2*m)return null;const rs=Array.isArray(input)?input:[input];const options=[{x:m,y:m},{x:W-tw-m,y:m},{x:m,y:H-th-m},{x:W-tw-m,y:H-th-m}].map(p=>({...p,side:'none',arrow:0,overlap:rs.reduce((sum,r)=>sum+area(r,{l:p.x,top:p.y,right:p.x+tw,bottom:p.y+th}),0)}));return options.sort((a,b)=>a.overlap-b.overlap)[0];}
-const api={place,dock};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TMTSpotlight=api;
+// All inputs are client rectangles in CSS pixels. Clip the *target* first;
+// apply a uniform margin afterwards, in the overlay's own coordinate system.
+function highlightRect(target,view,clips=[],pad=6){
+ const vx=view.left,vy=view.top,W=view.width,H=view.height;
+ let l=Math.max(target.left,vx),t=Math.max(target.top,vy),r=Math.min(target.right,vx+W),b=Math.min(target.bottom,vy+H);
+ for(const c of clips){
+  if(Number.isFinite(c.left))l=Math.max(l,c.left);
+  if(Number.isFinite(c.top))t=Math.max(t,c.top);
+  if(Number.isFinite(c.right))r=Math.min(r,c.right);
+  if(Number.isFinite(c.bottom))b=Math.min(b,c.bottom);
+ }
+ if(r<=l||b<=t)return null;
+ // Preserve symmetry even beside a viewport edge. Never squeeze only one side.
+ const m=Math.max(0,Math.min(pad,l-vx,t-vy,vx+W-r,vy+H-b));
+ l=l-vx-m;t=t-vy-m;r=r-vx+m;b=b-vy+m;
+ return {l,top:t,right:r,bottom:b,w:r-l,h:b-t};
+}
+const api={place,dock,highlightRect};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TMTSpotlight=api;
 })(globalThis);
