@@ -3468,3 +3468,8 @@ html body.invite-mode main > header:has(#headerTitle) .header-account{display:fl
 
 /* A29 — slightly soften all language dice; preserve text and hit areas. */
 #tmtLangToggle svg, #tmtLangMenu .tmt-language-choice svg { opacity: .85 !important; }
+
+/* A28 — advice and validation remain in separate natural-height rows. */
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated.p-validation-integrated{display:flex!important;flex-direction:column!important;flex:0 0 auto!important;align-items:stretch!important;justify-content:flex-start!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;gap:6px!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated.p-validation-integrated > .p-decision-hints{position:relative!important;display:flex!important;flex-direction:column!important;flex:0 0 auto!important;height:auto!important;min-height:max-content!important;max-height:none!important;overflow:visible!important;justify-content:flex-start!important;margin:0!important;}
+html body:is(.workspace-focused,:not(.workspace-focused))[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated.p-validation-integrated > .p-controls{position:static!important;flex:0 0 auto!important;height:auto!important;max-height:none!important;margin:0!important;}

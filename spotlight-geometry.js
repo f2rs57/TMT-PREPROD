@@ -1,18 +1,23 @@
-/* Pure placement logic, shared by live UI and unit tests. */
+/* A28 — place next to actual target bounds; never resize a target to fit a tooltip. */
 (function(root){'use strict';
-function place(r,W,H,tw,th){
- const m=10,g=13, min=12,clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
- if(tw>W-2*m||th>H-2*m)return null;
- const calc=(r,side,x,y)=>{const cx=(r.l+r.right)/2,cy=(r.top+r.bottom)/2,vert=side==='top'||side==='bottom';x=clamp(x,m,W-tw-m);y=clamp(y,m,H-th-m);const lo=vert?Math.max(14,r.l-x):Math.max(14,r.top-y),hi=vert?Math.min(tw-14,r.right-x):Math.min(th-14,r.bottom-y);if(lo>hi)return null;
- if(side==='top'&&y<r.bottom+g-0.1||side==='bottom'&&y+th>r.top-g+0.1||side==='left'&&x<r.right+g-0.1||side==='right'&&x+tw>r.l-g+0.1)return null;
- return {rect:{...r,w:r.right-r.l,h:r.bottom-r.top},side,x,y,arrow:clamp(vert?cx-x:cy-y,lo,hi)};};
- const cx=(r.l+r.right)/2,cy=(r.top+r.bottom)/2;
- const preferred=[['top',cx-tw/2,r.bottom+g],['bottom',cx-tw/2,r.top-th-g],['left',r.right+g,cy-th/2],['right',r.l-tw-g,cy-th/2]];
- for(const [side,x,y] of preferred){const c=calc(r,side,x,y);if(c)return c;}
- // If the target fills most of the viewport, retain the largest visible portion
- // adjacent to the bubble. Never draw an arrow toward an unrelated area.
- const cuts=[['top',{...r,bottom:Math.min(r.bottom,H-m-th-g)},cx-tw/2,H-m-th],['bottom',{...r,top:Math.max(r.top,m+th+g)},cx-tw/2,m],['left',{...r,right:Math.min(r.right,W-m-tw-g)},W-m-tw,cy-th/2],['right',{...r,l:Math.max(r.l,m+tw+g)},m,cy-th/2]];
- const valid=cuts.filter(([,a])=>a.right-a.l>=min&&a.bottom-a.top>=min).map(([side,a,x,y])=>calc(a,side,x,y)).filter(Boolean).sort((a,b)=>b.rect.w*b.rect.h-a.rect.w*a.rect.h);return valid[0]||null;
+const clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),m=10,g=13;
+const area=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
+function place(input,W,H,tw,th){
+ const rs=(Array.isArray(input)?input:[input]).filter(r=>r&&r.right>r.l&&r.bottom>r.top);if(!rs.length||tw>W-2*m||th>H-2*m)return null;
+ const all={l:Math.min(...rs.map(r=>r.l)),top:Math.min(...rs.map(r=>r.top)),right:Math.max(...rs.map(r=>r.right)),bottom:Math.max(...rs.map(r=>r.bottom))};
+ const candidates=[];
+ for(const a of [all,...rs]){
+  const cx=(a.l+a.right)/2,cy=(a.top+a.bottom)/2;
+  for(const [side,x0,y0] of [['top',cx-tw/2,a.bottom+g],['bottom',cx-tw/2,a.top-th-g],['left',a.right+g,cy-th/2],['right',a.l-tw-g,cy-th/2]]){
+   const x=clamp(x0,m,W-tw-m),y=clamp(y0,m,H-th-m),box={l:x,top:y,right:x+tw,bottom:y+th};if(rs.some(r=>area(r,box)>0))continue;
+   const vert=side==='top'||side==='bottom';
+   const targets=rs.map(r=>{const lo=vert?Math.max(14,r.l-x):Math.max(14,r.top-y),hi=vert?Math.min(tw-14,r.right-x):Math.min(th-14,r.bottom-y);
+    const gap=side==='top'?y-r.bottom:side==='bottom'?r.top-(y+th):side==='left'?x-r.right:r.l-(x+tw);if(lo>hi||gap<g-.1)return null;return {r,arrow:clamp(vert?(r.l+r.right)/2-x:(r.top+r.bottom)/2-y,lo,hi),gap};}).filter(Boolean).sort((a,b)=>a.gap-b.gap);
+   if(targets.length)candidates.push({rect:{...targets[0].r,w:targets[0].r.right-targets[0].r.l,h:targets[0].r.bottom-targets[0].r.top},side,x,y,arrow:targets[0].arrow,gap:targets[0].gap});
+  }
+ }
+ return candidates.sort((a,b)=>a.gap-b.gap)[0]||null;
 }
-const api={place};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TMTSpotlight=api;
+function dock(input,W,H,tw,th){if(tw>W-2*m||th>H-2*m)return null;const rs=Array.isArray(input)?input:[input];const options=[{x:m,y:m},{x:W-tw-m,y:m},{x:m,y:H-th-m},{x:W-tw-m,y:H-th-m}].map(p=>({...p,side:'none',arrow:0,overlap:rs.reduce((sum,r)=>sum+area(r,{l:p.x,top:p.y,right:p.x+tw,bottom:p.y+th}),0)}));return options.sort((a,b)=>a.overlap-b.overlap)[0];}
+const api={place,dock};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TMTSpotlight=api;
 })(globalThis);
