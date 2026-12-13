@@ -235,7 +235,7 @@ function requestResource(path){return path.split('?')[0].replace(/^\/(rest|auth)
 function refreshRejected(e){return e?.resource==='auth/token'&&['refresh_token_not_found','refresh_token_already_used','session_not_found','session_expired','invalid_grant'].includes(e?.code);}
 async function request(path,{method='GET',body,token,prefer,auth=false}={}){
  if(localDemo)throw Error(TMTI18n.t("Mode démonstration : aucun accès au serveur."));
- if(!prodHost())throw Error(TMTI18n.t('PREPROD: configure a separate test database.'));
+ if(!prodHost())throw Error(TMTI18n.t('PREPROD : configure une base de test distincte.'));
  const resource=requestResource(path),headers={apikey:KEY,'Content-Type':'application/json'};
  if(token)headers.Authorization='Bearer '+token;if(prefer)headers.Prefer=prefer;
  let r;try{r=await fetch(BASE+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(20000)});}catch(cause){const e=new Error(TMTI18n.t("Réseau indisponible (")+resource+').');e.resource=resource;throw e;}
@@ -735,7 +735,7 @@ function renderInitialCaptainProfile(w){
  }
  document.body.classList.remove('team-workspace','captain-workspace','admin-workspace','workspace-focused');document.body.removeAttribute('data-workspace-view');window.PairingUI?.refresh();status();return true;
 }
-function show(){queueMicrotask(()=>window.TMTStats?.sync());window.TMT014?.syncReportBadge();const logged=!!session; $('login').hidden=logged||!!inviteToken||!!teamToken;$('join').hidden=(!inviteToken&&!teamToken)||matrixMode||!$('chooseProfile').hidden;$('app').hidden=!logged||!data||!!inviteToken||!!teamToken;$('refresh').hidden=!logged||!!teamToken||!!inviteToken;$('logout').hidden=!logged||matrixMode||!!teamToken||!!inviteToken;document.body.classList.toggle('invite-mode',!!teamToken||!!inviteToken);status();if(!logged||!data||inviteToken||teamToken){document.body.classList.remove('team-workspace','captain-workspace','admin-workspace','workspace-focused');document.body.removeAttribute('data-workspace-view');window.PairingUI?.refresh();return;}
+function show(){queueMicrotask(()=>window.TMTStats?.sync());window.TMT014?.syncReportBadge();const logged=!!session; $('login').hidden=logged||!!inviteToken||!!teamToken;$('join').hidden=(!inviteToken&&!teamToken)||matrixMode||!$('chooseProfile').hidden;$('app').hidden=!logged||!data||!!inviteToken||!!teamToken;$('refresh').hidden=!logged||!!teamToken||!!inviteToken;$('logout').hidden=!logged||matrixMode||!!teamToken||!!inviteToken;document.body.classList.toggle('invite-mode',!!teamToken||!!inviteToken);status();window.TMTPublicDemo?.sync();if(!logged||!data||inviteToken||teamToken){document.body.classList.remove('team-workspace','captain-workspace','admin-workspace','workspace-focused');document.body.removeAttribute('data-workspace-view');window.PairingUI?.refresh();return;}
  $('admin').hidden=matrixMode||!data.admin;$('contextSection').hidden=false;
  const visible=visibleTournaments();if(data.admin&&context.t&&!visible.some(t=>t.id===context.t))context={t:'',team:'',r:'1',away:''};context.t=options('tournament',visible.map(t=>[t.id,t.name]),context.t);if(!context.t&&visible.length===1){const id=visible[0].id;const saved=read(recentContextKey(),{})[id];context=saved?{...saved}:{t:id,r:'1'};$('tournament').value=id}renderTournamentList();renderDemoList();$('currentTournamentTitle').hidden=!data.admin||!tour();$('currentTournamentTitle').textContent=tour()?.name||'';updateManagerButtons();
  const available=teams().filter(t=>data.admin||data.members.some(m=>m.team_id===t.id&&m.user_id===session.user.id));context.team=options('team',available.map(t=>[t.id,t.name]),context.team);if(!context.team&&available.length===1){context.team=available[0].id;$('team').value=context.team}
@@ -911,7 +911,7 @@ async function migrationSnapshot(accessToken){
 function migrationScreen(message,retry=true){for(const id of ['login','app','join','chooseProfile','refresh','logout','demoBanner'])$(id).hidden=true;$('demoUnavailableText').textContent=message;$('demoUnavailableExit').textContent=retry?TMTI18n.t('Réessayer'):TMTI18n.t('Actualiser');$('demoUnavailableExit').hidden=false;$('demoUnavailableExit').onclick=()=>location.reload();$('demoUnavailable').hidden=false;}
 async function startMigratedApplication(){
  if(retiredLocalDemo){recoveryStarting=false;showRetiredDemo();return;}
- if(!prodHost()){recoveryStarting=false;demoUnavailable=true;migrationScreen(TMTI18n.t('PREPROD: configure a separate test database.'));return;}
+ if(!prodHost()){recoveryStarting=false;demoUnavailable=true;migrationScreen(TMTI18n.t('PREPROD : configure une base de test distincte.'));return;}
  // Do not expose login or auto-create an anonymous profile while legacy recovery is pending.
  migrationScreen(TMTI18n.t('Vérification de la session existante…'));$('demoUnavailableExit').hidden=true;
  recoveryStarting=true;
