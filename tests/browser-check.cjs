@@ -87,4 +87,64 @@ async function check(browser,width,height){
   console.log('PASS',width,height,'catalogue / previews / footer / guide steps 1–2 / support / admin / offline IndexedDB');
  }catch(e){await page.screenshot({path:'browser-failure-'+width+'.png',fullPage:true}).catch(()=>{});console.error({width,errors,unexpected,requests});throw e;}finally{await ctx.close();}
 }
-(async()=>{const browser=await chromium.launch({headless:true});try{const failures=[];for(const [w,h] of [[1440,900],[390,844],[320,640]]){try{await check(browser,w,h);}catch(e){console.error('FAIL',w,h,e);failures.push(w);}}if(failures.length)throw Error('Failed viewports: '+failures.join(', '));}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+// Real service worker on an isolated local test origin; never a real backend.
+async function checkPwa(browser){
+ const http=require('node:http'), mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.ico':'image/x-icon'};
+ let origin='',served=0,offline=false;
+ const server=http.createServer((req,res)=>{
+  try{
+   const url=new URL(req.url,origin),rel=decodeURIComponent(url.pathname.slice(1))||'index.html',file=path.resolve(ROOT,rel);
+   if(!file.startsWith(ROOT+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return;}
+   served++;let body=fs.readFileSync(file);
+   if(rel==='preprod-config.js'){
+    const original=body.toString('utf8'),changed=original.replace(/base:'[^']*',key:'[^']*',origin:'[^']*'/,"base:'"+API+"',key:'sb_publishable_fake',origin:'"+origin+"'");
+    assert.notEqual(changed,original);body=Buffer.from(changed);
+   }
+   res.writeHead(200,{'content-type':mime[path.extname(file)]||'application/octet-stream','cache-control':'no-store'});res.end(body);
+  }catch(e){res.writeHead(500);res.end(String(e));}
+ });
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+ origin='http://127.0.0.1:'+server.address().port;
+ const ctx=await browser.newContext({serviceWorkers:'allow',viewport:{width:390,height:844},locale:'en-GB'});
+ const errors=[],unexpected=[];
+ try{
+  await ctx.route(u=>u.origin!==origin,async route=>{
+   const u=new URL(route.request().url()),headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
+   if(offline)return route.abort('internetdisconnected');
+   if(u.origin===API){
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+    if(u.pathname==='/rest/v1/rpc/tmt_demo_catalog_v171')return route.fulfill({json:catalogue,headers});
+    if(u.pathname==='/rest/v1/rpc/tmt_open_count_v162')return route.fulfill({json:true,headers});
+   }
+   unexpected.push(u.origin+u.pathname);return route.abort();
+  });
+  const page=await ctx.newPage();page.on('pageerror',e=>errors.push(String(e)));
+  await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
+  await page.locator('#publicDemo .a27-card').first().waitFor({state:'visible',timeout:15000});
+  await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.active,null,{timeout:30000});
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  const cache=await page.evaluate(async()=>{
+   const names=(await caches.keys()).filter(k=>k.startsWith('tmt-preprod-shell-v'));
+   if(names.length!==1)throw Error('Expected exactly one PREPROD shell: '+names);
+   const c=await caches.open(names[0]);return {name:names[0],paths:(await c.keys()).map(r=>new URL(r.url).pathname)};
+  });
+  assert.equal(cache.paths.length,66);
+  for(const p of ['/index.html','/strategy-preview.html','/pairing-preview.html','/privacy.html','/secours.html','/app.js','/pairing-engine.js'])assert(cache.paths.includes(p),'Missing '+p);
+  offline=true;await ctx.setOffline(true);const before=served;
+  const res=await page.reload({waitUntil:'domcontentloaded'});assert(res?.fromServiceWorker(),'Offline shell must come from the service worker');
+  await page.waitForFunction(()=>!!window.TMTAppUpdate&&!!window.TMTRecovery);
+  assert(await page.evaluate(()=>!!navigator.serviceWorker.controller&&!navigator.onLine));
+  const preview=await ctx.newPage();const pr=await preview.goto(origin+'/strategy-preview.html',{waitUntil:'domcontentloaded'});
+  assert(pr?.fromServiceWorker(),'Offline strategy preview must come from the service worker');
+  await preview.locator('.a15-host').first().waitFor({state:'visible',timeout:15000});
+  assert.equal(await preview.locator('.a15-host').count(),3);
+  const pair=await ctx.newPage();const pp=await pair.goto(origin+'/pairing-preview.html',{waitUntil:'domcontentloaded'});
+  assert(pp?.fromServiceWorker(),'Offline pairing preview must come from the service worker');
+  await pair.locator('.p-matrix').waitFor({state:'visible',timeout:15000});
+  assert.equal(served,before,'Offline reload should not reach the local HTTP server');
+  assert.deepEqual(errors,[],'PWA page errors');assert.deepEqual(unexpected,[],'Unexpected external requests');
+  console.log('PASS real PWA: 66 cache entries / controlled offline reload / strategy and pairing previews / no local HTTP requests');
+ }finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}
+}
+(async()=>{const browser=await chromium.launch({headless:true});try{const failures=[];for(const [w,h] of [[1440,900],[390,844],[320,640]]){try{await check(browser,w,h);}catch(e){console.error('FAIL',w,h,e);failures.push(w);}}try{await checkPwa(browser);}catch(e){console.error('FAIL real PWA',e);failures.push('PWA');}if(failures.length)throw Error('Failed checks: '+failures.join(', '));}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
