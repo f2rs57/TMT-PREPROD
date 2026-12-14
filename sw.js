@@ -1,5 +1,5 @@
-importScripts('./preprod-config.js?v=0.17-preprod-20261214-r21');
-const VERSION='0.17-preprod-20261214-r21', ASSET_VERSION='0.10.38', CACHE='tmt-preprod-shell-v0.17-preprod-20261214-r21';
+importScripts('./preprod-config.js?v=0.17-preprod-20261214-r22');
+const VERSION='0.17-preprod-20261214-r22', ASSET_VERSION='0.10.38', CACHE='tmt-preprod-shell-v0.17-preprod-20261214-r22';
 const VERSIONED=['guide-a16.css','guide-a16.js','style.css','i18n.js','features014.js','demo.js','r02-motion.js','off02-storage.js','off05-recovery.js','off07-context.js','mig-v146.js','rollback-check.js','secours.js','app.js','pairing.css','pairing.js','pairing-engine.js','favicon.svg','apple-touch-icon.png','tmt-logo.webp','gatti-logo.png','gatti-approved.png','favicon.png'].map(f=>'./'+f+'?v='+(['guide-a16.css','guide-a16.js','style.css','i18n.js','features014.js','pairing.css','app.js','pairing.js','pairing-engine.js','demo.js','r02-motion.js','off02-storage.js','off05-recovery.js','off07-context.js','mig-v146.js','rollback-check.js','secours.js','tmt-logo.webp','gatti-logo.png','gatti-approved.png'].includes(f)?VERSION:(['favicon.svg','apple-touch-icon.png','tmt-logo.webp','favicon.png'].includes(f)?'0.14.0-r3':ASSET_VERSION)));
 const FILES=['./strategy-preview.html','./strategy-preview.js?v='+VERSION,'./pairing-preview.html','./pairing-preview-fixture.js?v='+VERSION,'./support.js?v='+VERSION,'./support.css?v='+VERSION,'./privacy.html','./app-update.js?v='+VERSION,'./preprod-config.js?v='+VERSION,'./public-tour.css?v='+VERSION,'./public-tour.js?v='+VERSION,'./spotlight-geometry.js?v='+VERSION,'./privacy.css?v='+VERSION,'./privacy.js?v='+VERSION,'./admin-stats.css?v='+VERSION,'./admin-stats.js?v='+VERSION,'./index.html','./secours.html','./manifest.webmanifest?v='+VERSION,'./pwa-icon-512.png','./a15-a3.js?v='+VERSION,...VERSIONED,'./favicon.ico','./favicon.ico?v=0.14.0-r3','./t9a-banner.png?v='+VERSION,...['global','balanced','high'].map(x=>'./emblems/strategy-'+x+'.webp?v='+ASSET_VERSION),...['BH','DL','DE','DH','EOS','HE','ID','KOE','OK','ONG','SA','SE','UD','VC','VS','WDG'].map(x=>'./emblems/'+x+'.webp?v='+ASSET_VERSION)];
 const URLS=new Set(FILES.map(f=>new URL(f,self.location.href).href));
@@ -36,7 +36,11 @@ self.addEventListener('message',e=>{
  e.waitUntil((async()=>{
   const scope=new URL(self.registration.scope), port=e.ports[0];
   const inside=c=>{const u=new URL(c.url);return u.origin===scope.origin&&u.pathname.startsWith(scope.pathname);};
-  const windows=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).filter(inside);
+  // Read-only, isolated gallery frames cannot contain unsaved user state.
+  // Never exclude a top-level tab or any other nested client.
+  const previewPaths=new Set(['strategy-preview.html','pairing-preview.html'].map(p=>new URL(p,scope).pathname));
+  const passivePreview=c=>c.frameType==='nested'&&previewPaths.has(new URL(c.url).pathname);
+  const windows=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).filter(c=>inside(c)&&!passivePreview(c));
   if(!windows.some(c=>c.id===e.source.id)||windows.some(c=>c.id!==e.source.id)){port.postMessage({ok:false,reason:'other-tabs'});return;}
   port.postMessage({ok:true});await self.skipWaiting();
  })());
