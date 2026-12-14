@@ -71,7 +71,7 @@ const homeWords={
 };
 const ht=k=>tr(homeWords[k]),homeURL=admin=>{const u=new URL(location.href);u.hash='';if(admin)u.searchParams.set('admin','1');else u.searchParams.delete('admin');return u.href;},adminMode=new URLSearchParams(location.search).get('admin')==='1';
 function homeLink(text,href,cls){const a=make('a',cls,text);a.href=href;return a;}
-function previewCard(key,desc,kind){const f=make('figure','a30-preview'),stage=make('div','a30-stage'),caption=make('figcaption','');caption.append(make('strong','',ht(key)),make('p','',ht(desc)),make('small','',ht(kind)));f.append(stage,caption);return {f,stage};}
+function previewCard(key,desc,kind){const f=make('figure','a30-preview'),stage=make('div','a30-stage'),caption=make('figcaption','');caption.append(make('strong','a36-caption-title',ht(key)),make('p','a36-caption-description',ht(desc)),make('small','a36-caption-note',ht(kind)));f.append(stage,caption);return {f,stage};}
 
 /* A30 — isolated, read-only HTML previews using the app's identities, emblems,
    score colours and component markup. No session, database data or event handlers. */
@@ -87,15 +87,13 @@ const previewScores=[
  ['10','14-16','11-13','17-20','0-3','7-9']
 ];
 const pv=(tag,cls,txt)=>make(tag,cls,txt);
-function pvTitle(text){return pv('h4','a34-preview-title',text);}
 function pvProfile(){
  const box=pv('div','a34-profile'),grid=pv('div','players a34-profiles');
- box.append(pvTitle(ht('chooseProfile')));
  for(const p of previewOwn){const item=pv('div','profile'),em=pv('div','emblem');em.append(iconFor(p));item.append(em,playerNameNode(p,'strong','',false),pv('small','',factionLabel(p.faction)));grid.append(item);}
  box.append(grid);return box;
 }
 function pvEstimates(){
- const box=pv('div','a34-estimates');box.append(pvTitle(ht('myEstimates')+' · 5/6'));
+ const box=pv('div','a34-estimates');const progress=pv('div','a36-estimate-progress','5/6');progress.setAttribute('aria-label',ht('myEstimates')+' · 5/6');box.append(progress);
  for(let j=0;j<previewAway.length;j++){const p=previewAway[j],v=j===1?'':previewScores[0][j],row=pv('div','foe '+(v?'done':'todo')),identity=pv('span','');identity.append(playerNameNode(p,'strong','',false),pv('small','',factionLabel(p.faction)));row.append(emblem(p),identity,pv('span','mark '+(color(v)||''),v||'…'));box.append(row);}
  return box;
 }
@@ -111,13 +109,13 @@ function pvMatrix(){
  for(const p of previewAway){const th=pv('th','');th.scope='col';th.append(pvIdentity(p));row.append(th);}
  head.append(row);table.append(head);const tbody=pv('tbody','');
  for(let i=0;i<previewOwn.length;i++){const tr=pv('tr',''),th=pv('th','');th.scope='row';th.append(pvIdentity(previewOwn[i]));tr.append(th);for(const v of previewScores[i])tr.append(pv('td',color(v),v));tbody.append(tr);}
- table.append(tbody);box.append(pvTitle(ht('matrix')),pv('div','a34-matrix-context',ht('ownTeam')+' / '+ht('awayTeam')),table);return box;
+ table.append(tbody);box.append(pv('div','a34-matrix-context',ht('ownTeam')+' / '+ht('awayTeam')),table);return box;
 }
 function pvPairing(){
  const frame=pv('iframe','a35-real-pairing');
  frame.title=ht('pairing')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
- frame.src='./pairing-preview.html?v=0.17-preprod-20261214-r05&lang='+encodeURIComponent(TMTI18n.lang);
+ frame.src='./pairing-preview.html?v=0.17-preprod-20261214-r06&lang='+encodeURIComponent(TMTI18n.lang);
  return frame;
 }
 let previewDialog=null,previewZoomStage=null,previewHeading=null,previewFocus=null;
