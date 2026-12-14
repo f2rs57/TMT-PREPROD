@@ -34,7 +34,7 @@ html body main .site-brand .tmt-community-action{display:contents}
 html body main .site-brand .tmt-community-pair #reportBug{grid-column:1;grid-row:1}
 html body main .site-brand .tmt-community-pair #tmtSupport{grid-column:2;grid-row:1}
 html body main .site-brand .tmt-community-pair :is(#reportBug,#tmtSupport){box-sizing:border-box!important;display:grid!important;place-items:center!important;width:48px!important;height:48px!important;min-width:48px!important;max-width:48px!important;min-height:48px!important;max-height:48px!important;aspect-ratio:1!important;flex:none!important;align-self:start!important;justify-self:center!important;border-radius:50%!important;padding:0!important;margin:0!important;opacity:1!important;filter:none!important;transform:none!important;translate:none!important;background:#eee5d1!important;border:1px solid #b6a075!important;box-shadow:none!important;pointer-events:auto}
-html body main .site-brand .tmt-community-pair #reportBug svg{display:block;width:30px!important;height:30px!important;max-width:30px!important;max-height:30px!important;opacity:1!important;margin:0!important}
+html body main .site-brand .tmt-community-pair #reportBug svg{display:block;width:35px!important;height:35px!important;max-width:35px!important;max-height:35px!important;opacity:1!important;margin:0!important}
 html body main .site-brand .tmt-community-pair #tmtSupport .tmt-support-mark{display:block;width:40px!important;height:auto!important;max-width:40px!important;max-height:40px!important;opacity:1!important;margin:0!important}
 html body main .site-brand .tmt-community-label{display:contents;font:400 12px/1.2 "TMT Lato",Arial,sans-serif;color:#655b4a;cursor:pointer;pointer-events:auto}
 html body main .site-brand .tmt-community-label>span{grid-row:2;align-self:end;text-align:center;width:100%;min-width:0;white-space:normal;overflow-wrap:normal}
@@ -47,5 +47,14 @@ html body main .site-brand #tmtPrivacyLink{pointer-events:auto}
 
 /* r19 — breathing room around sponsor and community actions, preserving r18 grid. */
 html body main .site-brand .sponsor-footer{margin:8px auto 0}
-html body main .site-brand .tmt-footer-actions{margin-top:16px!important;margin-bottom:4px!important}
+html body main .site-brand .tmt-footer-actions{margin-top:8px!important;margin-bottom:4px!important}
 html body main .site-brand #tmtPrivacyLink{margin-top:3px}
+
+/* r20 — preserve the two 48px circles; make the scarab and support heart legible. */
+html body main .site-brand .tmt-community-pair #tmtSupport .tmt-support-heart{fill:#b28d45;stroke:#faf7ef;stroke-width:6;transform-box:fill-box;transform-origin:center;transform:translateY(-13px) scale(1.09);transition:fill .16s ease,transform .16s ease}
+@media(hover:hover){html body main .site-brand .tmt-community-pair #tmtSupport:hover .tmt-support-heart{fill:#b84840;transform:translateY(-13px) scale(1.16)}}
+html body main .site-brand .tmt-community-pair #tmtSupport:is(:active,:focus-visible,.tmt-support-celebrating) .tmt-support-heart{fill:#ad302b;transform:translateY(-13px) scale(1.18)}
+html body main .site-brand .tmt-community-pair #tmtSupport.tmt-support-celebrating .tmt-support-heart{animation:tmt-heart-pulse-r20 .48s ease-out}
+.tmt-heart-flight{color:#b84840}
+@keyframes tmt-heart-pulse-r20{0%,100%{transform:translateY(-13px) scale(1.18)}45%{transform:translateY(-13px) scale(1.28)}}
+@media(prefers-reduced-motion:reduce){html body main .site-brand .tmt-community-pair #tmtSupport .tmt-support-heart{animation:none!important;transition:none!important}}

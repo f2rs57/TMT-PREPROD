@@ -128,14 +128,14 @@ function pvStrategy(){
  const frame=pv('iframe','a42-real-strategy');
  frame.title=ht('strategyPreview')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
- frame.src='./strategy-preview.html?v=0.17-preprod-20261214-r19&lang='+encodeURIComponent(TMTI18n.lang);
+ frame.src='./strategy-preview.html?v=0.17-preprod-20261214-r20&lang='+encodeURIComponent(TMTI18n.lang);
  return frame;
 }
 function pvPairing(){
  const frame=pv('iframe','a35-real-pairing');
  frame.title=ht('pairing')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
- frame.src='./pairing-preview.html?v=0.17-preprod-20261214-r19&lang='+encodeURIComponent(TMTI18n.lang);
+ frame.src='./pairing-preview.html?v=0.17-preprod-20261214-r20&lang='+encodeURIComponent(TMTI18n.lang);
  return frame;
 }
 let previewDialog=null,previewZoomStage=null,previewHeading=null,previewFocus=null;
@@ -177,11 +177,11 @@ function buildPresentation(){
  hero.append(features,make('small','',ht('noAccount')));
  const how=make('h3','a30-heading',ht('how')),flow=make('div','a30-flow');
  const icons=[
- '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 5h4m-2-2v4"/>',
+ '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 5h4m-2-2v4"/>',
  '<path d="M12 3 20 6v6c0 4-3 7-8 9-5-2-8-5-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/>',
- '<path d="m10 13 4-4m-5 7-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m4 0 2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(0 1) scale(.96)"/>',
- '<path d="M12 3v18M4 5h16M6 5l-4 8h8L6 5Zm12 0-4 8h8l-4-8ZM8 21h8M2 13q4 5 8 0m4 0q4 5 8 0"/>',
- '<path d="M4 3l14 14m-1-2 4 4-2 2-4-4M20 3 6 17m1-2-4 4 2 2 4-4M3 3l5 1-4 4-1-5Zm18 0-5 1 4 4 1-5Z"/>'
+ '<path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4l-1.6 1.6M14 10.5a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.6-1.6"/>',
+ '<path d="M12 3v18M4 6h16M6 6l-3.5 7h7L6 6Zm12 0-3.5 7h7L18 6ZM8 21h8M2.5 13q3.5 5 7 0m5 0q3.5 5 7 0"/>',
+ '<path d="m4 3 4 1 11 11-3 3L5 7 4 3Zm16 0-4 1-4 4m-4 4-3 3 3 3 4-4M14.5 19.5l5-5M4.5 14.5l5 5M18 18l3 3M6 18l-3 3"/>'
  ];
  const steps=[['admin','adminDesc'],['captain','captainDesc'],['link','linkDesc'],['strategyFlow','strategyFlowDesc'],['pairingFlow','pairingFlowDesc']];
  for(const [i,[k,d]] of steps.entries()){
