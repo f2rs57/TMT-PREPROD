@@ -160,7 +160,7 @@ async function checkPwa(browser){
   });
   assert.equal(bootstrap.scope,origin+'/');assert.equal(bootstrap.script,origin+'/sw.js');
   assert.equal(bootstrap.cache.filter(([n])=>n.startsWith('tmt-preprod-shell-v')).length,1);
-  assert.equal(bootstrap.cache.find(([n])=>n.startsWith('tmt-preprod-shell-v'))[1],66);
+  assert.equal(bootstrap.cache.find(([n])=>n.startsWith('tmt-preprod-shell-v'))[1],67);
   console.log('PASS TMT bootstrap install/activation',bootstrap);
 
   // The initial document predates activation. A new normal navigation is controlled;
@@ -175,7 +175,7 @@ async function checkPwa(browser){
    if(names.length!==1)throw Error('Expected exactly one PREPROD shell: '+names);
    const c=await caches.open(names[0]);return {name:names[0],paths:(await c.keys()).map(r=>new URL(r.url).pathname)};
   });
-  assert.equal(cache.paths.length,66);
+  assert.equal(cache.paths.length,67);
   for(const p of ['/index.html','/strategy-preview.html','/pairing-preview.html','/privacy.html','/secours.html','/app.js','/pairing-engine.js'])assert(cache.paths.includes(p),'Missing '+p);
   offline=true;await ctx.setOffline(true);const before=served;
   const offlineURL=origin+'/?offline=1';const [res]=await Promise.all([controlled.waitForResponse(r=>r.url()===offlineURL&&r.request().isNavigationRequest()),controlled.waitForURL(offlineURL),controlled.evaluate(url=>location.assign(url),offlineURL)]);assert(res.fromServiceWorker(),'Offline shell must come from the service worker');
@@ -188,6 +188,12 @@ async function checkPwa(browser){
   const pair=await ctx.newPage();pair.on('pageerror',e=>errors.push(String(e)));await pair.setViewportSize({width:1440,height:1000});const pp=await pair.goto(origin+'/pairing-preview.html',{waitUntil:'domcontentloaded'});
   assert(pp?.fromServiceWorker(),'Offline pairing preview must come from the service worker');
   await pair.locator('.p-matrix').waitFor({state:'visible',timeout:15000});
+  const rescue=await ctx.newPage();rescue.on('pageerror',e=>errors.push(String(e)));
+  const rescueResponse=await rescue.goto(origin+'/secours.html',{waitUntil:'domcontentloaded'});
+  assert(rescueResponse?.fromServiceWorker(),'Offline recovery page must be cached');
+  await rescue.locator('#inspect').click();
+  await rescue.waitForFunction(()=>document.querySelector('#result')?.textContent.trim().length>0);
+  await rescue.close();
   // Opaque sandbox frames cannot use the parent worker offline. Require the
   // explicit fallback in both cards, and no broken or less-isolated iframe.
   await controlled.locator('.a34-canvas.a41-strategy-canvas .a34-offline-preview').first().waitFor({state:'visible',timeout:15000});
@@ -203,7 +209,7 @@ async function checkPwa(browser){
   await pairingFrame.scrollIntoViewIfNeeded();
   await pairingFrame.contentFrame().locator('.p-matrix').waitFor({state:'visible',timeout:15000});
   for(const f of [strategyFrame,pairingFrame])assert.equal(await f.getAttribute('sandbox'),'allow-scripts');
-  console.log('PASS real PWA: 66 entries / offline shell / standalone previews / safe offline fallback / native frames restored online');
+  console.log('PASS real PWA: 67 entries / offline shell / standalone previews / safe offline fallback / native frames restored online');
  }catch(e){console.error('PWA diagnostic',{origin,served,offline,errors,unexpected,workerRequests});for(const p of ctx.pages())console.error(await p.evaluate(async()=>({url:location.href,controller:!!navigator.serviceWorker.controller,registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})),caches:await caches.keys()})).catch(x=>String(x)));throw e;}finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}
 }
 (async()=>{
