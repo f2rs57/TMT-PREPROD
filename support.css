@@ -29,3 +29,18 @@ body main .site-brand .tmt-community-action button:focus-visible{outline:2px sol
 html body main .site-brand .tmt-footer-actions .tmt-community-action :is(#reportBug,#tmtSupport){flex:0 0 48px!important;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;margin:0!important;display:grid!important;place-items:center!important}
 html body main .site-brand .tmt-footer-actions #reportBug svg{width:30px!important;height:30px!important}
 html body main .site-brand .tmt-footer-actions #tmtSupport .tmt-support-mark{width:44px!important;height:auto!important;max-width:none!important}
+
+/* r17 — footer only: eliminate legacy 38px maximum and intrinsic flex shrink.
+   Both controls are truly circular, with equal label columns and baselines. */
+html body main .site-brand .tmt-footer-actions{width:min(100%,308px);max-width:100%;margin:6px auto 0!important;box-sizing:border-box}
+html body main .site-brand .tmt-community-pair{display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);align-items:stretch;width:100%;gap:12px;margin:0}
+html body main .site-brand .tmt-community-action{display:grid;grid-template-rows:48px auto;justify-items:center;align-content:start;align-items:start;gap:6px;min-width:0;width:100%}
+html body main .site-brand .tmt-footer-actions .tmt-community-action :is(#reportBug,#tmtSupport){box-sizing:border-box!important;width:48px!important;height:48px!important;min-width:48px!important;max-width:48px!important;min-height:48px!important;max-height:48px!important;aspect-ratio:1!important;flex:none!important;align-self:start!important;justify-self:center!important;border-radius:50%!important;padding:0!important;margin:0!important;opacity:1!important;filter:none!important;transform:none!important;translate:none!important;background:#eee5d1!important;border:1px solid #b6a075!important;box-shadow:none!important}
+html body main .site-brand .tmt-footer-actions #reportBug svg{display:block;width:30px!important;height:30px!important;max-width:30px!important;max-height:30px!important;opacity:1!important;margin:0!important}
+html body main .site-brand .tmt-footer-actions #tmtSupport .tmt-support-mark{display:block;width:40px!important;height:auto!important;max-width:40px!important;max-height:40px!important;opacity:1!important;margin:0!important}
+html body main .site-brand .tmt-community-label{display:grid;grid-template-rows:minmax(28px,auto) auto;justify-items:center;align-items:start;gap:2px;width:100%;text-align:center;font-size:12px;line-height:1.2;color:#655b4a;overflow-wrap:normal}
+html body main .site-brand .tmt-community-label>span{align-self:end}
+html body main .site-brand .tmt-community-label strong{color:#655137}
+html body main .site-brand .tmt-community-divider{width:1px;height:auto;align-self:stretch;margin:0;background:#d5c7aa}
+html body main .site-brand #tmtPrivacyLink{pointer-events:auto}
+@media(max-width:360px){html body main .site-brand .tmt-community-pair{gap:7px}html body main .site-brand .tmt-community-label{font-size:11px}}
