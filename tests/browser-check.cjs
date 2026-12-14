@@ -93,7 +93,8 @@ async function checkPwa(browser){
  let origin='',served=0,offline=false;
  const server=http.createServer((req,res)=>{
   try{
-   const url=new URL(req.url,origin),rel=decodeURIComponent(url.pathname.slice(1))||'index.html',file=path.resolve(ROOT,rel);
+   const url=new URL(req.url,origin);if(url.origin!==origin){res.writeHead(403);res.end('External access blocked');return;}
+   const rel=decodeURIComponent(url.pathname.slice(1))||'index.html',file=path.resolve(ROOT,rel);
    if(!file.startsWith(ROOT+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return;}
    served++;let body=fs.readFileSync(file);
    if(rel==='preprod-config.js'){
@@ -103,24 +104,17 @@ async function checkPwa(browser){
    res.writeHead(200,{'content-type':mime[path.extname(file)]||'application/octet-stream','cache-control':'no-store'});res.end(body);
   }catch(e){res.writeHead(500);res.end(String(e));}
  });
+ server.on('connect',(_req,socket)=>socket.destroy());
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
  origin='http://127.0.0.1:'+server.address().port;
- const ctx=await browser.newContext({serviceWorkers:'allow',viewport:{width:390,height:844},locale:'en-GB'});
+ const ctx=await browser.newContext({serviceWorkers:'allow',viewport:{width:390,height:844},locale:'en-GB',proxy:{server:origin,bypass:'127.0.0.1'}});
  const errors=[],unexpected=[];
  try{
-  await ctx.route(u=>u.origin!==origin,async route=>{
-   const u=new URL(route.request().url()),headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
-   if(offline)return route.abort('internetdisconnected');
-   if(u.origin===API){
-    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
-    if(u.pathname==='/rest/v1/rpc/tmt_demo_catalog_v171')return route.fulfill({json:catalogue,headers});
-    if(u.pathname==='/rest/v1/rpc/tmt_open_count_v162')return route.fulfill({json:true,headers});
-   }
-   unexpected.push(u.origin+u.pathname);return route.abort();
-  });
+  // No Playwright request routing in the PWA suite: it can bypass the active worker.
+  // The loopback server also acts as a deny-all proxy for non-local traffic.
   const page=await ctx.newPage();page.on('pageerror',e=>errors.push(String(e)));
   await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
-  await page.locator('#publicDemo .a27-card').first().waitFor({state:'visible',timeout:15000});
+  // Backend is deliberately inaccessible here. Catalogue availability is tested above.
   await page.waitForFunction(async()=>(await navigator.serviceWorker.getRegistration())?.active?.state==='activated',null,{timeout:30000});
   // The initial document predates activation. A new normal navigation is controlled;
   // CDP reload can bypass the service worker and must not be used to acquire control.
