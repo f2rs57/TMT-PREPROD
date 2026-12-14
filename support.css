@@ -44,3 +44,8 @@ html body main .site-brand #tmtSupportLabel>*{grid-column:2}
 html body main .site-brand .tmt-community-divider{position:absolute;inset:0 auto 0 50%;transform:translateX(-50%);width:1px;height:auto;margin:0;background:#d5c7aa}
 html body main .site-brand #tmtPrivacyLink{pointer-events:auto}
 @media(max-width:360px){html body main .site-brand .tmt-community-pair{column-gap:16px}html body main .site-brand .tmt-community-label{font-size:11px}}
+
+/* r19 — breathing room around sponsor and community actions, preserving r18 grid. */
+html body main .site-brand .sponsor-footer{margin:8px auto 0}
+html body main .site-brand .tmt-footer-actions{margin-top:16px!important;margin-bottom:4px!important}
+html body main .site-brand #tmtPrivacyLink{margin-top:3px}

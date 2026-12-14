@@ -62,8 +62,8 @@ html body.a30-public-home #login{display:none!important;}
 #publicDemo .a30-demo-box{margin-top:20px;padding:15px clamp(10px,2vw,20px);border:1px solid #cbb994;background:#f2ebdc;border-radius:9px;box-sizing:border-box;}
 #publicDemo .a30-demo-box h2{margin-top:0;}
 #publicDemo .a30-demo-box .a27-actions .primary{min-width:160px;}
-#publicDemo .a30-admin-row{display:flex;justify-content:center;margin:15px 0 0;}
-#publicDemo .a30-admin-link,.a30-admin-back{color:#786749;font-size:12px;text-decoration:underline;text-underline-offset:3px;}
+
+.a30-admin-back{color:#786749;font-size:12px;text-decoration:underline;text-underline-offset:3px;}
 .a30-admin-back{display:inline-block;margin-bottom:9px;}
 .a30-admin-back[hidden]{display:none!important;}
 @media(max-width:950px){#publicDemo .a30-gallery{grid-template-columns:repeat(2,minmax(0,1fr));}#publicDemo .a30-stage{height:180px;}}
@@ -257,3 +257,20 @@ html body.a30-public-home #login{display:none!important;}
 #publicDemo .a41-strategy-stage .a42-real-strategy{height:340px!important;transform:translate(-50%,-50%) scale(1.2)}
 #publicDemo .a30-stage.a34-stage.a39-pairing-stage{aspect-ratio:1440/1000;height:auto}
 @media(max-width:850px){#publicDemo .a30-gallery{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+/* r19 — discreet administrator entry in the public header only. */
+#tmtPublicAdminAccess[hidden]{display:none!important}
+html body.a30-public-home main>header .header-account{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-end!important;gap:12px!important;width:auto!important;max-width:none!important}
+html body.a30-public-home main>header #tmtPublicAdminAccess{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:4px 8px;box-sizing:border-box;color:#786749;font:400 12px/1.2 "TMT Lato",Arial,sans-serif;text-decoration:none;white-space:nowrap;border:1px solid transparent;border-radius:6px}
+html body.a30-public-home main>header #tmtPublicAdminAccess svg{display:block;width:21px;height:21px;flex:none}
+html body.a30-public-home main>header #tmtPublicAdminAccess:hover{background:#eee5d1;border-color:#c8b58c}
+html body.a30-public-home main>header #tmtPublicAdminAccess:focus-visible{outline:2px solid #927744;outline-offset:2px}
+@media(min-width:851px){html body.a30-public-home:not(.workspace-focused) main>header:has(#headerTitle){grid-template-columns:minmax(0,1fr) auto!important}}
+@media(max-width:850px){
+ html body.a30-public-home:not(.workspace-focused) main>header:has(#headerTitle){grid-template-columns:minmax(0,1fr) 76px!important}
+ html body.a30-public-home:not(.workspace-focused) main>header:has(#headerTitle) .header-account{width:76px!important;min-width:76px!important;max-width:76px!important;gap:6px!important}
+ html body.a30-public-home main>header #tmtPublicAdminAccess{width:34px;height:34px;padding:5px}
+ html body.a30-public-home main>header #tmtPublicAdminAccess .a43-admin-text{display:none}
+ html body.a30-public-home:not(.workspace-focused) main>header:has(#headerTitle) #headerTitle .brand-title h1{white-space:normal!important}
+ html body.a30-public-home:not(.workspace-focused) main>header:has(#headerTitle) #headerTitle .brand-meta{flex-wrap:wrap!important;white-space:normal!important}
+}
