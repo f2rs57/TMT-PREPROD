@@ -115,7 +115,7 @@ function pvPairing(){
  const frame=pv('iframe','a35-real-pairing');
  frame.title=ht('pairing')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
- frame.src='./pairing-preview.html?v=0.17-preprod-20261214-r06&lang='+encodeURIComponent(TMTI18n.lang);
+ frame.src='./pairing-preview.html?v=0.17-preprod-20261214-r07&lang='+encodeURIComponent(TMTI18n.lang);
  return frame;
 }
 let previewDialog=null,previewZoomStage=null,previewHeading=null,previewFocus=null;
