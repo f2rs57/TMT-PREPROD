@@ -1,2 +1,0 @@
-# r17 — footer actions
-Les anciennes limites 38px du R01 entraient en conflit avec le passage à 48px et le flex contractait les colonnes. Correctif uniquement dans support.css : dimensions min/max 48px, boutons circulaires, deux colonnes égales, libellés et séparateur centrés, lien confidentialité cliquable. Sponsor, bannière, pictogrammes SVG, événements de clic, PayPal et données inchangés. Validation visuelle réelle restant à effectuer.

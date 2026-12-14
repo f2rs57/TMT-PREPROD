@@ -1,2 +1,0 @@
-# r19 — accueil et pied de page
-Espacement vertical du sponsor et des actions communautaires. Déplacement du lien administrateur vers l'en-tête près du dé de langue, texte sur PC et icône avec titre/aria-label sous 850px. Lien visible uniquement sur l'accueil public via la condition existante, URL et authentification inchangées. Six langues : joueurs et capitaines sans compte ni inscription, administrateurs authentifiés. Aucun changement de PROD, données ou moteur. Contrôles syntaxiques réalisés, recette navigateur à effectuer.

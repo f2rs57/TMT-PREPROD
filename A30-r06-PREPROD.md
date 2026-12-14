@@ -1,2 +1,0 @@
-# A30 r06 — homogénéisation des quatre aperçus
-Titre unique de chaque fonctionnalité sous son aperçu. Suppression des titres de présentation internes; conservation des informations fonctionnelles (5/6, équipes, matrice et cycles dans l'assistant). L'en-tête général de l'assistant est masqué uniquement dans le document fictif isolé. Légendes et boutons alignés par sous-grille CSS par rangée, avec repli grid standard; pas de troncature des traductions. Géométrie des aperçus et interface réelle inchangées. Recette visuelle sur navigateur à effectuer.

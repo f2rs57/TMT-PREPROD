@@ -1,2 +1,0 @@
-# r16 — galerie 4 + 1
-Quatre encarts de même largeur et même ratio sur PC (>850px), appariement pleine largeur sous les quatre. En dessous : 2 + 2 + 1. Le document stratégie natif reste isolé, son viewport de galerie est raccourci à 340 px et mis à l'échelle uniformément pour limiter le vide; l'agrandissement garde le viewport précédent. Aucun changement de PROD, du moteur, du script A15 ni du sélecteur réel. Recette visuelle sur navigateur à effectuer.

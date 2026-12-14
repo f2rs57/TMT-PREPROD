@@ -1,2 +1,0 @@
-# r21 — silhouettes du logo soutien
-Les quatre contours des casques et épaules, y compris les ouvertures de visière, proviennent du raster Code_PROD/tmt-logo.webp du R01 PROD 0.16.2 (420×420, blob 311d9a8ff369b60c75294d8d5c5a927c33eab37b). Segmentation des zones blanches dans les deux cartes, extraction de contours et simplification à tolérance 0,55 pixel. Même orientation et position, sans redessin interprétatif. Cartes dorées, cœur animé, cercle de 48px et logique de soutien inchangés. Validation sur navigateur déployé à effectuer.

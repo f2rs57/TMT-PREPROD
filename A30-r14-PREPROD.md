@@ -1,2 +1,0 @@
-# r14 — centrage du sélecteur A15
-Test local Chromium 390 × 542 avec les CSS et le script A15 du R01 0.16.2 (pas un test de la page GitHub déployée) : 3 hôtes décorés, 3 images chargées (396, 396, 403 px), pas de débordement. Centre vertical après correction : cartes de y=130 à y=412. Le script A15 original reste inchangé. Recette réelle en PREPROD et audit visuel complet restant à réaliser.
