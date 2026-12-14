@@ -240,3 +240,32 @@ html body.a30-public-home #login{display:none!important;}
  #publicDemo .a40-hero-icon{width:19px;height:20px}
  #publicDemo .a40-hero-icon svg{width:18px;height:18px}
 }
+
+/* r11 — five distinct gallery previews, 3 + 2. The assistant occupies two
+   columns, with the strategy selector to its left. No impact on live pairing. */
+#publicDemo .a30-gallery>.a41-strategy-card{grid-column:1}
+#publicDemo .a30-gallery>.a39-pairing-wide{grid-column:2/-1}
+#publicDemo .a30-stage.a34-stage.a41-strategy-stage{aspect-ratio:720/1000;height:auto}
+#publicDemo .a41-strategy-stage .a41-strategy-canvas{height:750px}
+.a34-canvas .a41-strategies{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr));gap:10px;height:100%;margin:0;padding:0;align-items:stretch}
+.a34-canvas .a41-strategy-wrap{position:relative;display:block;width:100%;min-width:0;height:100%;padding:0;margin:0}
+.a34-canvas .a41-strategy-label{display:grid!important;grid-template-columns:19px 84px minmax(0,1fr);grid-template-rows:1fr;align-items:center!important;gap:12px!important;height:100%;min-height:0!important;width:100%;padding:12px 38px 12px 13px!important;border:1px solid #d6c8ab;border-radius:8px;background:#faf7ef;box-sizing:border-box;box-shadow:none;cursor:default}
+.a34-canvas .a41-strategy-label.a41-selected{border-color:#a88b53;background:#eee3c9;box-shadow:inset 0 0 0 1px #b6a075}
+.a34-canvas .a41-strategy-label input{position:static!important;appearance:auto;width:16px!important;height:16px!important;min-width:16px;margin:0!important;accent-color:#a88b53;pointer-events:none}
+.a34-canvas .a41-strategy-label .p-strategy-art{width:84px;height:84px;display:grid;place-items:center}
+.a34-canvas .a41-strategy-label .p-strategy-emblem{width:76px;height:76px;max-width:100%;object-fit:contain;opacity:.7;filter:none}
+.a34-canvas .a41-strategy-label.a41-selected .p-strategy-emblem{opacity:1}
+.a34-canvas .a41-strategy-label .p-strategy-copy{display:flex;flex-direction:column;gap:5px;text-align:left;min-width:0}
+.a34-canvas .a41-strategy-label .p-strategy-name{font:700 19px/1.2 "TMT Libertine",Georgia,serif;color:#50402b}
+.a34-canvas .a41-strategy-label .p-strategy-detail{font:400 14px/1.35 "TMT Lato",Arial,sans-serif;color:#786749;white-space:normal;overflow-wrap:break-word}
+.a34-canvas .a41-strategy-label .p-strategy-credit{font-size:11px;color:#786749;line-height:1.2}
+.a34-canvas .a41-strategy-wrap .a14-strategy-info{position:absolute!important;right:9px!important;top:50%!important;transform:translateY(-50%)!important;width:25px!important;height:25px!important;min-width:0!important;background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
+.a34-canvas .a41-strategy-wrap .a14-strategy-info svg{display:block;width:100%;height:100%}
+@media(min-width:701px){#publicDemo .a41-strategy-stage .a41-strategy-label{padding-block:24px!important}}
+@media(max-width:700px){
+ #publicDemo .a30-gallery>.a30-preview[data-preview="matrix"]{grid-column:span 2}
+ #publicDemo .a30-gallery>.a41-strategy-card{grid-column:span 2}
+ #publicDemo .a30-gallery>.a39-pairing-wide{grid-column:1/-1}
+ #publicDemo .a30-stage.a34-stage.a41-strategy-stage{aspect-ratio:540/408}
+ #publicDemo .a41-strategy-stage .a41-strategy-canvas{height:408px}
+}
