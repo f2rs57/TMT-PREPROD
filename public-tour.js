@@ -68,9 +68,14 @@ function emblemPreview(code){const img=make('img','');img.src='./emblems/'+code+
 function buildPresentation(){
  const wrap=make('div','a30-presentation'),hero=make('div','a30-hero');hero.append(make('h2','',ht('headline')),make('p','',ht('lead')),make('small','',ht('noAccount')));
  const how=make('h3','a30-heading',ht('how')),flow=make('div','a30-flow');
- const icons=['▤','⚑','↗','♟'];
+ const icons=[
+ '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 5h4m-2-2v4"/>',
+ '<path d="M12 3 20 6v6c0 4-3 7-8 9-5-2-8-5-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/>',
+ '<path d="m10 13 4-4m-5 7-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m4 0 2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(0 1) scale(.96)"/>',
+ '<circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3M5 5a2.5 2.5 0 0 0 0 5m14-5a2.5 2.5 0 0 1 0 5M1 19v-2a5 5 0 0 1 4-5m18 7v-2a5 5 0 0 0-4-5"/>'
+ ];
  for(const [i,[k,d]] of [['admin','adminDesc'],['captain','captainDesc'],['link','linkDesc'],['player','playerDesc']].entries()){
-  const x=make('div','a30-flow-step'),badge=make('span','a30-number',String(i+1)),icon=make('span','a30-symbol',icons[i]);icon.setAttribute('aria-hidden','true');x.append(badge,icon,make('strong','',ht(k)),make('p','',ht(d)));flow.append(x);
+  const x=make('div','a30-flow-step'),badge=make('span','a30-number',String(i+1)),icon=make('span','a30-symbol');icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+icons[i]+'</svg>';x.append(badge,icon,make('strong','',ht(k)),make('p','',ht(d)));flow.append(x);
  }
  const notice=make('p','a30-private',ht('private')),heading=make('h3','a30-heading',ht('preview')),gallery=make('div','a30-gallery');
  const profile=previewCard('profile','profileDesc','illustration'),p=profile.stage;
@@ -80,7 +85,7 @@ function buildPresentation(){
  const estimates=previewCard('estimates','estimatesDesc','illustration'),e=estimates.stage;e.append(make('div','a30-mini-title',ht('myEstimates')+' · 5/6'));
  for(const [i,code,score,klass] of [[1,'HE','14–16','good'],[2,'ID','…','blank'],[3,'KOE','7–9','mid'],[4,'WDG','4–6','poor']]){const r=make('div','a30-estimate-row');r.append(emblemPreview(code),make('strong','','B'+i),make('span','a30-score '+klass,score));e.append(r);}e.setAttribute('aria-hidden','true');
  for(const [key,desc,file] of [['matrix','matrixDesc','matrix'],['pairing','pairingDesc','pairing']]){
-  const shot=previewCard(key,desc,'screenshot'),img=make('img','a30-screenshot');img.src='./previews/'+file+'.webp?v=0.17-preprod-20261213-a30-homefix';img.alt=ht(key);img.decoding='async';shot.stage.append(img);gallery.append(shot.f);
+  const shot=previewCard(key,desc,'screenshot'),img=make('img','a30-screenshot');img.src='./previews/'+file+'.webp?v=0.17-preprod-20261214-a30-mobile';img.alt=ht(key);img.decoding='async';const zoom=make('a','a30-shot-link');zoom.href=img.src;zoom.target='_blank';zoom.rel='noopener noreferrer';zoom.setAttribute('aria-label',ht(key)+' · '+ht('screenshot'));zoom.append(img);shot.stage.append(zoom);gallery.append(shot.f);
  }
  gallery.prepend(profile.f,estimates.f);
  wrap.append(hero,how,flow,notice,heading,gallery);return wrap;
