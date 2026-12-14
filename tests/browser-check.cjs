@@ -90,7 +90,7 @@ async function check(browser,width,height){
 // Real service worker on an isolated local test origin; never a real backend.
 async function checkPwa(browser){
  const http=require('node:http'), mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.ico':'image/x-icon'};
- let origin='',served=0,offline=false;
+ let origin='',served=0,offline=false;const workerRequests=[];
  const server=http.createServer((req,res)=>{
   try{
    const url=new URL(req.url,origin);if(url.origin!==origin){res.writeHead(403);res.end('External access blocked');return;}
@@ -100,9 +100,14 @@ async function checkPwa(browser){
     res.end(worker?"self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(new Response('<p>probe-worker</p>',{headers:{'Content-Type':'text/html'}}));});":"<p>probe-server</p>");
     return;
    }
+   if(url.pathname==='/__tmt_bootstrap__.html'){
+    res.writeHead(200,{'content-type':'text/html','cache-control':'no-store'});
+    res.end('<!doctype html><meta charset="utf-8"><p>Bootstrap isolated TMT worker</p>');
+    return;
+   }
    const rel=decodeURIComponent(url.pathname.slice(1))||'index.html',file=path.resolve(ROOT,rel);
    if(!file.startsWith(ROOT+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return;}
-   served++;let body=fs.readFileSync(file);
+   served++;if(rel==='sw.js'||rel==='preprod-config.js'||rel==='index.html')workerRequests.push({path:url.pathname+url.search,referer:req.headers.referer||'',cache:req.headers['cache-control']||''});let body=fs.readFileSync(file);
    if(rel==='preprod-config.js'){
     const original=body.toString('utf8'),changed=original.replace(/base:'[^']*',key:'[^']*',origin:'[^']*'/,"base:'"+API+"',key:'sb_publishable_fake',origin:'"+origin+"'");
     assert.notEqual(changed,original);body=Buffer.from(changed);
@@ -131,10 +136,23 @@ async function checkPwa(browser){
   await probePage.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).unregister();});
   await probePage.close();
   console.log('PASS independent service-worker navigation probe (full Chromium)');
+  // Register the exact TMT worker from a minimal bootstrap page. This separates
+  // worker startup/lifecycle from all application scripts and opaque preview frames.
   const page=await ctx.newPage();page.on('pageerror',e=>errors.push(String(e)));
-  await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
-  // Backend is deliberately inaccessible here. Catalogue availability is tested above.
+  ctx.on('serviceworker',w=>console.log('worker event',w.url()));
+  await page.goto(origin+'/__tmt_bootstrap__.html',{waitUntil:'domcontentloaded'});
+  await page.evaluate(async()=>{await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});await navigator.serviceWorker.ready;});
   await page.waitForFunction(async()=>(await navigator.serviceWorker.getRegistration())?.active?.state==='activated',null,{timeout:30000});
+  const bootstrap=await page.evaluate(async()=>{
+    const r=await navigator.serviceWorker.getRegistration();const names=await caches.keys();
+    const counts=await Promise.all(names.map(async n=>[n,(await (await caches.open(n)).keys()).length]));
+    return {scope:r.scope,script:r.active.scriptURL,state:r.active.state,cache:counts};
+  });
+  assert.equal(bootstrap.scope,origin+'/');assert.equal(bootstrap.script,origin+'/sw.js');
+  assert.equal(bootstrap.cache.filter(([n])=>n.startsWith('tmt-preprod-shell-v')).length,1);
+  assert.equal(bootstrap.cache.find(([n])=>n.startsWith('tmt-preprod-shell-v'))[1],66);
+  console.log('PASS TMT bootstrap install/activation',bootstrap);
+
   // The initial document predates activation. A new normal navigation is controlled;
   // CDP reload can bypass the service worker and must not be used to acquire control.
   const controlled=page;
@@ -163,7 +181,7 @@ async function checkPwa(browser){
   assert.equal(served,before,'Offline reload should not reach the local HTTP server');
   assert.deepEqual(errors,[],'PWA page errors');assert.deepEqual(unexpected,[],'Unexpected external requests');
   console.log('PASS real PWA: 66 cache entries / controlled offline reload / strategy and pairing previews / no local HTTP requests');
- }catch(e){console.error('PWA diagnostic',{origin,served,offline,errors,unexpected});for(const p of ctx.pages())console.error(await p.evaluate(async()=>({url:location.href,controller:!!navigator.serviceWorker.controller,registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})),caches:await caches.keys()})).catch(x=>String(x)));throw e;}finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}
+ }catch(e){console.error('PWA diagnostic',{origin,served,offline,errors,unexpected,workerRequests});for(const p of ctx.pages())console.error(await p.evaluate(async()=>({url:location.href,controller:!!navigator.serviceWorker.controller,registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})),caches:await caches.keys()})).catch(x=>String(x)));throw e;}finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}
 }
 (async()=>{
  const failures=[];
