@@ -12,6 +12,9 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
 (async()=>{
  const browser=await chromium.launch({headless:true}),ctx=await browser.newContext({viewport:{width:1440,height:900},locale:'en-GB',serviceWorkers:'allow',reducedMotion:'reduce'});
  await ctx.addInitScript(()=>{if(window===window.top){const d=Object.getOwnPropertyDescriptor(Navigator.prototype,'serviceWorker');if(d?.configurable)delete Navigator.prototype.serviceWorker;}});
+ // Shape-valid mock JWT. All HTTP is intercepted; no real authentication or signing.
+ const expires=Math.floor(Date.now()/1000)+3600;
+ const jwt=[{alg:'HS256',typ:'JWT'},{sub:account,iss:API+'/auth/v1',exp:expires,role:'authenticated',is_anonymous:true}].map(x=>Buffer.from(JSON.stringify(x)).toString('base64url')).join('.')+'.synthetic-signature';
  let offline=false,signups=0;const writes=[],unexpected=[],errors=[];
  await ctx.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url()),method=req.method(),headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS,PATCH'};
@@ -19,7 +22,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
   if(u.origin===API){
    if(offline)return route.abort('internetdisconnected');
    if(method==='OPTIONS')return route.fulfill({status:204,headers});
-   if(u.pathname==='/auth/v1/signup'){signups++;return json({access_token:'synthetic-access',refresh_token:'synthetic-refresh',expires_in:3600,user:{id:account,is_anonymous:true}});}
+   if(u.pathname==='/auth/v1/signup'){signups++;return json({access_token:jwt,refresh_token:'synthetic-refresh',expires_in:3600,expires_at:expires,user:{id:account,is_anonymous:true}});}
    if(u.pathname==='/auth/v1/user')return json({id:account,is_anonymous:true});
    const endpoint=u.pathname.replace(/^\/rest\/v1\//,'');
    if(endpoint==='rpc/tmt_open_count_v162')return json(null);
@@ -112,6 +115,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
   await next();await step(19);
   await page.locator('#a16Guide[open]').waitFor();await next();
   await page.waitForFunction(()=>document.querySelector('.a28-tip')?.hidden===true);
+  console.log('PASS guide steps 9–19: six unique matchups and final preparation book');
   // Actual reload must keep the same session and complete pairing locally.
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#app').waitFor({state:'visible',timeout:20000});
