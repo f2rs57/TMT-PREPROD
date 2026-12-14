@@ -30,7 +30,8 @@ const b=(key,fn,cls='')=>{const e=make('button',cls,t(key));e.type='button';e.ad
 
 /* A30 — public landing page. Illustrations never expose real invitation URLs. */
 const homeWords={
- offlineLead:["Une interface pensée pour une utilisation intuitive sur ordinateur et smartphone. Après le chargement initial des données, la saisie des estimations et le moteur d’appariement fonctionnent également hors ligne ; les estimations en attente sont synchronisées au retour de la connexion.","Designed for intuitive use on desktop and mobile. Once the data is loaded, estimates can be entered offline and the pairing engine works without an internet connection. Pending estimates sync when the connection returns.","Für eine intuitive Nutzung am Computer und Smartphone entwickelt. Nach dem Laden der Daten können Einschätzungen offline erfasst werden; auch der Paarungsmotor funktioniert ohne Internet. Ausstehende Einschätzungen werden bei erneuter Verbindung synchronisiert.","Progettato per un uso intuitivo su computer e smartphone. Dopo il caricamento dei dati, le stime possono essere inserite offline e il motore di abbinamento funziona senza Internet. Le stime in attesa vengono sincronizzate al ritorno della connessione.","Diseñado para un uso intuitivo en ordenador y móvil. Tras cargar los datos, se pueden introducir estimaciones sin conexión y el motor de emparejamiento funciona sin Internet. Las estimaciones pendientes se sincronizan al recuperar la conexión.","Zaprojektowany z myślą o intuicyjnej obsłudze na komputerze i telefonie. Po wczytaniu danych można wpisywać oceny offline, a silnik parowania działa bez Internetu. Oczekujące oceny synchronizują się po powrocie połączenia."],
+ easeLead:["Une interface pensée pour une utilisation intuitive sur ordinateur et smartphone.","Designed for intuitive use on desktop and mobile.","Für eine intuitive Nutzung am Computer und Smartphone entwickelt.","Progettato per un uso intuitivo su computer e smartphone.","Diseñado para un uso intuitivo en ordenador y móvil.","Zaprojektowany z myślą o intuicyjnej obsłudze na komputerze i telefonie."],
+ offlineLead:["Après le chargement initial des données, la saisie des estimations et le moteur d’appariement fonctionnent également hors ligne ; les estimations en attente sont synchronisées au retour de la connexion.","Once the data is loaded, estimates can be entered offline and the pairing engine works without an internet connection. Pending estimates sync when the connection returns.","Nach dem Laden der Daten können Einschätzungen offline erfasst werden; auch der Paarungsmotor funktioniert ohne Internet. Ausstehende Einschätzungen werden bei erneuter Verbindung synchronisiert.","Dopo il caricamento dei dati, le stime possono essere inserite offline e il motore di abbinamento funziona senza Internet. Le stime in attesa vengono sincronizzate al ritorno della connessione.","Tras cargar los datos, se pueden introducir estimaciones sin conexión y el motor de emparejamiento funciona sin Internet. Las estimaciones pendientes se sincronizan al recuperar la conexión.","Po wczytaniu danych można wpisywać oceny offline, a silnik parowania działa bez Internetu. Oczekujące oceny synchronizują się po powrocie połączenia."],
  strategyFlow:["Choix de la stratégie","Choose a strategy","Strategie wählen","Scelta della strategia","Elegir estrategia","Wybór strategii"],
  strategyFlowDesc:["Le capitaine choisit une stratégie : défensive, équilibrée ou offensive.","The captain chooses a strategy: defensive, balanced or offensive.","Der Kapitän wählt eine defensive, ausgewogene oder offensive Strategie.","Il capitano sceglie una strategia: difensiva, equilibrata o offensiva.","El capitán elige una estrategia: defensiva, equilibrada u ofensiva.","Kapitan wybiera strategię: defensywną, zrównoważoną lub ofensywną."],
  pairingFlow:["Appariement","Pairing","Paarung","Abbinamenti","Emparejamiento","Parowanie"],
@@ -122,7 +123,7 @@ function pvPairing(){
  const frame=pv('iframe','a35-real-pairing');
  frame.title=ht('pairing')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
- frame.src='./pairing-preview.html?v=0.17-preprod-20261214-r09&lang='+encodeURIComponent(TMTI18n.lang);
+ frame.src='./pairing-preview.html?v=0.17-preprod-20261214-r10&lang='+encodeURIComponent(TMTI18n.lang);
  return frame;
 }
 let previewDialog=null,previewZoomStage=null,previewHeading=null,previewFocus=null;
@@ -149,7 +150,19 @@ function htmlPreviewCard(key,desc,build){
 }
 window.addEventListener('resize',()=>document.querySelectorAll('.a34-stage').forEach(fitPreview));
 function buildPresentation(){
- const wrap=make('div','a30-presentation'),hero=make('div','a30-hero');hero.append(make('h2','',ht('headline')),make('p','',ht('lead')),make('p','a38-offline-lead',ht('offlineLead')),make('small','',ht('noAccount')));
+ const wrap=make('div','a30-presentation'),hero=make('div','a30-hero'),features=make('div','a40-hero-features');
+ hero.append(make('h2','',ht('headline')));
+ const featureIcons=[
+  '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+  '<rect x="2" y="4" width="15" height="11" rx="1.5"/><path d="M6 19h7m-3.5-4v4"/><rect x="17" y="9" width="5" height="11" rx="1"/><path d="M19.5 17.8h.1"/>',
+  '<path d="M3 3l18 18M2 9a16 16 0 0 1 4-2.6M9 5.3A16 16 0 0 1 22 9M5 13a11 11 0 0 1 5-2.7M14 10.5a11 11 0 0 1 5 2.5M8.5 16.5a5 5 0 0 1 5.5-1.1M12 20h.01"/>'
+ ];
+ for(const [i,key] of ['lead','easeLead','offlineLead'].entries()){
+  const row=make('p','a40-hero-feature'),icon=make('span','a40-hero-icon');
+  icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+featureIcons[i]+'</svg>';
+  row.append(icon,make('span','a40-hero-copy',ht(key)));features.append(row);
+ }
+ hero.append(features,make('small','',ht('noAccount')));
  const how=make('h3','a30-heading',ht('how')),flow=make('div','a30-flow');
  const icons=[
  '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 5h4m-2-2v4"/>',
