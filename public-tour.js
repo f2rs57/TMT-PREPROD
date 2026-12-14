@@ -125,23 +125,17 @@ function pvMatrix(){
 /* Same strategy names, descriptions, medallions and seal as the native
    pairing selector. A read-only presentation; no state or click handlers. */
 function pvStrategy(){
- const box=pv('div','p-strategies a41-strategies');
- const options=[['global',TMTI18n.t("Défensive"),TMTI18n.t("Sécurise le score collectif et limite les risques.")],['balanced',TMTI18n.t("Équilibrée"),TMTI18n.t("Favorise le score collectif et les gros scores, avec un risque maîtrisé.")],['high',TMTI18n.t("Offensive"),TMTI18n.t("Recherche les gros scores et accepte davantage de risques.")]];
- for(const [v,t,desc] of options){
-  const wrap=pv('div','a14-strategy-wrap a41-strategy-wrap'),l=pv('label','a41-strategy-label'+(v==='balanced'?' a41-selected':'')),r=pv('input','');
-  r.type='radio';r.checked=v==='balanced';r.tabIndex=-1;r.setAttribute('aria-hidden','true');
-  const art=pv('span','p-strategy-art'),img=pv('img','p-strategy-emblem');img.alt='';img.src='./emblems/strategy-'+v+'.webp?v=0.10.38';art.append(img);
-  const copy=pv('span','p-strategy-copy');copy.append(pv('span','p-strategy-name',t),pv('small','p-strategy-detail',desc));if(v==='balanced')copy.append(pv('em','p-strategy-credit','(Gregus approved)'));
-  const info=pv('span','a14-strategy-info');info.innerHTML='<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path class="a14-seal-face" d="M32 3 Q39 2 44 8 Q53 8 55 17 Q63 23 59 32 Q63 42 55 48 Q53 57 43 57 Q35 64 27 59 Q17 62 12 53 Q3 49 6 39 Q0 31 6 23 Q5 13 15 10 Q22 2 32 3Z" fill="#983C2D" fill-opacity=".75" stroke="#753024" stroke-opacity=".75" stroke-width="1.5"/><circle cx="32" cy="32" r="21.5" stroke="#753024" stroke-width="1.4" fill="none"/><circle cx="32" cy="32" r="19" stroke="#F5DEB3" stroke-width=".7" fill="none"/><path transform="translate(32 32) scale(.80) translate(-32 -32)" d="M30 26L37 25L33 41H37V44H25V41H28L31 29H27V27Z M35 14L39 18L35 22L31 18Z" fill="#F5DEB3"/></svg>';info.setAttribute('aria-hidden','true');
-  l.append(r,art,copy);wrap.append(l,info);box.append(wrap);
- }
- box.inert=true;return box;
+ const frame=pv('iframe','a42-real-strategy');
+ frame.title=ht('strategyPreview')+' · '+ht('htmlPreview');
+ frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
+ frame.src='./strategy-preview.html?v=0.17-preprod-20261214-r13&lang='+encodeURIComponent(TMTI18n.lang);
+ return frame;
 }
 function pvPairing(){
  const frame=pv('iframe','a35-real-pairing');
  frame.title=ht('pairing')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
- frame.src='./pairing-preview.html?v=0.17-preprod-20261214-r12&lang='+encodeURIComponent(TMTI18n.lang);
+ frame.src='./pairing-preview.html?v=0.17-preprod-20261214-r13&lang='+encodeURIComponent(TMTI18n.lang);
  return frame;
 }
 let previewDialog=null,previewZoomStage=null,previewHeading=null,previewFocus=null;
@@ -159,7 +153,7 @@ function openPreview(key,build,trigger){
   const bar=pv('div','a34-dialog-head');bar.append(previewHeading,close);previewZoomStage=pv('div','a34-stage a34-zoom-stage');previewDialog.append(bar,previewZoomStage,pv('p','a34-dialog-note',ht('htmlPreview')));document.body.append(previewDialog);
   previewDialog.addEventListener('close',()=>{previewZoomStage.replaceChildren();previewFocus?.focus({preventScroll:true});});watchPreview(previewZoomStage);
  }
- previewFocus=trigger;previewHeading.textContent=ht(key);previewDialog.classList.toggle('a35-pairing-dialog',build===pvPairing);previewZoomStage.replaceChildren(pvCanvas(build));previewDialog.showModal();requestAnimationFrame(()=>fitPreview(previewZoomStage));
+ previewFocus=trigger;previewHeading.textContent=ht(key);previewDialog.classList.toggle('a35-pairing-dialog',build===pvPairing);previewDialog.classList.toggle('a42-strategy-dialog',build===pvStrategy);previewZoomStage.replaceChildren(pvCanvas(build));previewDialog.showModal();requestAnimationFrame(()=>fitPreview(previewZoomStage));
 }
 function pvCanvas(build){const canvas=pv('div','a34-canvas'+(build===pvPairing?' a35-pairing-canvas':build===pvStrategy?' a41-strategy-canvas':''));canvas.append(build());return canvas;}
 function htmlPreviewCard(key,desc,build){
