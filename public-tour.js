@@ -120,7 +120,7 @@ function pvPairCard(p,state=''){
 }
 function pvPool(roster,side,title){
  const pool=pv('div','p-pool '+side),cards=pv('div','p-cards');cards.dataset.count=String(roster.length);cards.style.setProperty('--pool-count',String(roster.length));
- roster.forEach((p,i)=>cards.append(pvPairCard(p,i===1?'selected':i===3?'recommended':'')));
+ roster.forEach((p,i)=>cards.append(pvPairCard(p,i===1||i===2?'selected':i===3?'recommended':'')));
  pool.append(pv('div','a34-pool-title',title),cards);return pool;
 }
 function pvLane(def,attacks,side){
@@ -129,7 +129,7 @@ function pvLane(def,attacks,side){
 }
 function pvPairing(){
  const board=pv('div','p-board a34-pairing');board.append(pvTitle(ht('phasePreview')),pvPool(previewAway,'away',ht('awayTeam')));
- const centre=pv('div','p-center');centre.append(pvLane(previewAway[1],[previewOwn[1],previewOwn[3]],'own'),pvLane(previewOwn[1],[previewAway[1],previewAway[3]],'away'));board.append(centre,pvPool(previewOwn,'own',ht('ownTeam')),pv('div','a34-confirm',ht('chooseAttackers')));return board;
+ const centre=pv('div','p-center');centre.append(pvLane(previewAway[1],[previewOwn[2],previewOwn[3]],'own'),pvLane(previewOwn[1],[previewAway[2],previewAway[3]],'away'));board.append(centre,pvPool(previewOwn,'own',ht('ownTeam')),pv('div','a34-confirm',ht('chooseAttackers')));return board;
 }
 let previewDialog=null,previewZoomStage=null,previewHeading=null,previewFocus=null;
 function fitPreview(stage){
