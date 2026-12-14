@@ -1,0 +1,2 @@
+# r18 — isolation des actions de pied de page
+La règle R5.5 plus spécifique imposait 34px au reportBug malgré r17. Suppression du scarabée des règles historiques de dimensionnement du dé, exclusion des deux boutons du style générique des actions. Grille unique 2 colonnes, 3 lignes communes (icône, question, action) et séparateur absolu à 50%, sans colonne intrinsèque ni espaces réservés. Dimensions 48px et vrais SVG conservés. Production, actions et données inchangées.

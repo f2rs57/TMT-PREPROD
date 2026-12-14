@@ -2341,13 +2341,13 @@ body>#armyTooltip{min-width:0!important;min-height:0!important;max-inline-size:v
 :root{--tmt-action-max:34px;}
 @media(max-width:600px){:root{--tmt-action-max:32px;}}
 /* R5.5: normal text actions use the same type and minimum height; retain original paint and special controls. */
-html body :is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#tmt-action-rule,button):not([hidden],.workspace-tab,.person,.p-card,.foe,.emblem,.score,.supplement-head,.supplement-toggle,.tmt-drop,.tmt-status-message,.p-matrix-hold,.workspace-focus,.p-focus,.p-focus-exit,.tournament-toggle,.tournament-icon,#accountToggle,.tmt-language-choice,.team-picker-option,.p-strategy,.access-pairing,.file-button,.back,.tmt-report-remove,#linkTeamToggle,#reportBug,#tmtLangToggle,.r02-status){
+html body :is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#tmt-action-rule,button):not([hidden],.workspace-tab,.person,.p-card,.foe,.emblem,.score,.supplement-head,.supplement-toggle,.tmt-drop,.tmt-status-message,.p-matrix-hold,.workspace-focus,.p-focus,.p-focus-exit,.tournament-toggle,.tournament-icon,#accountToggle,.tmt-language-choice,.team-picker-option,.p-strategy,.access-pairing,.file-button,.back,.tmt-report-remove,#linkTeamToggle,#reportBug,#tmtSupport,#tmtLangToggle,.r02-status){
  box-sizing:border-box!important;min-height:var(--tmt-action-max)!important;max-height:none!important;height:auto!important;padding-block:5px!important;align-items:center!important;justify-content:center!important;text-align:center!important;vertical-align:middle;line-height:1.2!important;font-family:"TMT Lato",Arial,sans-serif!important;font-size:13px!important;font-weight:400!important;
 }
 html body main > header .header-actions button:not([hidden]){height:var(--tmt-action-max)!important;}
 /* Preserve the shared footprint of the two footer icons at the same ceiling. */
 html body main .site-brand .tmt-footer-actions > #tmtLang,
-html body main .site-brand .tmt-footer-actions :is(#reportBug,#tmtLangToggle){width:var(--tmt-action-max)!important;height:var(--tmt-action-max)!important;min-width:var(--tmt-action-max)!important;min-height:var(--tmt-action-max)!important;flex-basis:var(--tmt-action-max)!important;padding:0!important;}
+html body main .site-brand .tmt-footer-actions #tmtLangToggle{width:var(--tmt-action-max)!important;height:var(--tmt-action-max)!important;min-width:var(--tmt-action-max)!important;min-height:var(--tmt-action-max)!important;flex-basis:var(--tmt-action-max)!important;padding:0!important;}
 html body main .site-brand .tmt-footer-actions #tmtLangToggle svg{width:var(--tmt-action-max)!important;height:var(--tmt-action-max)!important;max-width:var(--tmt-action-max)!important;max-height:var(--tmt-action-max)!important;}
 /* Header reference and the previously validated round-field alignment. */
 html body :is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#refresh,#logout){height:var(--tmt-action-max)!important;min-height:var(--tmt-action-max)!important;}
@@ -2355,7 +2355,7 @@ html body :is(#tmt-action-rule,button):is(#tmt-action-rule,button):is(#tmt-actio
  html body.captain-workspace[data-workspace-view=summary] #captainControls :is(#saveRound,#createMatch):is(#tmt-action-rule,button):is(#tmt-action-rule,button){height:34px!important;min-height:34px!important;}
  html body.summary-tight.captain-workspace[data-workspace-view=summary] #captainControls :is(#saveRound,#createMatch):is(#tmt-action-rule,button):is(#tmt-action-rule,button){height:28px!important;min-height:28px!important;}
 }
-html body main .site-brand .tmt-footer-actions :is(#reportBug,#tmtLangToggle):is(#tmt-action-rule,button):is(#tmt-action-rule,button){padding:0!important;height:var(--tmt-action-max)!important;min-height:var(--tmt-action-max)!important;}
+html body main .site-brand .tmt-footer-actions #tmtLangToggle:is(#tmt-action-rule,button):is(#tmt-action-rule,button){padding:0!important;height:var(--tmt-action-max)!important;min-height:var(--tmt-action-max)!important;}
 
 /* R5.4 — read-only hover cards must not mask other triggers. */
 body>#armyTooltip:not(.tip-overflow){pointer-events:none;}
