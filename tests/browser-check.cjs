@@ -6,7 +6,10 @@ const ROOT=path.resolve(__dirname,'..'),HOME='https://f2rs57.github.io/TMT-PREPR
 const catalogue=[{name:'ETC',team_size:8,token:'a'.repeat(64)},{name:'Inter-Régions',team_size:6,token:'b'.repeat(64)},{name:'invalid',team_size:7,token:'c'.repeat(64)}];
 const near=(a,b,tol=1.5)=>assert(Math.abs(a-b)<=tol,JSON.stringify({a,b,tol}));
 async function check(browser,width,height){
- const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:'block',locale:'en-GB',reducedMotion:'reduce'});
+ const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:'allow',locale:'en-GB',reducedMotion:'reduce'});
+ // Do not use Playwright's serviceWorkers:block shim in opaque-origin iframes.
+ // This suite tests the UI and IndexedDB, not actual service-worker registration.
+ await ctx.addInitScript(()=>{if(window===window.top){const proto=Navigator.prototype;const descriptor=Object.getOwnPropertyDescriptor(proto,'serviceWorker');if(descriptor?.configurable)delete proto.serviceWorker;else throw Error('Cannot isolate service-worker API for this test');}});
  const unexpected=[],errors=[],requests=[];
  await ctx.route('**/*',async route=>{
   const u=new URL(route.request().url()),headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
@@ -15,6 +18,10 @@ async function check(browser,width,height){
    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
    if(u.pathname==='/rest/v1/rpc/tmt_demo_catalog_v171')return route.fulfill({json:catalogue,headers});
    if(u.pathname==='/rest/v1/rpc/tmt_support_count_v163')return route.fulfill({json:true,headers});
+   if(u.pathname==='/rest/v1/rpc/tmt_open_count_v162'){
+    const body=route.request().postDataJSON();if(route.request().method()!=='POST'||!['home','demo','tournament'].includes(body?.p_category)){unexpected.push('invalid open-count request');return route.fulfill({status:400,json:{message:'Invalid test request'},headers});}
+    return route.fulfill({json:true,headers});
+   }
    unexpected.push(u.pathname);return route.fulfill({status:403,json:{message:'Blocked by test'},headers});
   }
   if(u.origin===new URL(HOME).origin&&u.pathname.startsWith(new URL(HOME).pathname)){
@@ -28,9 +35,10 @@ async function check(browser,width,height){
   }
   unexpected.push(u.origin+u.pathname);return route.abort();
  });
- const page=await ctx.newPage();page.on('pageerror',e=>errors.push(String(e)));
+ const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.stack||String(e)));
  try{
   await page.goto(HOME,{waitUntil:'domcontentloaded'});
+  assert(await page.evaluate(()=>!('serviceWorker' in navigator)),'Service worker API must be disabled only for this UI suite');
   await page.locator('#publicDemo .a27-card').first().waitFor({state:'visible',timeout:15000});
   assert.equal(await page.locator('#publicDemo .a27-card').count(),2);
   assert.equal(await page.locator('#publicDemo .a30-flow-step').count(),5);
@@ -79,4 +87,4 @@ async function check(browser,width,height){
   console.log('PASS',width,height,'catalogue / previews / footer / guide steps 1–2 / support / admin / offline IndexedDB');
  }catch(e){await page.screenshot({path:'browser-failure-'+width+'.png',fullPage:true}).catch(()=>{});console.error({width,errors,unexpected,requests});throw e;}finally{await ctx.close();}
 }
-(async()=>{const browser=await chromium.launch({headless:true});try{for(const [w,h] of [[1440,900],[390,844],[320,640]])await check(browser,w,h);}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{const browser=await chromium.launch({headless:true});try{const failures=[];for(const [w,h] of [[1440,900],[390,844],[320,640]]){try{await check(browser,w,h);}catch(e){console.error('FAIL',w,h,e);failures.push(w);}}if(failures.length)throw Error('Failed viewports: '+failures.join(', '));}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
