@@ -18,7 +18,21 @@ function place(input,W,H,tw,th,preferred=null){
  }
  return candidates.sort((a,b)=>(preferred?Number(b.side===preferred)-Number(a.side===preferred):0)||a.gap-b.gap)[0]||null;
 }
-function dock(input,W,H,tw,th){if(tw>W-2*m||th>H-2*m)return null;const rs=Array.isArray(input)?input:[input];const options=[{x:m,y:m},{x:W-tw-m,y:m},{x:m,y:H-th-m},{x:W-tw-m,y:H-th-m}].map(p=>({...p,side:'none',arrow:0,overlap:rs.reduce((sum,r)=>sum+area(r,{l:p.x,top:p.y,right:p.x+tw,bottom:p.y+th}),0)}));return options.sort((a,b)=>a.overlap-b.overlap)[0];}
+// Prefer the existing corners. When all overlap, test the breakpoints of
+// the overlap function on both axes. Preserve the actual highlighted targets.
+function dock(input,W,H,tw,th){
+ if(tw>W-2*m||th>H-2*m||tw<=0||th<=0)return null;
+ const rs=(Array.isArray(input)?input:[input]).filter(r=>r&&r.right>r.l&&r.bottom>r.top);
+ const xMax=W-tw-m,yMax=H-th-m;
+ const score=(x,y)=>rs.reduce((sum,r)=>sum+area(r,{l:x,top:y,right:x+tw,bottom:y+th}),0);
+ let best=null;const consider=(x,y)=>{const overlap=score(x,y);if(!best||overlap<best.overlap)best={x,y,side:'none',arrow:0,overlap};};
+ for(const [x,y] of [[m,m],[xMax,m],[m,yMax],[xMax,yMax]])consider(x,y);
+ if(best.overlap===0||rs.length<=1)return best;
+ const xs=new Set([m,xMax]),ys=new Set([m,yMax]);
+ for(const r of rs){for(const x of [r.l,r.right,r.l-tw,r.right-tw])xs.add(clamp(x,m,xMax));for(const y of [r.top,r.bottom,r.top-th,r.bottom-th])ys.add(clamp(y,m,yMax));}
+ for(const x of xs)for(const y of ys){consider(x,y);if(best.overlap===0)return best;}
+ return best;
+}
 // All inputs are client rectangles in CSS pixels. Clip the *target* first;
 // apply a uniform margin afterwards, in the overlay's own coordinate system.
 function highlightRect(target,view,clips=[],pad=6){
