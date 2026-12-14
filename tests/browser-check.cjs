@@ -94,6 +94,12 @@ async function checkPwa(browser){
  const server=http.createServer((req,res)=>{
   try{
    const url=new URL(req.url,origin);if(url.origin!==origin){res.writeHead(403);res.end('External access blocked');return;}
+   if(url.pathname.startsWith('/__sw-probe__/')){
+    const worker=url.pathname.endsWith('/sw.js');
+    res.writeHead(200,{'content-type':worker?'application/javascript':'text/html','cache-control':'no-store'});
+    res.end(worker?"self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(new Response('<p>probe-worker</p>',{headers:{'Content-Type':'text/html'}}));});":"<p>probe-server</p>");
+    return;
+   }
    const rel=decodeURIComponent(url.pathname.slice(1))||'index.html',file=path.resolve(ROOT,rel);
    if(!file.startsWith(ROOT+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return;}
    served++;let body=fs.readFileSync(file);
@@ -112,17 +118,30 @@ async function checkPwa(browser){
  try{
   // No Playwright request routing in the PWA suite: it can bypass the active worker.
   // The loopback server also acts as a deny-all proxy for non-local traffic.
+  // Independent minimal service-worker probe, same browser and origin.
+  // This distinguishes a runner/automation problem from application behavior.
+  const probePage=await ctx.newPage();
+  const probeURL=origin+'/__sw-probe__/';
+  await probePage.goto(probeURL);
+  await probePage.evaluate(async()=>{await navigator.serviceWorker.register('./sw.js');await navigator.serviceWorker.ready;});
+  await probePage.waitForFunction(async()=>(await navigator.serviceWorker.getRegistration())?.active?.state==='activated');
+  await Promise.all([probePage.waitForURL(probeURL+'controlled'),probePage.evaluate(()=>{location.assign('./controlled');})]);
+  assert.equal(await probePage.locator('body').innerText(),'probe-worker','Independent worker did not handle a document navigation');
+  assert(await probePage.evaluate(()=>!!navigator.serviceWorker.controller),'Independent worker controller absent');
+  await probePage.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).unregister();});
+  await probePage.close();
+  console.log('PASS independent service-worker navigation probe (full Chromium)');
   const page=await ctx.newPage();page.on('pageerror',e=>errors.push(String(e)));
   await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
   // Backend is deliberately inaccessible here. Catalogue availability is tested above.
   await page.waitForFunction(async()=>(await navigator.serviceWorker.getRegistration())?.active?.state==='activated',null,{timeout:30000});
   // The initial document predates activation. A new normal navigation is controlled;
   // CDP reload can bypass the service worker and must not be used to acquire control.
-  const controlled=await ctx.newPage();controlled.on('pageerror',e=>errors.push(String(e)));
-  const initial=await controlled.goto(origin+'/',{waitUntil:'domcontentloaded'});
-  assert(initial?.fromServiceWorker(),'Normal navigation must be served by installed worker');
+  const controlled=page;
+  const initialURL=origin+'/?controlled=1';
+  const [initial]=await Promise.all([controlled.waitForResponse(r=>r.url()===initialURL&&r.request().isNavigationRequest()),controlled.waitForURL(initialURL),controlled.evaluate(url=>location.assign(url),initialURL)]);
+  assert(initial.fromServiceWorker(),'Normal document navigation must be served by installed worker');
   assert(await controlled.evaluate(()=>!!navigator.serviceWorker.controller),'Normal navigation must be controlled');
-  await page.close();
   const cache=await controlled.evaluate(async()=>{
    const names=(await caches.keys()).filter(k=>k.startsWith('tmt-preprod-shell-v'));
    if(names.length!==1)throw Error('Expected exactly one PREPROD shell: '+names);
@@ -131,7 +150,7 @@ async function checkPwa(browser){
   assert.equal(cache.paths.length,66);
   for(const p of ['/index.html','/strategy-preview.html','/pairing-preview.html','/privacy.html','/secours.html','/app.js','/pairing-engine.js'])assert(cache.paths.includes(p),'Missing '+p);
   offline=true;await ctx.setOffline(true);const before=served;
-  const res=await controlled.goto(origin+'/?offline=1',{waitUntil:'domcontentloaded'});assert(res?.fromServiceWorker(),'Offline shell must come from the service worker');
+  const offlineURL=origin+'/?offline=1';const [res]=await Promise.all([controlled.waitForResponse(r=>r.url()===offlineURL&&r.request().isNavigationRequest()),controlled.waitForURL(offlineURL),controlled.evaluate(url=>location.assign(url),offlineURL)]);assert(res.fromServiceWorker(),'Offline shell must come from the service worker');
   await controlled.waitForFunction(()=>!!window.TMTAppUpdate&&!!window.TMTRecovery);
   assert(await controlled.evaluate(()=>!!navigator.serviceWorker.controller&&!navigator.onLine));
   const preview=await ctx.newPage();const pr=await preview.goto(origin+'/strategy-preview.html',{waitUntil:'domcontentloaded'});
@@ -146,4 +165,16 @@ async function checkPwa(browser){
   console.log('PASS real PWA: 66 cache entries / controlled offline reload / strategy and pairing previews / no local HTTP requests');
  }catch(e){console.error('PWA diagnostic',{origin,served,offline,errors,unexpected});for(const p of ctx.pages())console.error(await p.evaluate(async()=>({url:location.href,controller:!!navigator.serviceWorker.controller,registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})),caches:await caches.keys()})).catch(x=>String(x)));throw e;}finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}
 }
-(async()=>{const browser=await chromium.launch({headless:true});try{const failures=[];for(const [w,h] of [[1440,900],[390,844],[320,640]]){try{await check(browser,w,h);}catch(e){console.error('FAIL',w,h,e);failures.push(w);}}try{await checkPwa(browser);}catch(e){console.error('FAIL real PWA',e);failures.push('PWA');}if(failures.length)throw Error('Failed checks: '+failures.join(', '));}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{
+ const failures=[];
+ if(!process.argv.includes('--pwa-only')){
+  const browser=await chromium.launch({headless:true});
+  try{for(const [w,h] of [[1440,900],[390,844],[320,640]]){try{await check(browser,w,h);}catch(e){console.error('FAIL',w,h,e);failures.push(w);}}}finally{await browser.close();}
+ }
+ if(!process.argv.includes('--ui-only')){
+  // Full Chromium (new headless), new browser process; no routed UI contexts.
+  const browser=await chromium.launch({channel:'chromium',headless:true});
+  try{await checkPwa(browser);}catch(e){console.error('FAIL real PWA',e);failures.push('PWA');}finally{await browser.close();}
+ }
+ if(failures.length)throw Error('Failed checks: '+failures.join(', '));
+})().catch(e=>{console.error(e);process.exitCode=1;});
