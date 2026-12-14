@@ -112,6 +112,16 @@ async function checkPwa(browser){
     const original=body.toString('utf8'),changed=original.replace(/base:'[^']*',key:'[^']*',origin:'[^']*'/,"base:'"+API+"',key:'sb_publishable_fake',origin:'"+origin+"'");
     assert.notEqual(changed,original);body=Buffer.from(changed);
    }
+   if(['strategy-preview.html','pairing-preview.html'].includes(rel)){
+    // Only the local HTTP fixture changes the allowed asset origin in the real
+    // preview CSP. All other restrictions (no network, workers, forms, etc.) remain.
+    const original=body.toString('utf8');
+    const changed=original.replace(/(<meta http-equiv="Content-Security-Policy" content=")([^"]+)(")/,(_m,a,csp,b)=>{
+     assert(csp.includes('https://f2rs57.github.io'));
+     return a+csp.replaceAll('https://f2rs57.github.io',origin)+b;
+    });
+    assert.notEqual(changed,original);body=Buffer.from(changed);
+   }
    res.writeHead(200,{'content-type':mime[path.extname(file)]||'application/octet-stream','cache-control':'no-store'});res.end(body);
   }catch(e){res.writeHead(500);res.end(String(e));}
  });
@@ -171,11 +181,11 @@ async function checkPwa(browser){
   const offlineURL=origin+'/?offline=1';const [res]=await Promise.all([controlled.waitForResponse(r=>r.url()===offlineURL&&r.request().isNavigationRequest()),controlled.waitForURL(offlineURL),controlled.evaluate(url=>location.assign(url),offlineURL)]);assert(res.fromServiceWorker(),'Offline shell must come from the service worker');
   await controlled.waitForFunction(()=>!!window.TMTAppUpdate&&!!window.TMTRecovery);
   assert(await controlled.evaluate(()=>!!navigator.serviceWorker.controller&&!navigator.onLine));
-  const preview=await ctx.newPage();const pr=await preview.goto(origin+'/strategy-preview.html',{waitUntil:'domcontentloaded'});
+  const preview=await ctx.newPage();preview.on('pageerror',e=>errors.push(String(e)));const pr=await preview.goto(origin+'/strategy-preview.html',{waitUntil:'domcontentloaded'});
   assert(pr?.fromServiceWorker(),'Offline strategy preview must come from the service worker');
   await preview.locator('.a15-host').first().waitFor({state:'visible',timeout:15000});
   assert.equal(await preview.locator('.a15-host').count(),3);
-  const pair=await ctx.newPage();const pp=await pair.goto(origin+'/pairing-preview.html',{waitUntil:'domcontentloaded'});
+  const pair=await ctx.newPage();pair.on('pageerror',e=>errors.push(String(e)));const pp=await pair.goto(origin+'/pairing-preview.html',{waitUntil:'domcontentloaded'});
   assert(pp?.fromServiceWorker(),'Offline pairing preview must come from the service worker');
   await pair.locator('.p-matrix').waitFor({state:'visible',timeout:15000});
   assert.equal(served,before,'Offline reload should not reach the local HTTP server');
