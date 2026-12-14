@@ -407,7 +407,7 @@ function go(i){
  }
  if(i===8)document.body.classList.add('a28-strategy-step');
  if(i===9)focusWasActive=focused();
- if(i===18){selectWorkspaceTab('summary');if(visible($('a16GuideButton'))&&!$('a16Guide').open)$('a16GuideButton').click();}
+ if(i===18){selectWorkspaceTab('summary');requestAnimationFrame(()=>{if(idx===18&&!$('a16Guide')?.open)window.TMTGuide?.openForTour();});}
  if(i>=10&&i<=17){
   const ph=$('pairingDialog').dataset.phase,actual=phaseStep(ph);
   if(i>=11&&i!==16&&actual!=null&&!(ph==='accept'&&i>=13&&i<=15))idx=actual;

@@ -142,7 +142,10 @@ document.addEventListener('pointerdown',e=>{if(dialog.open&&!dialog.contains(e.t
 document.addEventListener('keydown',e=>{if(dialog.open&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dialog.close();}},true);
 window.addEventListener('resize',placeGuide);window.addEventListener('scroll',placeGuide,{passive:true});window.visualViewport?.addEventListener('resize',placeGuide);window.visualViewport?.addEventListener('scroll',placeGuide);
 function refresh(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;try{render();}catch(e){a18Cancel();trigger.hidden=true;if(dialog.open)dialog.close();console.warn('A16 guide unavailable',e?.name||'Error');}});}
-window.TMTGuide=Object.freeze({refresh});
+// The last tutorial step enters Summary while its controls are being laid out.
+// Open only after a fresh snapshot; unlike a click this cannot close an open book.
+function openForTour(){if(dialog.open)return true;try{render();if(!trigger.hidden)openGuide();}catch(e){console.warn('A16 tour book unavailable',e?.name||'Error');}return dialog.open;}
+window.TMTGuide=Object.freeze({refresh,openForTour});
 // Pairing saves and rebuilds its board on user decisions; do not observe per-frame animation attributes.
 new MutationObserver(refresh).observe($('pairingDialog'),{childList:true});
 document.addEventListener('change',e=>{if(e.target.id==='deploy'||e.target.id==='primary')refresh();});
