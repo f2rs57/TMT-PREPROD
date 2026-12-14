@@ -185,12 +185,22 @@ async function checkPwa(browser){
   assert(pr?.fromServiceWorker(),'Offline strategy preview must come from the service worker');
   await preview.locator('.a15-host').first().waitFor({state:'visible',timeout:15000});
   assert.equal(await preview.locator('.a15-host').count(),3);
-  const pair=await ctx.newPage();pair.on('pageerror',e=>errors.push(String(e)));const pp=await pair.goto(origin+'/pairing-preview.html',{waitUntil:'domcontentloaded'});
+  const pair=await ctx.newPage();pair.on('pageerror',e=>errors.push(String(e)));await pair.setViewportSize({width:1440,height:1000});const pp=await pair.goto(origin+'/pairing-preview.html',{waitUntil:'domcontentloaded'});
   assert(pp?.fromServiceWorker(),'Offline pairing preview must come from the service worker');
   await pair.locator('.p-matrix').waitFor({state:'visible',timeout:15000});
+  // Check real gallery iframes too, not just standalone pages: opaque sandbox
+  // origins have different service-worker/cache behavior.
+  const strategyFrame=controlled.locator('iframe.a42-real-strategy');
+  const pairingFrame=controlled.locator('iframe.a35-real-pairing');
+  await strategyFrame.scrollIntoViewIfNeeded();
+  await strategyFrame.contentFrame().locator('.a15-host').first().waitFor({state:'visible',timeout:15000});
+  await pairingFrame.scrollIntoViewIfNeeded();
+  await pairingFrame.contentFrame().locator('.p-matrix').waitFor({state:'visible',timeout:15000});
+  assert.equal(await pairingFrame.contentFrame().locator('.p-pool.own .p-card').count(),6);
+  assert.equal(await pairingFrame.contentFrame().locator('.p-pool.away .p-card').count(),6);
   assert.equal(served,before,'Offline reload should not reach the local HTTP server');
   assert.deepEqual(errors,[],'PWA page errors');assert.deepEqual(unexpected,[],'Unexpected external requests');
-  console.log('PASS real PWA: 66 cache entries / controlled offline reload / strategy and pairing previews / no local HTTP requests');
+  console.log('PASS real PWA: 66 cache entries / controlled offline reload / standalone and embedded strategy and pairing previews / no local HTTP requests');
  }catch(e){console.error('PWA diagnostic',{origin,served,offline,errors,unexpected,workerRequests});for(const p of ctx.pages())console.error(await p.evaluate(async()=>({url:location.href,controller:!!navigator.serviceWorker.controller,registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})),caches:await caches.keys()})).catch(x=>String(x)));throw e;}finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}
 }
 (async()=>{
