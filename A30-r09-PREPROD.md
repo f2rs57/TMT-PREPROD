@@ -1,0 +1,2 @@
+# A30 r09 — aperçu appariement pleine largeur
+Trois aperçus de même largeur en première rangée sur PC, appariement pleine largeur en seconde. Sur téléphone, deux aperçus côte à côte, matrice centrée de même largeur et appariement pleine largeur en dessous. Le véritable plateau isolé conserve son viewport de 1440 × 1000 et sa mise à l'échelle uniforme, sans modification de l'interface d'appariement ni de la production. Validation visuelle réelle restant à effectuer.

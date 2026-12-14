@@ -122,13 +122,14 @@ function pvPairing(){
  const frame=pv('iframe','a35-real-pairing');
  frame.title=ht('pairing')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
- frame.src='./pairing-preview.html?v=0.17-preprod-20261214-r08&lang='+encodeURIComponent(TMTI18n.lang);
+ frame.src='./pairing-preview.html?v=0.17-preprod-20261214-r09&lang='+encodeURIComponent(TMTI18n.lang);
  return frame;
 }
 let previewDialog=null,previewZoomStage=null,previewHeading=null,previewFocus=null;
 function fitPreview(stage){
  const canvas=stage.firstElementChild;if(!canvas)return;const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;
- canvas.style.setProperty('--a34-scale',String(Math.min(rect.width/540,rect.height/408)));
+ const height=canvas.classList.contains('a35-pairing-canvas')?375:408;
+ canvas.style.setProperty('--a34-scale',String(Math.min(rect.width/540,rect.height/height)));
 }
 const previewObserver=typeof ResizeObserver==='function'?new ResizeObserver(entries=>entries.forEach(e=>fitPreview(e.target))):null;
 function watchPreview(stage){previewObserver?.observe(stage);requestAnimationFrame(()=>fitPreview(stage));}
@@ -143,7 +144,7 @@ function openPreview(key,build,trigger){
 }
 function pvCanvas(build){const canvas=pv('div','a34-canvas'+(build===pvPairing?' a35-pairing-canvas':''));canvas.append(build());return canvas;}
 function htmlPreviewCard(key,desc,build){
- const {f,stage}=previewCard(key,desc,'htmlPreview');stage.classList.add('a34-stage');stage.append(pvCanvas(build));watchPreview(stage);
+ const {f,stage}=previewCard(key,desc,'htmlPreview');f.dataset.preview=key;stage.classList.add('a34-stage');if(build===pvPairing){f.classList.add('a39-pairing-wide');stage.classList.add('a39-pairing-stage');}stage.append(pvCanvas(build));watchPreview(stage);
  const enlarge=pv('button','a34-enlarge',ht('enlarge'));enlarge.type='button';enlarge.setAttribute('aria-label',ht('enlarge')+' : '+ht(key));enlarge.onclick=()=>openPreview(key,build,enlarge);f.querySelector('figcaption').append(enlarge);return f;
 }
 window.addEventListener('resize',()=>document.querySelectorAll('.a34-stage').forEach(fitPreview));
