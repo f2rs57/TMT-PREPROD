@@ -121,10 +121,15 @@ async function checkPwa(browser){
   const page=await ctx.newPage();page.on('pageerror',e=>errors.push(String(e)));
   await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
   await page.locator('#publicDemo .a27-card').first().waitFor({state:'visible',timeout:15000});
-  await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.active,null,{timeout:30000});
-  await page.reload({waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-  const cache=await page.evaluate(async()=>{
+  await page.waitForFunction(async()=>(await navigator.serviceWorker.getRegistration())?.active?.state==='activated',null,{timeout:30000});
+  // The initial document predates activation. A new normal navigation is controlled;
+  // CDP reload can bypass the service worker and must not be used to acquire control.
+  const controlled=await ctx.newPage();controlled.on('pageerror',e=>errors.push(String(e)));
+  const initial=await controlled.goto(origin+'/',{waitUntil:'domcontentloaded'});
+  assert(initial?.fromServiceWorker(),'Normal navigation must be served by installed worker');
+  assert(await controlled.evaluate(()=>!!navigator.serviceWorker.controller),'Normal navigation must be controlled');
+  await page.close();
+  const cache=await controlled.evaluate(async()=>{
    const names=(await caches.keys()).filter(k=>k.startsWith('tmt-preprod-shell-v'));
    if(names.length!==1)throw Error('Expected exactly one PREPROD shell: '+names);
    const c=await caches.open(names[0]);return {name:names[0],paths:(await c.keys()).map(r=>new URL(r.url).pathname)};
@@ -132,9 +137,9 @@ async function checkPwa(browser){
   assert.equal(cache.paths.length,66);
   for(const p of ['/index.html','/strategy-preview.html','/pairing-preview.html','/privacy.html','/secours.html','/app.js','/pairing-engine.js'])assert(cache.paths.includes(p),'Missing '+p);
   offline=true;await ctx.setOffline(true);const before=served;
-  const res=await page.reload({waitUntil:'domcontentloaded'});assert(res?.fromServiceWorker(),'Offline shell must come from the service worker');
-  await page.waitForFunction(()=>!!window.TMTAppUpdate&&!!window.TMTRecovery);
-  assert(await page.evaluate(()=>!!navigator.serviceWorker.controller&&!navigator.onLine));
+  const res=await controlled.goto(origin+'/?offline=1',{waitUntil:'domcontentloaded'});assert(res?.fromServiceWorker(),'Offline shell must come from the service worker');
+  await controlled.waitForFunction(()=>!!window.TMTAppUpdate&&!!window.TMTRecovery);
+  assert(await controlled.evaluate(()=>!!navigator.serviceWorker.controller&&!navigator.onLine));
   const preview=await ctx.newPage();const pr=await preview.goto(origin+'/strategy-preview.html',{waitUntil:'domcontentloaded'});
   assert(pr?.fromServiceWorker(),'Offline strategy preview must come from the service worker');
   await preview.locator('.a15-host').first().waitFor({state:'visible',timeout:15000});
@@ -145,6 +150,6 @@ async function checkPwa(browser){
   assert.equal(served,before,'Offline reload should not reach the local HTTP server');
   assert.deepEqual(errors,[],'PWA page errors');assert.deepEqual(unexpected,[],'Unexpected external requests');
   console.log('PASS real PWA: 66 cache entries / controlled offline reload / strategy and pairing previews / no local HTTP requests');
- }finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}
+ }catch(e){console.error('PWA diagnostic',{origin,served,offline,errors,unexpected});for(const p of ctx.pages())console.error(await p.evaluate(async()=>({url:location.href,controller:!!navigator.serviceWorker.controller,registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})),caches:await caches.keys()})).catch(x=>String(x)));throw e;}finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}
 }
 (async()=>{const browser=await chromium.launch({headless:true});try{const failures=[];for(const [w,h] of [[1440,900],[390,844],[320,640]]){try{await check(browser,w,h);}catch(e){console.error('FAIL',w,h,e);failures.push(w);}}try{await checkPwa(browser);}catch(e){console.error('FAIL real PWA',e);failures.push('PWA');}if(failures.length)throw Error('Failed checks: '+failures.join(', '));}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
