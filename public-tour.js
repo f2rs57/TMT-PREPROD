@@ -113,23 +113,12 @@ function pvMatrix(){
  for(let i=0;i<previewOwn.length;i++){const tr=pv('tr',''),th=pv('th','');th.scope='row';th.append(pvIdentity(previewOwn[i]));tr.append(th);for(const v of previewScores[i])tr.append(pv('td',color(v),v));tbody.append(tr);}
  table.append(tbody);box.append(pvTitle(ht('matrix')),pv('div','a34-matrix-context',ht('ownTeam')+' / '+ht('awayTeam')),table);return box;
 }
-function pvPairCard(p,state=''){
- const card=pv('div','p-card'+(state?' '+state:'')),code=factionCodes[p.faction];
- card.dataset.faction=code;card.style.setProperty('--faction-tint',factionTints[code]||'#ede9df');
- card.append(pv('span','p-aura'),playerNameNode(p,'span','p-name',false),iconFor(p),pv('span','p-code',factionLabel(p.faction)));return card;
-}
-function pvPool(roster,side,title){
- const pool=pv('div','p-pool '+side),cards=pv('div','p-cards');cards.dataset.count=String(roster.length);cards.style.setProperty('--pool-count',String(roster.length));
- roster.forEach((p,i)=>cards.append(pvPairCard(p,i===1||i===2?'selected':i===3?'recommended':'')));
- pool.append(pv('div','a34-pool-title',title),cards);return pool;
-}
-function pvLane(def,attacks,side){
- const lane=pv('div','p-lane '+side),roles=pv('div','a34-roles');roles.append(pv('span','',TMTI18n.t('Défenseur')),pv('span','',TMTI18n.t('Attaquants')));
- const picks=pv('div','a34-lane-cards');picks.append(pvPairCard(def,'selected'),pv('span','p-vs',TMTI18n.t('contre')),pvPairCard(attacks[0],'selected'),pvPairCard(attacks[1],'recommended'));lane.append(roles,picks);return lane;
-}
 function pvPairing(){
- const board=pv('div','p-board a34-pairing');board.append(pvTitle(ht('phasePreview')),pvPool(previewAway,'away',ht('awayTeam')));
- const centre=pv('div','p-center');centre.append(pvLane(previewAway[1],[previewOwn[2],previewOwn[3]],'own'),pvLane(previewOwn[1],[previewAway[2],previewAway[3]],'away'));board.append(centre,pvPool(previewOwn,'own',ht('ownTeam')),pv('div','a34-confirm',ht('chooseAttackers')));return board;
+ const frame=pv('iframe','a35-real-pairing');
+ frame.title=ht('pairing')+' · '+ht('htmlPreview');
+ frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
+ frame.src='./pairing-preview.html?v=0.17-preprod-20261214-r05&lang='+encodeURIComponent(TMTI18n.lang);
+ return frame;
 }
 let previewDialog=null,previewZoomStage=null,previewHeading=null,previewFocus=null;
 function fitPreview(stage){
@@ -143,11 +132,11 @@ function openPreview(key,build,trigger){
   previewDialog=pv('dialog','a34-dialog');previewHeading=pv('h3','a34-dialog-title');previewHeading.id='a34-preview-title';previewDialog.setAttribute('aria-labelledby',previewHeading.id);
   const close=pv('button','a34-close',ht('closePreview'));close.type='button';close.onclick=()=>previewDialog.close();
   const bar=pv('div','a34-dialog-head');bar.append(previewHeading,close);previewZoomStage=pv('div','a34-stage a34-zoom-stage');previewDialog.append(bar,previewZoomStage,pv('p','a34-dialog-note',ht('htmlPreview')));document.body.append(previewDialog);
-  previewDialog.addEventListener('close',()=>previewFocus?.focus({preventScroll:true}));watchPreview(previewZoomStage);
+  previewDialog.addEventListener('close',()=>{previewZoomStage.replaceChildren();previewFocus?.focus({preventScroll:true});});watchPreview(previewZoomStage);
  }
- previewFocus=trigger;previewHeading.textContent=ht(key);previewZoomStage.replaceChildren(pvCanvas(build));previewDialog.showModal();requestAnimationFrame(()=>fitPreview(previewZoomStage));
+ previewFocus=trigger;previewHeading.textContent=ht(key);previewDialog.classList.toggle('a35-pairing-dialog',build===pvPairing);previewZoomStage.replaceChildren(pvCanvas(build));previewDialog.showModal();requestAnimationFrame(()=>fitPreview(previewZoomStage));
 }
-function pvCanvas(build){const canvas=pv('div','a34-canvas');canvas.append(build());return canvas;}
+function pvCanvas(build){const canvas=pv('div','a34-canvas'+(build===pvPairing?' a35-pairing-canvas':''));canvas.append(build());return canvas;}
 function htmlPreviewCard(key,desc,build){
  const {f,stage}=previewCard(key,desc,'htmlPreview');stage.classList.add('a34-stage');stage.append(pvCanvas(build));watchPreview(stage);
  const enlarge=pv('button','a34-enlarge',ht('enlarge'));enlarge.type='button';enlarge.setAttribute('aria-label',ht('enlarge')+' : '+ht(key));enlarge.onclick=()=>openPreview(key,build,enlarge);f.querySelector('figcaption').append(enlarge);return f;

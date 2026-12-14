@@ -151,30 +151,6 @@ html body.a30-public-home #login{display:none!important;}
 .a34-canvas .a34-table .faction-full{display:none!important}
 .a34-canvas .a34-table .faction-code{display:inline!important}
 .a34-canvas .a34-table .faction-divider{color:#ae9a76}
-.a34-canvas .a34-pairing{display:grid;grid-template-rows:22px 97px 131px 97px 24px;gap:3px;height:100%;padding:0;width:100%;min-width:0;margin:0}
-.a34-canvas .a34-pairing .a34-preview-title{margin:0;font-size:17px;text-align:center}
-.a34-canvas .a34-pairing .p-pool{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;width:100%;min-width:0;max-width:none}
-.a34-canvas .a34-pool-title{font-size:10px;line-height:13px;text-align:center;font-weight:700;color:#577d98}
-.a34-canvas .away .a34-pool-title{color:#95695c}
-.a34-canvas .a34-pairing .p-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:3px 16px;margin:0;justify-items:center;align-items:center;min-width:0;width:100%;border-radius:6px}
-.a34-canvas .a34-pairing .away>.p-cards{background:linear-gradient(180deg,#bd777640,transparent)}
-.a34-canvas .a34-pairing .own>.p-cards{background:linear-gradient(0deg,#7299bb40,transparent)}
-.a34-canvas .a34-pairing .p-card{position:relative;display:grid;grid-template-rows:13px minmax(0,1fr) 17px;justify-items:center;align-items:center;gap:1px;isolation:isolate;width:62px;height:78px;max-width:100%;min-width:0;aspect-ratio:auto;margin:0;padding:4px 3px;border-radius:6px;font-size:10px;line-height:1.05;overflow:hidden;transform:none;box-shadow:0 1px 3px #51442b13}
-.a34-canvas .a34-pairing .p-card::before{inset:2px;border-radius:4px;animation:none;z-index:-1}
-.a34-canvas .a34-pairing .p-card .p-aura{animation:none}
-.a34-canvas .a34-pairing .p-card .p-name{font-size:10px;min-height:0;line-height:1;white-space:nowrap}
-.a34-canvas .a34-pairing .p-card img{width:35px;height:35px;max-height:100%;max-width:100%;object-fit:contain;opacity:.85}
-.a34-canvas .a34-pairing .p-card .p-code{font-size:7.3px;letter-spacing:0;line-height:1.05;text-align:center;overflow-wrap:normal;white-space:normal;align-self:center}
-.a34-canvas .a34-pairing .p-card.recommended{border-color:#bf9750;background:#f8f2e4;box-shadow:0 0 6px #d5ab5270}
-.a34-canvas .a34-pairing .p-card.recommended::before{background:none;mask:none;border:1px solid #bf9750}
-.a34-canvas .a34-pairing .p-card.selected::after{content:''}
-.a34-canvas .a34-pairing .p-center{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;margin:0;padding:0;width:100%;min-width:0}
-.a34-canvas .a34-pairing .p-lane{display:grid;grid-template-columns:1fr;gap:5px;max-width:none;width:100%;margin:0;padding:0;min-width:0}
-.a34-canvas .a34-roles{display:grid;grid-template-columns:1fr 2fr;gap:15px;text-align:center;color:#786749;font-size:10px;font-weight:700;line-height:1.1}
-.a34-canvas .a34-lane-cards{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr) minmax(0,1fr);gap:3px;align-items:center;justify-items:center}
-.a34-canvas .a34-lane-cards .p-card{width:59px;height:77px}
-.a34-canvas .a34-lane-cards .p-vs{font-size:8.5px;color:#786749;white-space:nowrap}
-.a34-canvas .a34-confirm{justify-self:center;align-self:center;background:#eee3c9;border:1px solid #b6a075;border-radius:5px;color:#51412c;font-size:11px;font-weight:700;padding:4px 10px}
 #publicDemo .a34-enlarge{align-self:flex-end;margin-top:8px;padding:4px 8px;min-height:28px;max-width:100%;font:600 11px/1.2 "TMT Lato",Arial,sans-serif;white-space:normal;overflow-wrap:anywhere;border:1px solid #d6c8ab;background:#f6f0e2;color:#786749;box-shadow:none;border-radius:5px}
 #publicDemo .a30-preview figcaption strong{font-size:17px}
 #publicDemo .a30-preview figcaption p{font-size:13px}
@@ -187,4 +163,9 @@ html body.a30-public-home #login{display:none!important;}
 .a34-dialog-note{font-size:11px;color:#786749;margin:8px 0 0}
 @media(max-width:560px){#publicDemo .a30-gallery{gap:9px}#publicDemo .a30-preview figcaption strong{font-size:14px}#publicDemo .a30-preview figcaption p{font-size:12px}#publicDemo .a34-enlarge{align-self:stretch;font-size:10px;padding:5px 3px}}
 
-.a34-canvas .a34-pairing{grid-template-rows:22px 96px 130px 96px 24px}
+
+/* A30 r05 — real focused desktop board in its own 1440 × 1000 viewport.
+   Uniform scaling preserves card and slot geometry and alignment. */
+.a34-canvas.a35-pairing-canvas{padding:0;overflow:hidden;background:#faf7ee}
+.a35-real-pairing{display:block;position:absolute;left:0;top:50%;width:1440px!important;height:1000px!important;min-width:1440px!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;transform:translateY(-50%) scale(.375);transform-origin:left center;pointer-events:none}
+.a34-dialog.a35-pairing-dialog{width:min(1200px,calc(100vw - 24px))}
