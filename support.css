@@ -24,3 +24,8 @@ body main .site-brand .tmt-community-action button:focus-visible{outline:2px sol
 #tmtSupportDialog a.tmt-support-paypal{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:40px;max-width:100%;margin:3px 0 12px;padding:9px 16px;border:1px solid #b6a075;border-radius:6px;background:#eee5d1;color:#51412c;font-weight:700;text-decoration:none;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 #tmtSupportDialog a.tmt-support-paypal:hover{background:#e5d6b4}
 #tmtSupportDialog a.tmt-support-paypal:focus-visible{outline:2px solid #927744;outline-offset:3px}
+
+/* A31 r03 — increase the actual mark, keep equal hit areas and optical height. */
+html body main .site-brand .tmt-footer-actions .tmt-community-action :is(#reportBug,#tmtSupport){flex:0 0 48px!important;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;margin:0!important;display:grid!important;place-items:center!important}
+html body main .site-brand .tmt-footer-actions #reportBug svg{width:30px!important;height:30px!important}
+html body main .site-brand .tmt-footer-actions #tmtSupport .tmt-support-mark{width:44px!important;height:auto!important;max-width:none!important}
