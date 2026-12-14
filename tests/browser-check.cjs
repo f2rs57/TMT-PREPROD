@@ -192,7 +192,12 @@ async function checkPwa(browser){
   const rescueResponse=await rescue.goto(origin+'/secours.html',{waitUntil:'domcontentloaded'});
   assert(rescueResponse?.fromServiceWorker(),'Offline recovery page must be cached');
   await rescue.locator('#inspect').click();
-  await rescue.waitForFunction(()=>document.querySelector('#result')?.textContent.trim().length>0);
+  // Strict rescue CSP intentionally disallows eval: poll actual rendered DOM via locator.
+  let rescueResult='';
+  for(let i=0;i<100;i++){rescueResult=await rescue.locator('#result').textContent();if(rescueResult.includes('Lecture stable :'))break;await rescue.waitForTimeout(100);}
+  assert.match(rescueResult,/Lecture stable : oui/,'rescue diagnostic did not finish safely');
+  assert.match(rescueResult,/Retour direct 0\.14\.6 : INTERDIT/);
+  assert.match(await rescue.locator('#status').textContent(),/Aucune donnée modifiée/);
   await rescue.close();
   // Opaque sandbox frames cannot use the parent worker offline. Require the
   // explicit fallback in both cards, and no broken or less-isolated iframe.
