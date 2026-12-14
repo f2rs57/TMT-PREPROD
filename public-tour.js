@@ -30,6 +30,13 @@ const b=(key,fn,cls='')=>{const e=make('button',cls,t(key));e.type='button';e.ad
 
 /* A30 — public landing page. Illustrations never expose real invitation URLs. */
 const homeWords={
+ offlineLead:["Une interface pensée pour une utilisation intuitive sur ordinateur et smartphone. Après le chargement initial des données, la saisie des estimations et le moteur d’appariement fonctionnent également hors ligne ; les estimations en attente sont synchronisées au retour de la connexion.","Designed for intuitive use on desktop and mobile. Once the data is loaded, estimates can be entered offline and the pairing engine works without an internet connection. Pending estimates sync when the connection returns.","Für eine intuitive Nutzung am Computer und Smartphone entwickelt. Nach dem Laden der Daten können Einschätzungen offline erfasst werden; auch der Paarungsmotor funktioniert ohne Internet. Ausstehende Einschätzungen werden bei erneuter Verbindung synchronisiert.","Progettato per un uso intuitivo su computer e smartphone. Dopo il caricamento dei dati, le stime possono essere inserite offline e il motore di abbinamento funziona senza Internet. Le stime in attesa vengono sincronizzate al ritorno della connessione.","Diseñado para un uso intuitivo en ordenador y móvil. Tras cargar los datos, se pueden introducir estimaciones sin conexión y el motor de emparejamiento funciona sin Internet. Las estimaciones pendientes se sincronizan al recuperar la conexión.","Zaprojektowany z myślą o intuicyjnej obsłudze na komputerze i telefonie. Po wczytaniu danych można wpisywać oceny offline, a silnik parowania działa bez Internetu. Oczekujące oceny synchronizują się po powrocie połączenia."],
+ strategyFlow:["Choix de la stratégie","Choose a strategy","Strategie wählen","Scelta della strategia","Elegir estrategia","Wybór strategii"],
+ strategyFlowDesc:["Le capitaine choisit une stratégie : défensive, équilibrée ou offensive.","The captain chooses a strategy: defensive, balanced or offensive.","Der Kapitän wählt eine defensive, ausgewogene oder offensive Strategie.","Il capitano sceglie una strategia: difensiva, equilibrata o offensiva.","El capitán elige una estrategia: defensiva, equilibrada u ofensiva.","Kapitan wybiera strategię: defensywną, zrównoważoną lub ofensywną."],
+ pairingFlow:["Appariement","Pairing","Paarung","Abbinamenti","Emparejamiento","Parowanie"],
+ pairingFlowDesc:["L’assistant recommande les choix à chaque cycle, même hors ligne.","The assistant recommends choices at each pairing cycle, even offline.","Der Assistent empfiehlt Entscheidungen in jedem Paarungszyklus, auch offline.","L’assistente suggerisce le scelte a ogni ciclo di abbinamento, anche offline.","El asistente recomienda opciones en cada ciclo de emparejamiento, incluso sin conexión.","Asystent podpowiada decyzje w każdym cyklu parowania, również offline."],
+ riskPreview:["Matchup explosif (±5 points)","Explosive matchup (±5 points)","Explosives Matchup (±5 Punkte)","Incontro esplosivo (±5 punti)","Cruce explosivo (±5 puntos)","Ryzykowne starcie (±5 punktów)"],
+
  htmlPreview:["Aperçu HTML · données fictives","HTML preview · fictional data","HTML-Vorschau · fiktive Daten","Anteprima HTML · dati fittizi","Vista HTML · datos ficticios","Podgląd HTML · fikcyjne dane"],
  enlarge:["Agrandir l’aperçu","Enlarge preview","Vorschau vergrößern","Ingrandisci anteprima","Ampliar vista","Powiększ podgląd"],
  closePreview:["Fermer","Close","Schließen","Chiudi","Cerrar","Zamknij"],
@@ -38,15 +45,15 @@ const homeWords={
  phasePreview:["Choix des attaquants","Offer attackers","Angreifer anbieten","Proponi gli attaccanti","Proponer atacantes","Zaproponuj atakujących"],
  chooseAttackers:["Valider les attaquants","Confirm attackers","Angreifer bestätigen","Conferma gli attaccanti","Validar atacantes","Zatwierdź atakujących"],
 
- headline:["Prépare tes appariements. Joue en équipe.","Prepare your pairings. Play as a team.","Bereite Paarungen vor. Spiele im Team.","Prepara gli abbinamenti. Gioca in squadra.","Prepara tus emparejamientos. Juega en equipo.","Przygotuj parowania. Graj zespołowo."],
- lead:["Partage les listes d’armée, centralise les estimations et prépare les appariements de ton équipe pour The 9th Age.","Share army lists, collect estimates and prepare your team's pairings for The 9th Age.","Teile Armeelisten, sammle Einschätzungen und bereite die Paarungen deines Teams für The 9th Age vor.","Condividi le liste, raccogli le stime e prepara gli abbinamenti della squadra per The 9th Age.","Comparte listas, reúne estimaciones y prepara los emparejamientos de tu equipo para The 9th Age.","Udostępniaj rozpiski, zbieraj oceny i przygotuj parowania drużyny w The 9th Age."],
- how:["Comment fonctionnent les accès ?","How does team access work?","Wie funktioniert der Teamzugang?","Come funziona l’accesso?","¿Cómo funciona el acceso?","Jak działa dostęp do drużyny?"],
+ headline:["Toutes les estimations de ton équipe. Une seule matrice.","Every player's estimates. One shared matrix.","Alle Spielereinschätzungen. Eine gemeinsame Matrix.","Le stime di tutti i giocatori. Un’unica matrice condivisa.","Las estimaciones de todos los jugadores. Una matriz compartida.","Oceny wszystkich graczy. Jedna wspólna macierz."],
+ lead:["Conçu spécialement pour les tournois par équipes du 9e Âge, TMT simplifie la préparation des appariements. Les listes d’armée et les estimations de chaque joueur sont centralisées dans une matrice collective pour le capitaine, qui peut compléter les estimations manquantes.","Built specifically for The 9th Age team tournaments, TMT makes pairing preparation simple and intuitive. It brings army lists and every player's matchup estimates together in a shared matrix for the captain, who can also fill in missing estimates.","Speziell für Teamturniere von The 9th Age entwickelt, vereinfacht TMT die Vorbereitung der Paarungen. Armeelisten und Matchup-Einschätzungen aller Spieler werden in einer gemeinsamen Matrix für den Kapitän gebündelt, der fehlende Einschätzungen ergänzen kann.","Progettato appositamente per i tornei a squadre di The 9th Age, TMT semplifica la preparazione degli abbinamenti. Riunisce liste e stime di ogni giocatore in una matrice condivisa per il capitano, che può anche completare le stime mancanti.","Diseñado específicamente para torneos por equipos de The 9th Age, TMT facilita la preparación de los emparejamientos. Reúne las listas de ejército y las estimaciones de cada jugador en una matriz compartida para el capitán, que también puede completar las estimaciones pendientes.","TMT został zaprojektowany specjalnie z myślą o turniejach drużynowych The 9th Age, aby ułatwić przygotowanie parowań. Zbiera rozpiski armii i oceny starć wszystkich graczy we wspólnej macierzy dla kapitana, który może też uzupełnić brakujące oceny."],
+ how:["Comment fonctionne TMT ?","How does TMT work?","Wie funktioniert TMT?","Come funziona TMT?","¿Cómo funciona TMT?","Jak działa TMT?"],
  admin:["Administrateur","Administrator","Administrator","Amministratore","Administrador","Administrator"],
  adminDesc:["Crée le tournoi et les équipes.","Creates the tournament and teams.","Erstellt Turnier und Teams.","Crea il torneo e le squadre.","Crea el torneo y los equipos.","Tworzy turniej i drużyny."],
  captain:["Capitaine","Captain","Kapitän","Capitano","Capitán","Kapitan"],
  captainDesc:["Reçoit son lien personnel privé.","Receives a private personal link.","Erhält einen privaten persönlichen Link.","Riceve un link personale privato.","Recibe su enlace personal privado.","Otrzymuje prywatny link osobisty."],
- link:["Lien commun","Shared link","Gemeinsamer Link","Link condiviso","Enlace común","Wspólny link"],
- linkDesc:["Le capitaine partage un lien avec ses joueurs.","The captain shares a link with their players.","Der Kapitän teilt einen Link mit seinen Spielern.","Il capitano condivide un link con i giocatori.","El capitán comparte un enlace con sus jugadores.","Kapitan udostępnia link swoim graczom."],
+ link:["Lien commun et estimations","Shared link and estimates","Teamlink und Einschätzungen","Link e stime","Enlace y estimaciones","Wspólny link i oceny"],
+ linkDesc:["Le capitaine partage le lien ; les joueurs choisissent leur profil et saisissent leurs estimations.","The captain shares the link; players select their profile and enter estimates.","Der Kapitän teilt den Link; die Spieler wählen ihr Profil und geben ihre Einschätzungen ein.","Il capitano condivide il link; i giocatori scelgono il profilo e inseriscono le stime.","El capitán comparte el enlace; los jugadores eligen su perfil e introducen estimaciones.","Kapitan udostępnia link; gracze wybierają profil i wpisują oceny."],
  player:["Joueurs","Players","Spieler","Giocatori","Jugadores","Gracze"],
  playerDesc:["Choisissent leur profil et renseignent leurs estimations.","Choose their profile and enter estimates.","Wählen ihr Profil und erfassen Einschätzungen.","Scelgono il profilo e inseriscono le stime.","Eligen su perfil e introducen estimaciones.","Wybierają profil i wprowadzają oceny."],
  private:["Le lien du capitaine reste privé. Le lien commun est réservé à son équipe.","The captain's link stays private. The shared link is for their team only.","Der Kapitänslink bleibt privat. Der gemeinsame Link ist nur für das Team.","Il link del capitano resta privato. Quello condiviso è riservato alla squadra.","El enlace del capitán es privado. El enlace común es solo para su equipo.","Link kapitana pozostaje prywatny. Wspólny link jest tylko dla drużyny."],
@@ -56,7 +63,7 @@ const homeWords={
  estimates:["Listes et estimations","Lists and estimates","Listen und Einschätzungen","Liste e stime","Listas y estimaciones","Rozpiski i oceny"],
  estimatesDesc:["Consulte les listes, renseigne tes scores et signale les matchups explosifs.","Read army lists, enter scores and flag explosive matchups.","Lies Armeelisten, erfasse Punkte und markiere explosive Matchups.","Consulta le liste, inserisci i punteggi e segnala gli incontri esplosivi.","Consulta listas, introduce puntuaciones y marca cruces explosivos.","Czytaj rozpiski, wpisuj wyniki i oznaczaj ryzykowne starcia."],
  matrix:["Matrice collective","Team matrix","Teammatrix","Matrice della squadra","Matriz colectiva","Macierz drużyny"],
- matrixDesc:["Une vision partagée des estimations pour préparer les choix du capitaine.","A shared view of estimates to inform the captain’s choices.","Gemeinsamer Überblick über die Einschätzungen für die Entscheidungen des Kapitäns.","Una visione condivisa delle stime per orientare le scelte del capitano.","Una visión compartida de las estimaciones para orientar al capitán.","Wspólny obraz ocen wspiera decyzje kapitana."],
+ matrixDesc:["Toutes les estimations dans une matrice partagée. Le capitaine peut compléter les valeurs manquantes.","All estimates in one shared matrix. The captain can fill in missing values.","Alle Einschätzungen in einer gemeinsamen Matrix. Der Kapitän kann fehlende Werte ergänzen.","Tutte le stime in una matrice condivisa. Il capitano può completare i valori mancanti.","Todas las estimaciones en una matriz compartida. El capitán puede completar los valores pendientes.","Wszystkie oceny we wspólnej macierzy. Kapitan może uzupełnić brakujące wartości."],
  pairing:["Assistant d’appariement","Pairing assistant","Paarungsassistent","Assistente abbinamenti","Asistente de emparejamiento","Asystent parowania"],
  pairingDesc:["Compare trois stratégies et suis les cycles d’appariement, avec des recommandations pour guider tes choix.","Compare three strategies and follow pairing cycles, with recommendations to guide your choices.","Vergleiche drei Strategien und folge den Paarungszyklen mit Empfehlungen für deine Entscheidungen.","Confronta tre strategie e segui i cicli con consigli per le tue scelte.","Compara tres estrategias y sigue los ciclos con recomendaciones para orientar tus decisiones.","Porównaj trzy strategie i przejdź przez cykle z rekomendacjami wspierającymi wybory."],
  illustration:["Illustration · données fictives","Illustration · fictional data","Illustration · fiktive Daten","Illustrazione · dati fittizi","Ilustración · datos ficticios","Ilustracja · fikcyjne dane"],
@@ -108,14 +115,14 @@ function pvMatrix(){
  row.append(pv('th','a34-corner',''));
  for(const p of previewAway){const th=pv('th','');th.scope='col';th.append(pvIdentity(p));row.append(th);}
  head.append(row);table.append(head);const tbody=pv('tbody','');
- for(let i=0;i<previewOwn.length;i++){const tr=pv('tr',''),th=pv('th','');th.scope='row';th.append(pvIdentity(previewOwn[i]));tr.append(th);for(const v of previewScores[i])tr.append(pv('td',color(v),v));tbody.append(tr);}
+ for(let i=0;i<previewOwn.length;i++){const tr=pv('tr',''),th=pv('th','');th.scope='row';th.append(pvIdentity(previewOwn[i]));tr.append(th);for(const [k,v] of previewScores[i].entries()){const td=pv('td',color(v),v);if(i===0&&k===3){td.classList.add('a14-risk-cell','a38-risk-preview');const flag=pv('span','a14-risk-label','±5');flag.title=ht('riskPreview');td.title=ht('riskPreview');td.setAttribute('aria-label',v+' · '+ht('riskPreview'));td.append(flag);}tr.append(td);}tbody.append(tr);}
  table.append(tbody);box.append(pv('div','a34-matrix-context',ht('ownTeam')+' / '+ht('awayTeam')),table);return box;
 }
 function pvPairing(){
  const frame=pv('iframe','a35-real-pairing');
  frame.title=ht('pairing')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
- frame.src='./pairing-preview.html?v=0.17-preprod-20261214-r07&lang='+encodeURIComponent(TMTI18n.lang);
+ frame.src='./pairing-preview.html?v=0.17-preprod-20261214-r08&lang='+encodeURIComponent(TMTI18n.lang);
  return frame;
 }
 let previewDialog=null,previewZoomStage=null,previewHeading=null,previewFocus=null;
@@ -141,15 +148,17 @@ function htmlPreviewCard(key,desc,build){
 }
 window.addEventListener('resize',()=>document.querySelectorAll('.a34-stage').forEach(fitPreview));
 function buildPresentation(){
- const wrap=make('div','a30-presentation'),hero=make('div','a30-hero');hero.append(make('h2','',ht('headline')),make('p','',ht('lead')),make('small','',ht('noAccount')));
+ const wrap=make('div','a30-presentation'),hero=make('div','a30-hero');hero.append(make('h2','',ht('headline')),make('p','',ht('lead')),make('p','a38-offline-lead',ht('offlineLead')),make('small','',ht('noAccount')));
  const how=make('h3','a30-heading',ht('how')),flow=make('div','a30-flow');
  const icons=[
  '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 5h4m-2-2v4"/>',
  '<path d="M12 3 20 6v6c0 4-3 7-8 9-5-2-8-5-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/>',
  '<path d="m10 13 4-4m-5 7-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m4 0 2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(0 1) scale(.96)"/>',
- '<circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3M5 5a2.5 2.5 0 0 0 0 5m14-5a2.5 2.5 0 0 1 0 5M1 19v-2a5 5 0 0 1 4-5m18 7v-2a5 5 0 0 0-4-5"/>'
+ '<path d="M12 3v18M4 5h16M6 5l-4 8h8L6 5Zm12 0-4 8h8l-4-8ZM8 21h8M2 13q4 5 8 0m4 0q4 5 8 0"/>',
+ '<path d="M4 3l14 14m-1-2 4 4-2 2-4-4M20 3 6 17m1-2-4 4 2 2 4-4M3 3l5 1-4 4-1-5Zm18 0-5 1 4 4 1-5Z"/>'
  ];
- for(const [i,[k,d]] of [['admin','adminDesc'],['captain','captainDesc'],['link','linkDesc'],['player','playerDesc']].entries()){
+ const steps=[['admin','adminDesc'],['captain','captainDesc'],['link','linkDesc'],['strategyFlow','strategyFlowDesc'],['pairingFlow','pairingFlowDesc']];
+ for(const [i,[k,d]] of steps.entries()){
   const x=make('div','a30-flow-step'),badge=make('span','a30-number',String(i+1)),icon=make('span','a30-symbol');icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+icons[i]+'</svg>';x.append(badge,icon,make('strong','',ht(k)),make('p','',ht(d)));flow.append(x);
  }
  const notice=make('p','a30-private',ht('private')),heading=make('h3','a30-heading',ht('preview')),gallery=make('div','a30-gallery');
