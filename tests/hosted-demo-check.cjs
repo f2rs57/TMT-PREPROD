@@ -78,6 +78,48 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
   await cell(ours[1],theirs[1]).click();await page.locator('#a14Risk').check();await score('10');await step(8);await waitWrites(3);
   assert.equal(writes[2].explosive,true);
   await page.locator('#matrix').waitFor({state:'visible'});assert.equal(await page.locator('#matrix tbody tr').count(),6);
+  // Complete the actual UI guide: no direct mutation of pairing state.
+  await next();await step(9);
+  const board=page.locator('#pairingDialog'),phase=async p=>{await page.waitForFunction(p=>document.getElementById('pairingDialog').dataset.phase===p,p);};
+  await phase('def');
+  await board.locator('.p-strategies input[value="balanced"]').check();
+  await next();await step(10);
+  await board.locator('.p-heading-row .p-focus').click();await step(11);
+  await next();await step(12);
+  const action=board.locator('.pv-action');
+  const pick=async (side,index)=>board.locator('.p-pool.'+side+' .p-card[data-pairing-index="'+index+'"]').click();
+  const confirm=async()=>{assert(await action.isEnabled(),'selection incomplete');await action.click();};
+  let confirmations=0;
+  page.on('dialog',async d=>{if(d.type()==='confirm'){confirmations++;await d.accept();}else await d.dismiss();});
+  assert(await action.isDisabled());
+  await pick('own',0);assert(await action.isDisabled());await pick('away',0);await confirm();
+  await phase('offer');await step(13);
+  await pick('own',1);await pick('own',2);await pick('away',1);await pick('away',2);await confirm();
+  await phase('accept');await step(14);await next();await step(15);
+  await next();await step(16);assert(await action.isDisabled());
+  await pick('own',1);await pick('away',1);await confirm();
+  await phase('def');await step(17);assert.equal(await board.locator('.p-matrix .p-confirmed').count(),2);
+  await next();await step(12);
+  await pick('own',2);await pick('away',2);await confirm();await phase('offer');await step(13);
+  await pick('own',3);await pick('own',4);await pick('away',3);await pick('away',4);await confirm();await phase('accept');await step(16);
+  await pick('own',3);await pick('away',3);await confirm();await phase('done');await step(18);
+  assert.equal(confirmations,2);
+  assert.equal(await board.locator('.p-result').count(),6);
+  assert.equal(await board.locator('.p-matrix .p-confirmed').count(),6);
+  const resultRows=await board.locator('.p-result').allTextContents();
+  assert.equal(new Set(resultRows.map(r=>r.match(/A\d/)?.[0])).size,6);
+  assert.equal(new Set(resultRows.map(r=>r.match(/B\d/)?.[0])).size,6);
+  await next();await step(19);
+  await page.locator('#a16Guide[open]').waitFor();await next();
+  await page.waitForFunction(()=>document.querySelector('.a28-tip')?.hidden===true);
+  // Actual reload must keep the same session and complete pairing locally.
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.locator('#app').waitFor({state:'visible',timeout:20000});
+  assert.equal(signups,1,'unexpected second demo session');
+  await page.evaluate(()=>selectWorkspaceTab('pairing'));await phase('done');
+  assert.deepEqual(await board.locator('.p-result').allTextContents(),resultRows,'pairing result changed after reload');
+  assert.equal(writes.length,3,'pairing must not issue extra estimate writes');
+  console.log('PASS guide steps 9–19: two six-player cycles, confirmations, all six unique matchups, guide completion, durable pairing and session after reload');
   assert.deepEqual(errors,[],'browser errors');assert.deepEqual(unexpected,[],'unexpected requests');
   console.log('PASS hosted demo steps 3–8: personal offline estimate, acknowledged replay, delegated estimate, explosive flag and matrix (synthetic REST)');
  }catch(e){console.error({error:String(e),errors,unexpected,writes,signups,url:page.url(),notice:await page.locator('#notice').textContent().catch(()=>null),demoUnavailable:await page.locator('#demoUnavailableText').textContent().catch(()=>null),step:await page.locator('.a28-kicker').textContent().catch(()=>null)});await page.screenshot({path:'browser-failure-demo.png',fullPage:true}).catch(()=>{});throw e;}finally{await ctx.close();await browser.close();}
