@@ -262,3 +262,11 @@ html body.a30-public-home #login{display:none!important;}
 .a34-dialog.a42-strategy-dialog .a34-zoom-stage{aspect-ratio:390/542}
 .a34-dialog.a42-strategy-dialog .a41-strategy-canvas{height:750px}
 @media(max-width:700px){#publicDemo .a30-stage.a34-stage.a41-strategy-stage{aspect-ratio:390/542}#publicDemo .a41-strategy-stage .a41-strategy-canvas{height:750px}}
+
+/* r15 — tournament choices: a common centre axis and baseline for every card. */
+#publicDemo .a27-cards{align-items:stretch}
+#publicDemo .a27-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:16px 1fr;justify-items:center;align-content:start;align-items:start;gap:7px;text-align:center}
+#publicDemo .a27-card>input[type=radio]{display:block;position:static;justify-self:center;align-self:center;width:13px;height:13px;min-width:13px;min-height:13px;margin:0}
+#publicDemo .a27-card>span{display:grid;grid-template-rows:auto auto;justify-items:center;align-content:start;text-align:center;width:100%;min-width:0;gap:3px}
+#publicDemo .a27-card strong,#publicDemo .a27-card small{width:100%;text-align:center;margin:0;line-height:1.3}
+@media(min-width:701px){#publicDemo .a30-stage.a34-stage.a41-strategy-stage{aspect-ratio:auto;align-self:stretch}}
