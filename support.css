@@ -19,3 +19,8 @@ body main .site-brand .tmt-community-action button:focus-visible{outline:2px sol
 #tmtSupportDialog .tmt-support-close{min-height:36px}
 @media(max-width:360px){body main .site-brand .tmt-community-pair{gap:8px}body main .site-brand .tmt-community-action{flex-basis:108px}}
 @media(prefers-reduced-motion:reduce){.tmt-heart-flight{display:none!important;animation:none!important}}
+
+/* A31 — optional external contribution; no embedded PayPal SDK. */
+#tmtSupportDialog a.tmt-support-paypal{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:40px;max-width:100%;margin:3px 0 12px;padding:9px 16px;border:1px solid #b6a075;border-radius:6px;background:#eee5d1;color:#51412c;font-weight:700;text-decoration:none;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#tmtSupportDialog a.tmt-support-paypal:hover{background:#e5d6b4}
+#tmtSupportDialog a.tmt-support-paypal:focus-visible{outline:2px solid #927744;outline-offset:3px}
