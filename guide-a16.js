@@ -144,7 +144,7 @@ window.addEventListener('resize',placeGuide);window.addEventListener('scroll',pl
 function refresh(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;try{render();}catch(e){a18Cancel();trigger.hidden=true;if(dialog.open)dialog.close();console.warn('A16 guide unavailable',e?.name||'Error');}});}
 // The last tutorial step enters Summary while its controls are being laid out.
 // Open only after a fresh snapshot; unlike a click this cannot close an open book.
-function openForTour(){if(dialog.open)return true;try{render();if(!trigger.hidden)openGuide();}catch(e){console.warn('A16 tour book unavailable',e?.name||'Error');}return dialog.open;}
+function openForTour(){if(dialog.open)return true;try{render();if(!trigger.hidden){trigger.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});openGuide();}}catch(e){console.warn('A16 tour book unavailable',e?.name||'Error');}return dialog.open;}
 window.TMTGuide=Object.freeze({refresh,openForTour});
 // Pairing saves and rebuilds its board on user decisions; do not observe per-frame animation attributes.
 new MutationObserver(refresh).observe($('pairingDialog'),{childList:true});
