@@ -1,0 +1,2 @@
+# Recette navigateur PREPROD — r23
+Test automatisé du code réel avec Playwright : requêtes interceptées, catalogue fictif et endpoint de soutien simulé, aucun accès à Supabase. Vérifie accueil, galerie, médaillons A15, pairing fictif, footer, deux premières étapes du guide, navigation admin et journal IndexedDB hors ligne. Le parcours de démo hébergée (étapes 3–19), la synchronisation serveur, le cache PWA réel et la recette visuelle complète restent à faire. Le test ne remplace pas la recette de production. Aucune modification du code d'application.

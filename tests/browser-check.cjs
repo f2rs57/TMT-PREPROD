@@ -1,0 +1,82 @@
+/* Browser acceptance tests against the exact checked-out PREPROD code.
+ * All HTTP requests intercepted; no real backend, account or data. */
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const ROOT=path.resolve(__dirname,'..'),HOME='https://f2rs57.github.io/TMT-PREPROD/',API='https://testabc.supabase.co';
+const catalogue=[{name:'ETC',team_size:8,token:'a'.repeat(64)},{name:'Inter-Régions',team_size:6,token:'b'.repeat(64)},{name:'invalid',team_size:7,token:'c'.repeat(64)}];
+const near=(a,b,tol=1.5)=>assert(Math.abs(a-b)<=tol,JSON.stringify({a,b,tol}));
+async function check(browser,width,height){
+ const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:'block',locale:'en-GB',reducedMotion:'reduce'});
+ const unexpected=[],errors=[],requests=[];
+ await ctx.route('**/*',async route=>{
+  const u=new URL(route.request().url()),headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
+  if(u.origin===API){
+   requests.push([route.request().method(),u.pathname]);
+   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+   if(u.pathname==='/rest/v1/rpc/tmt_demo_catalog_v171')return route.fulfill({json:catalogue,headers});
+   if(u.pathname==='/rest/v1/rpc/tmt_support_count_v163')return route.fulfill({json:true,headers});
+   unexpected.push(u.pathname);return route.fulfill({status:403,json:{message:'Blocked by test'},headers});
+  }
+  if(u.origin===new URL(HOME).origin&&u.pathname.startsWith(new URL(HOME).pathname)){
+   const rel=decodeURIComponent(u.pathname.slice(new URL(HOME).pathname.length))||'index.html',file=path.resolve(ROOT,rel);
+   if(!file.startsWith(ROOT+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){unexpected.push(rel);return route.fulfill({status:404,body:'Missing fixture'});}
+   if(rel==='preprod-config.js'){
+    const content=fs.readFileSync(file,'utf8').replace(/base:'[^']*',key:'[^']*',origin:'[^']*'/,"base:'"+API+"',key:'sb_publishable_fake',origin:'https://f2rs57.github.io'");
+    return route.fulfill({body:content,contentType:'application/javascript',headers});
+   }
+   return route.fulfill({path:file,headers});
+  }
+  unexpected.push(u.origin+u.pathname);return route.abort();
+ });
+ const page=await ctx.newPage();page.on('pageerror',e=>errors.push(String(e)));
+ try{
+  await page.goto(HOME,{waitUntil:'domcontentloaded'});
+  await page.locator('#publicDemo .a27-card').first().waitFor({state:'visible',timeout:15000});
+  assert.equal(await page.locator('#publicDemo .a27-card').count(),2);
+  assert.equal(await page.locator('#publicDemo .a30-flow-step').count(),5);
+  assert.equal(await page.locator('#publicDemo .a30-preview').count(),5);
+  assert(await page.locator('#tmtPublicAdminAccess').isVisible());
+  const layout=await page.locator('#publicDemo .a30-preview').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};}));
+  const columns=width>850?4:2;
+  for(let i=1;i<columns;i++){near(layout[i].y,layout[0].y);near(layout[i].w,layout[0].w);}
+  assert(layout[4].y>layout[3].y);near(layout[4].x,layout[0].x);near(layout[4].w,layout[columns-1].x+layout[columns-1].w-layout[0].x);
+  const strategy=page.locator('iframe.a42-real-strategy');await strategy.scrollIntoViewIfNeeded();
+  const sf=strategy.contentFrame();await sf.locator('.a15-host').first().waitFor({timeout:15000});assert.equal(await sf.locator('.a15-host').count(),3);
+  assert.equal(await sf.locator('.p-strategies input:checked').getAttribute('value'),'balanced');
+  const pf=page.locator('iframe.a35-real-pairing');await pf.scrollIntoViewIfNeeded();const pframe=pf.contentFrame();
+  await pframe.locator('.p-matrix').waitFor({state:'visible',timeout:15000});
+  assert.equal(await pframe.locator('.p-pool.own .p-card').count(),6);
+  assert.equal(await pframe.locator('.p-pool.away .p-card').count(),6);
+  for(const f of [strategy,pf])assert.equal(await f.getAttribute('sandbox'),'allow-scripts');
+  const footer=await page.evaluate(()=>{const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};return [rect('#reportBug'),rect('#tmtSupport'),rect('.tmt-community-divider')];});
+  for(const r of footer.slice(0,2)){near(r.w,48);near(r.h,48);}near(footer[0].y,footer[1].y);near((footer[0].x+24+footer[1].x+24)/2,footer[2].x+.5);
+  const buttons=page.locator('#publicDemo .a27-actions button');assert.equal(await buttons.count(),2);assert(await buttons.nth(1).isDisabled());
+  await buttons.first().click();await page.locator('.a28-tip').waitFor({state:'visible'});assert(await page.locator('.a28-foot button.primary').isDisabled());
+  await page.locator('#publicDemo .a27-card input').first().check();assert(!(await page.locator('.a28-foot button.primary').isDisabled()));
+  await page.locator('.a28-foot button.primary').click();assert.match(await page.locator('.a28-kicker').innerText(),/2\s*\/\s*19/);
+  await page.keyboard.press('Escape');assert(!(await page.locator('.a28-tip').isVisible()));
+  await page.locator('#tmtSupport').click();await page.locator('#tmtSupportDialog[open]').waitFor();assert.match(await page.locator('#tmtSupportDialog .tmt-support-paypal').getAttribute('href'),/^https:\/\/paypal\.me\//);await page.locator('#tmtSupportDialog .tmt-support-close').click();
+  assert.equal(requests.filter(x=>x[1]==='/rest/v1/rpc/tmt_support_count_v163').length,1);
+  // Real IndexedDB journal while the browser is offline; no remote writes.
+  await ctx.setOffline(true);
+  const durable=await page.evaluate(async()=>{
+   const ids=Array.from({length:9},()=>crypto.randomUUID()),[account,matchup_id,own_team_id,opponent_team_id,player_id,opponent_player_id,revision,tournament_id,rev2]=ids;
+   const prefix='browser-test:'+crypto.randomUUID()+':',scope='test',opts={prefix,indexedDB,account,scope,isCurrent:()=>true};
+   const row={matchup_id,own_team_id,opponent_team_id,player_id,opponent_player_id};
+   const key=[matchup_id,player_id,opponent_player_id].join(':'),queue={[key]:{row,value:'14-16',base:null,revision,source:'player',explosive:true}};
+   const a=TMTRecovery.create(opts),record=await a.put(queue,'pending',null);await a.close();
+   const b=TMTRecovery.create(opts),restored=await b.read();if(restored.hash!==record.hash||restored.queue[key].value!=='14-16'||!restored.queue[key].explosive)throw Error('journal restore');
+   let stale=false;try{await b.put({},'settled',null);}catch{stale=true;}if(!stale)throw Error('journal accepted stale revision');
+   const uncertain=await b.put(queue,'uncertain',restored,[revision]);if(uncertain.state!=='uncertain')throw Error('uncertain');const settled=await b.put({},'settled',uncertain);if(settled.state!=='settled')throw Error('settled');await b.close();
+   const o=TMTContextOps.create(opts),r={tournament_id,team_id:own_team_id,round_number:1},k=TMTContextOps.scenarioKey(r);
+   await o.replace(k,null,{kind:'scenario',row:r,value:{deploy:'Frontline Clash',primary:'Secure Targets'},base:null,revision:rev2});await o.close();
+   const p=TMTContextOps.create(opts),ops=await p.read();if(ops[k]?.value.primary!=='Secure Targets')throw Error('context restore');await p.replace(k,rev2,null);if(Object.keys(await p.read()).length)throw Error('context deletion');await p.close();
+   return true;
+  });
+  assert(durable);await ctx.setOffline(false);
+  await page.locator('#tmtPublicAdminAccess').click();await page.locator('.a30-admin-back').waitFor({state:'visible'});assert(!(await page.locator('#publicDemo').isVisible()));await page.locator('.a30-admin-back').click();await page.locator('#publicDemo .a27-card').first().waitFor({state:'visible'});
+  assert.deepEqual(errors,[],'browser errors');assert.deepEqual(unexpected,[],'unexpected requests');
+  console.log('PASS',width,height,'catalogue / previews / footer / guide steps 1–2 / support / admin / offline IndexedDB');
+ }catch(e){await page.screenshot({path:'browser-failure-'+width+'.png',fullPage:true}).catch(()=>{});console.error({width,errors,unexpected,requests});throw e;}finally{await ctx.close();}
+}
+(async()=>{const browser=await chromium.launch({headless:true});try{for(const [w,h] of [[1440,900],[390,844],[320,640]])await check(browser,w,h);}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
