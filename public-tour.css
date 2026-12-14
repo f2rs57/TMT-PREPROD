@@ -289,3 +289,8 @@ html body.a30-public-home main>header #tmtPublicAdminAccess:focus-visible{outlin
  #publicDemo .a30-flow-step .a30-symbol svg{width:23px;height:23px}
  #publicDemo .a30-flow-step strong{font-size:13px}
 }
+
+/* Offline-only fallback for decorative, isolated previews. Online layout is unchanged. */
+.a34-offline-preview{box-sizing:border-box;position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;gap:12px;background:#faf7ee;color:#493e2c;font-size:22px;line-height:1.35;overflow:hidden}
+.a34-offline-preview strong{font-family:Georgia,serif;font-size:28px}
+.a34-offline-preview p{max-width:90%;margin:0}

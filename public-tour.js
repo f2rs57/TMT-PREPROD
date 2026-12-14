@@ -124,7 +124,23 @@ function pvMatrix(){
 }
 /* Same strategy names, descriptions, medallions and seal as the native
    pairing selector. A read-only presentation; no state or click handlers. */
+// Sandboxed opaque-origin frames cannot rely on the parent service worker.
+ // Never add allow-same-origin just to make a decorative preview available offline.
+function pvOfflineNotice(key){
+ const box=pv('div','a34-offline-preview');
+ box.setAttribute('role','status');
+ box.append(pv('strong','',ht(key)),pv('p','',tr([
+  'Aperçu interactif disponible à la reconnexion. Les données de tournoi déjà chargées restent utilisables hors ligne.',
+  'Interactive preview available when reconnected. Previously loaded tournament data remains available offline.',
+  'Interaktive Vorschau nach Wiederverbindung verfügbar. Bereits geladene Turnierdaten bleiben offline nutzbar.',
+  'Anteprima interattiva disponibile al ripristino della connessione. I dati del torneo già caricati restano disponibili offline.',
+  'Vista interactiva disponible al reconectar. Los datos del torneo ya cargados siguen disponibles sin conexión.',
+  'Interaktywny podgląd dostępny po odzyskaniu połączenia. Wczytane dane turnieju pozostają dostępne offline.'
+ ])));
+ return box;
+}
 function pvStrategy(){
+ if(!navigator.onLine)return pvOfflineNotice('strategyPreview');
  const frame=pv('iframe','a42-real-strategy');
  frame.title=ht('strategyPreview')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
@@ -132,6 +148,7 @@ function pvStrategy(){
  return frame;
 }
 function pvPairing(){
+ if(!navigator.onLine)return pvOfflineNotice('pairing');
  const frame=pv('iframe','a35-real-pairing');
  frame.title=ht('pairing')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
@@ -161,6 +178,16 @@ function htmlPreviewCard(key,desc,build){
  const enlarge=pv('button','a34-enlarge',ht('enlarge'));enlarge.type='button';enlarge.setAttribute('aria-label',ht('enlarge')+' : '+ht(key));enlarge.onclick=()=>openPreview(key,build,enlarge);f.querySelector('figcaption').append(enlarge);return f;
 }
 window.addEventListener('resize',()=>document.querySelectorAll('.a34-stage').forEach(fitPreview));
+function refreshPreviewConnectivity(){
+ for(const canvas of document.querySelectorAll('.a34-canvas.a35-pairing-canvas,.a34-canvas.a41-strategy-canvas')){
+  const offline=!!canvas.querySelector('.a34-offline-preview');
+  if(offline===!navigator.onLine)continue;
+  canvas.replaceChildren(canvas.classList.contains('a35-pairing-canvas')?pvPairing():pvStrategy());
+ }
+}
+window.addEventListener('online',refreshPreviewConnectivity);
+window.addEventListener('offline',refreshPreviewConnectivity);
+
 function buildPresentation(){
  const wrap=make('div','a30-presentation'),hero=make('div','a30-hero'),features=make('div','a40-hero-features');
  hero.append(make('h2','',ht('headline')));

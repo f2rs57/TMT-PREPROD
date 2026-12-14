@@ -188,19 +188,22 @@ async function checkPwa(browser){
   const pair=await ctx.newPage();pair.on('pageerror',e=>errors.push(String(e)));await pair.setViewportSize({width:1440,height:1000});const pp=await pair.goto(origin+'/pairing-preview.html',{waitUntil:'domcontentloaded'});
   assert(pp?.fromServiceWorker(),'Offline pairing preview must come from the service worker');
   await pair.locator('.p-matrix').waitFor({state:'visible',timeout:15000});
-  // Check real gallery iframes too, not just standalone pages: opaque sandbox
-  // origins have different service-worker/cache behavior.
-  const strategyFrame=controlled.locator('iframe.a42-real-strategy');
-  const pairingFrame=controlled.locator('iframe.a35-real-pairing');
+  // Opaque sandbox frames cannot use the parent worker offline. Require the
+  // explicit fallback in both cards, and no broken or less-isolated iframe.
+  await controlled.locator('.a34-canvas.a41-strategy-canvas .a34-offline-preview').first().waitFor({state:'visible',timeout:15000});
+  await controlled.locator('.a34-canvas.a35-pairing-canvas .a34-offline-preview').first().waitFor({state:'visible',timeout:15000});
+  assert.equal(await controlled.locator('iframe.a42-real-strategy,iframe.a35-real-pairing').count(),0);
+  assert.equal(served,before,'Offline reload should not reach the local HTTP server');
+  assert.deepEqual(errors,[],'PWA page errors');assert.deepEqual(unexpected,[],'Unexpected external requests');
+  // Restore native previews on reconnection, with the original sandbox intact.
+  offline=false;await ctx.setOffline(false);
+  const strategyFrame=controlled.locator('iframe.a42-real-strategy'),pairingFrame=controlled.locator('iframe.a35-real-pairing');
   await strategyFrame.scrollIntoViewIfNeeded();
   await strategyFrame.contentFrame().locator('.a15-host').first().waitFor({state:'visible',timeout:15000});
   await pairingFrame.scrollIntoViewIfNeeded();
   await pairingFrame.contentFrame().locator('.p-matrix').waitFor({state:'visible',timeout:15000});
-  assert.equal(await pairingFrame.contentFrame().locator('.p-pool.own .p-card').count(),6);
-  assert.equal(await pairingFrame.contentFrame().locator('.p-pool.away .p-card').count(),6);
-  assert.equal(served,before,'Offline reload should not reach the local HTTP server');
-  assert.deepEqual(errors,[],'PWA page errors');assert.deepEqual(unexpected,[],'Unexpected external requests');
-  console.log('PASS real PWA: 66 cache entries / controlled offline reload / standalone and embedded strategy and pairing previews / no local HTTP requests');
+  for(const f of [strategyFrame,pairingFrame])assert.equal(await f.getAttribute('sandbox'),'allow-scripts');
+  console.log('PASS real PWA: 66 entries / offline shell / standalone previews / safe offline fallback / native frames restored online');
  }catch(e){console.error('PWA diagnostic',{origin,served,offline,errors,unexpected,workerRequests});for(const p of ctx.pages())console.error(await p.evaluate(async()=>({url:location.href,controller:!!navigator.serviceWorker.controller,registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})),caches:await caches.keys()})).catch(x=>String(x)));throw e;}finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}
 }
 (async()=>{

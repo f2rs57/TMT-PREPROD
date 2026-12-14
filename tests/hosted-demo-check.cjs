@@ -49,7 +49,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
   unexpected.push(u.origin+u.pathname);return route.abort();
  });
  const page=await ctx.newPage();page.on('pageerror',e=>errors.push(String(e)));
- const step=async n=>{await page.waitForFunction(n=>{const e=document.querySelector('.a28-kicker');return e&&new RegExp('(?:^|\\\\D)'+n+'\\\\s*/\\\\s*19').test(e.textContent);},n,{timeout:15000});};
+ const step=async n=>{await page.waitForFunction(n=>{const e=document.querySelector('.a28-kicker');const m=e?.textContent.match(/(\d+)\s*\/\s*19/);return Number(m?.[1])===n;},n,{timeout:15000});};
  const next=()=>page.locator('.a28-foot button.primary').click();
  const cell=(p,q)=>page.locator('.foe[data-tmt-estimate-player="'+p.id+'"][data-tmt-estimate-opponent="'+q.id+'"]');
  const score=v=>page.locator('#scores button').filter({hasText:new RegExp('^'+v+'$')}).click();
