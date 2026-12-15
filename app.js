@@ -32,7 +32,7 @@ const roundKey=()=>context.t+':'+context.team+':'+context.r;
 function roundValues(r){return {deploy:r?.deployment||'',primary:r?.primary_objective||''};}
 function draftRound(){const k=roundKey();if(!roundDrafts.has(k))roundDrafts.set(k,roundValues(round()));return roundDrafts.get(k);}
 function readRoundForm(){const d=draftRound();for(const k of ['deploy','primary'])d[k]=$(k).value;return d;}
-function renderRound(){const r=round(),d=roundDrafts.get(roundKey())||roundValues(r),editable=!!(r&&!data.admin&&who()?.role==='captain'&&!matrixMode&&(localDemo||data.teamScenariosAvailable)&&!scenarioBusy&&!ctxBlocked&&!recoveryBlocked);for(const k of ['deploy','primary']){const list=scenarios[k],v=d[k]||'';options(k,[...new Set([...list,...(v?[v]:[])])].map(x=>[x,scenarioLabel(x)]),v);$(k).disabled=!editable;} $('scenarioState').textContent=!localDemo&&who()?.role==='captain'&&!data.teamScenariosAvailable?TMTI18n.t("Configuration serveur indisponible : migration SQL 09 nécessaire."):roundDrafts.has(roundKey())?TMTI18n.t("Modifications non enregistrées"):'';if(scenarioOp())$('scenarioState').textContent=TMTI18n.t(ctxConflicts.has(scenarioOpKey())?'Conflit de synchronisation':'Modifications en attente de synchronisation');$('discardScenario').hidden=!scenarioOp()||!ctxConflicts.has(scenarioOpKey());$('saveRound').hidden=matrixMode||data.admin||who()?.role!=='captain';$('saveRound').disabled=!editable||(!roundDrafts.has(roundKey())&&!ctxConflicts.has(scenarioOpKey()))||!d.deploy||!d.primary;}
+function renderRound(){const r=round(),d=roundDrafts.get(roundKey())||roundValues(r),editable=!!(r&&!data.admin&&who()?.role==='captain'&&!matrixMode&&(localDemo||data.teamScenariosAvailable)&&!scenarioBusy&&!ctxBlocked&&!recoveryBlocked);for(const k of ['deploy','primary']){const list=scenarios[k],v=d[k]||'';options(k,[...new Set([...list,...(v?[v]:[])])].map(x=>[x,scenarioLabel(x)]),v);$(k).disabled=!editable;} $('scenarioState').textContent=!localDemo&&who()?.role==='captain'&&!data.teamScenariosAvailable?TMTI18n.t("Configuration serveur indisponible : migration SQL 09 nécessaire."):roundDrafts.has(roundKey())?TMTI18n.t("Modifications non enregistrées"):'';if(scenarioOp())$('scenarioState').textContent=TMTI18n.t(ctxConflicts.has(scenarioOpKey())?'Conflit de synchronisation':'Modifications en attente de synchronisation');$('discardScenario').hidden=!scenarioOp()||!ctxConflicts.has(scenarioOpKey());$('saveRound').hidden=matrixMode||data.admin||who()?.role!=='captain';$('saveRound').disabled=!editable||(!roundDrafts.has(roundKey())&&!ctxConflicts.has(scenarioOpKey()))||!d.deploy||!d.primary;renderPlayerRoundReadout();}
 const params=new URLSearchParams(location.hash.slice(1));
 // R36: tab-scoped administrator preview. An absent/invalid snapshot fails closed.
 const adminPreviewRequested=params.has('admin-preview');
@@ -170,7 +170,7 @@ function off01State({demo,network,backend,flushing,pending,conflict,failed,check
 }
 const off01Labels={local:'Démo locale — aucune synchronisation serveur',offline:'Connexion au serveur indisponible',error:'Échec de synchronisation ou conflit détecté',sync:'Synchronisation en cours ou en attente',ready:'Connecté — entièrement synchronisé'};
 const r02Reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let r02Node=null,r02Mount=null,r02Lock=null,r02Tip=null,r02Text=null,r02Indicator=null,r02Raf=0,r02Pinned=false,r02CloseTimer=0;
+let r02Node=null,r02Mount=null,r02Lock=null,r02Tip=null,r02Text=null,r02Legend=null,r02Indicator=null,r02Raf=0,r02Pinned=false,r02CloseTimer=0;
 let releasePhase='',releasePhaseText='';
 function setReleasePhase(phase,label=''){releasePhase=phase;releasePhaseText=label;document.body.classList.toggle('tmt-header-pending',!!phase&&!!(session||dynamicDemo)&&$('profileIdentity').hidden);refreshOff01();}
 function mountReleaseR02(){
@@ -181,7 +181,7 @@ function mountReleaseR02(){
  if(r02Tip.parentElement!==document.body)document.body.append(r02Tip);
 }
 function cancelR02Close(){clearTimeout(r02CloseTimer);r02CloseTimer=0;}
-function hideR02Tip(){cancelR02Close();r02Pinned=false;if(r02Tip)r02Tip.hidden=true;r02Node?.setAttribute('aria-expanded','false');}
+function hideR02Tip(){cancelR02Close();r02Pinned=false;if(r02Tip)r02Tip.hidden=true;if(r02Legend)r02Legend.hidden=true;r02Node?.setAttribute('aria-expanded','false');}
 function scheduleR02Close(){cancelR02Close();r02CloseTimer=setTimeout(()=>{if(!r02Pinned&&!r02Node?.matches(':hover')&&!r02Tip?.matches(':hover')&&document.activeElement!==r02Node&&!r02Tip?.contains(document.activeElement))hideR02Tip();},250);}
 // A09: retain the original export action, including a recovery fallback when no profile can be shown.
 function updateR02Export(state){
@@ -202,7 +202,7 @@ function positionR02Tip(){
  const l=v?.offsetLeft||0,t=v?.offsetTop||0,w=v?.width||document.documentElement.clientWidth,h=v?.height||document.documentElement.clientHeight;
  const margin=8,gap=6,L=l+margin,T=t+margin,R=l+w-margin,B=t+h-margin;
  if(a.right<=l||a.left>=l+w||a.bottom<=t||a.top>=t+h||w<=2*margin||h<=2*margin){hideR02Tip();return;}
- const tip=r02Tip;tip.style.maxWidth=Math.min(240,R-L)+'px';tip.style.maxHeight=(B-T)+'px';
+ const tip=r02Tip;tip.style.maxWidth=Math.min(r02Pinned?320:240,R-L)+'px';tip.style.maxHeight=(B-T)+'px';
  tip.style.left='0px';tip.style.top='0px';
  const rect=tip.getBoundingClientRect();
  const x=Math.max(L,Math.min(a.right-rect.width,R-rect.width));
@@ -211,7 +211,7 @@ function positionR02Tip(){
  const y=Math.max(T,Math.min(preferred,B-rect.height));
  tip.style.left=(x-rect.left)+'px';tip.style.top=(y-rect.top)+'px';
 }
-function showR02Tip(){cancelR02Close();if(!r02Node?.isConnected)return;r02Tip.hidden=false;r02Node.setAttribute('aria-expanded','true');positionR02Tip();}
+function showR02Tip(){cancelR02Close();if(!r02Node?.isConnected)return;r02Tip.hidden=false;if(r02Legend)r02Legend.hidden=!r02Pinned;r02Node.setAttribute('aria-expanded','true');positionR02Tip();}
 window.addEventListener('resize',positionR02Tip);
 window.addEventListener('scroll',positionR02Tip,{capture:true,passive:true});
 window.visualViewport?.addEventListener('resize',positionR02Tip);
@@ -219,6 +219,17 @@ window.visualViewport?.addEventListener('scroll',positionR02Tip);
 function createR02Node(){
  const b=el('button',null,'r02-status');b.type='button';b.id='r02Status';
  const mount=el('span',null,'r02-glyph'),tip=el('div',null,'r02-tooltip'),text=el('span');tip.id='r02StatusTooltip';tip.setAttribute('role','group');tip.hidden=true;text.id='r02StatusText';tip.append(text);tip.setAttribute('aria-labelledby',text.id);
+ // R39: reuse the existing R02 symbols, static in the legend.
+ const legend=el('div',null,'r39-status-legend');legend.id='r02Legend';legend.hidden=true;
+ legend.append(el('strong',TMTI18n.t('Légende des symboles'),'r39-legend-title'));
+ const list=el('ul');
+ for(const [state,label] of [['ready',off01Labels.ready],['sync',off01Labels.sync],['offline',off01Labels.offline],['error',off01Labels.error],['local','Cadenas : données locales du cache utilisées']]){
+  const row=el('li'),symbol=el('span',null,'r39-legend-symbol');
+  R02Motion.draw(symbol,new R02Motion.Indicator(state,0).sample(0,true),R02SVGs);
+  row.append(symbol,el('span',TMTI18n.t(label)));list.append(row);
+ }
+ legend.append(list,el('small',TMTI18n.t('En démo locale, aucune synchronisation serveur. Le cadenas ne signifie pas que les données sont chiffrées.')));
+ tip.append(legend);
  const lock=el('span',null,'r02-cache-lock');lock.setAttribute('aria-hidden','true');
  lock.innerHTML=R02SVGs.local;
  lock.querySelector('svg').setAttribute('viewBox','11 7 34 43');
@@ -233,7 +244,7 @@ function createR02Node(){
  b.addEventListener('keydown',e=>{escape(e);if(e.key==='Tab'&&!e.shiftKey&&!tip.hidden&&!$('exportPending').hidden){e.preventDefault();$('exportPending').focus();}});
  tip.addEventListener('keydown',e=>{escape(e);if(e.key==='Tab'&&e.shiftKey&&document.activeElement===$('exportPending')){e.preventDefault();b.focus();}});
  document.addEventListener('pointerdown',e=>{if(!b.contains(e.target)&&!tip.contains(e.target))hideR02Tip();});
- r02Node=b;r02Mount=mount;r02Lock=lock;r02Tip=tip;r02Text=text;return b;
+ r02Node=b;r02Mount=mount;r02Lock=lock;r02Tip=tip;r02Text=text;r02Legend=legend;return b;
 }
 function mountR02(){
  const host=$('profileName');if(!host||$('profileIdentity').hidden||!session)return;
@@ -705,6 +716,16 @@ function renderTeamOverview(w){
   row.append(identity,detail,b);host.append(row);
  }
 }
+function renderPlayerRoundReadout(){
+ if(!inWorkspace()||who()?.role!=='player')return;
+ const m=match(),r=round(),opponent=m&&teams().find(t=>t.id===m.opponent_team_id),unset=TMTI18n.t('Non renseigné');
+ $('playerRoundOpponent').textContent=opponent?.name||unset;
+ $('playerRoundDeploy').textContent=r?.deployment?scenarioLabel(r.deployment):unset;
+ $('playerRoundPrimary').textContent=r?.primary_objective?scenarioLabel(r.primary_objective):unset;
+ const missing=!m||!r?.deployment||!r?.primary_objective;
+ $('playerRoundPending').hidden=!missing;
+ $('playerRoundPending').textContent=missing?TMTI18n.t('En attente des informations du capitaine.'):''; 
+}
 function renderWorkspace(w){const enabled=inWorkspace(),captain=enabled&&w?.role==='captain';
  document.body.classList.toggle('team-workspace',enabled);document.body.classList.toggle('captain-workspace',captain);
  syncWorkspaceFocus();positionDemoBanner(enabled||matrixMode);
@@ -727,6 +748,12 @@ function renderWorkspace(w){const enabled=inWorkspace(),captain=enabled&&w?.role
   $('opponent').disabled=false;if(op.parentElement!==originalOpponentParent)originalOpponentParent.append(op);if(btn.parentElement!==originalMatchParent)originalMatchParent.prepend(btn);
   if(scenarioPanel.parentElement!==scenarioHome)scenarioHome.insertBefore(scenarioPanel,originalMatchParent);scenarioPanel.hidden=false;
  }
+ const player=enabled&&!captain;
+ $('playerRoundReadout').hidden=!player;
+ // An existing multiple-match round is navigable, but never editable by a player.
+ form.hidden=player&&matches().length<=1;
+ scenarioPanel.hidden=player;
+ if(player)renderPlayerRoundReadout();
  controls.hidden=!roundView;$('teamPanel').hidden=!teamView;
  const invites=$('invites'),accessHost=$('r35TeamAccessHost');
  if(enabled&&invites.parentElement!==accessHost)accessHost.append(invites);

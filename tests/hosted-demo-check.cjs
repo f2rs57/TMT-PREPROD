@@ -178,6 +178,23 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     assert.equal(await p.locator('#opponent').isDisabled(),!captain);
     assert.equal(await p.locator('#deploy').isDisabled(),!captain);
     assert.equal(await p.locator('#primary').isDisabled(),!captain);
+    assert.equal(await p.locator('#playerRoundReadout').isVisible(),!captain);
+    for(const s of ['#opponent','#deploy','#primary'])assert.equal(await p.locator(s).isVisible(),captain);
+    if(!captain){
+     assert.equal(await p.locator('#playerRoundOpponent').textContent(),'Beta');
+     assert.equal(await p.locator('#playerRoundDeploy').textContent(),'Frontline Clash');
+     assert.equal(await p.locator('#playerRoundPrimary').textContent(),'Secure Targets');
+     assert(!(await p.locator('#playerRoundPending').isVisible()));
+     // Simulate a second, not-yet-configured round in the isolated local browser snapshot.
+     await p.evaluate(()=>{tour().round_count=2;data.rounds.push({tournament_id:context.t,round_number:2,deployment:null,primary_objective:null});show();});
+     await p.locator('#round').selectOption('2');
+     assert.equal(await p.locator('#playerRoundOpponent').textContent(),'Not set');
+     assert.equal(await p.locator('#playerRoundDeploy').textContent(),'Not set');
+     assert.equal(await p.locator('#playerRoundPrimary').textContent(),'Not set');
+     assert(await p.locator('#playerRoundPending').isVisible());
+     await p.locator('#round').selectOption('1');
+     assert.equal(await p.locator('#playerRoundOpponent').textContent(),'Beta');
+    }
     assert.equal(await p.locator('#createMatch').isVisible(),captain);
     assert.equal(await p.locator('#saveRound').isVisible(),captain);
     assert(!(await p.locator('#matrixSection').isVisible()));
@@ -222,6 +239,13 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
    });
    assert(Math.max(...headerGeometry.centers)-Math.min(...headerGeometry.centers)<=2,'header axis '+JSON.stringify(headerGeometry));
    assert(Math.abs(headerGeometry.y0-headerGeometry.y1)<=.1,'status glyph moved '+JSON.stringify(headerGeometry));
+   // Clicking the connection status exposes the five existing symbols without changing state.
+   await adminPage.locator('#r02Status').click();
+   await adminPage.locator('#r02Legend').waitFor({state:'visible'});
+   assert.equal(await adminPage.locator('#r02Legend li svg').count(),5);
+   assert.match(await adminPage.locator('#r02Legend').textContent(),/Symbol legend/);
+   await adminPage.keyboard.press('Escape');
+   assert(!(await adminPage.locator('#r02Legend').isVisible()));
    // A hidden retained login field cannot block an authenticated update.
    assert(await adminPage.evaluate(()=>{const e=$('email');e.value='test@example.invalid';const ok=releaseCanReload();e.value='';return ok;}));
    await adminPage.locator('#refresh').click();await adminPage.locator('#notice').filter({hasText:'Data refreshed.'}).waitFor();
@@ -258,6 +282,9 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     await p.locator('#tabRound').click();await p.locator('#captainControls').waitFor({state:'visible'});
     assert.equal(await p.locator('#deploy').inputValue(),'Frontline Clash');
     assert.equal(await p.locator('#deploy').isDisabled(),role==='player');
+    assert.equal(await p.locator('#playerRoundReadout').isVisible(),role==='player');
+    assert.equal(await p.locator('#deploy').isVisible(),role==='captain');
+    if(role==='player')assert.equal(await p.locator('#playerRoundOpponent').textContent(),'Beta');
     if(role==='captain'){await p.locator('#deploy').selectOption('Bottleneck');await p.locator('#saveRound').click();await p.waitForFunction(()=>round().deployment==='Bottleneck');}
     await p.locator('#tabEstimates').click();
     const cell=p.locator('.foe[data-tmt-estimate-player="'+player.id+'"][data-tmt-estimate-opponent="'+theirs[0].id+'"]');

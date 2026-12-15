@@ -67,3 +67,24 @@ html body #adminProfilePreview :is(select,#previewLaunch):is(#tmt-action-rule,se
 .r36-preview-fields{grid-template-columns:repeat(4,minmax(0,1fr)) auto;align-items:end;}
 .r36-preview-fields label{min-width:0;}
 @media(max-width:850px){.r36-preview-fields{grid-template-columns:repeat(2,minmax(0,1fr));}.r36-preview-fields label:first-child{grid-column:1/-1;}.r36-preview-fields #previewLaunch{grid-column:1/-1;}}
+
+/* R39: round information is text, not an inactive form, for players. */
+html body #captainControls #playerRoundReadout[hidden],html body #captainControls #captainMatchForm[hidden],html body #captainControls .scenario-panel[hidden],html body #playerRoundPending[hidden]{display:none!important;}
+#playerRoundReadout{min-width:0;margin-top:12px;}
+#playerRoundReadout h3{margin:18px 0 8px;}
+.r39-round-readout{display:grid;grid-template-columns:minmax(0,1fr);gap:10px 24px;margin:0;}
+.r39-round-scenarios{grid-template-columns:repeat(2,minmax(0,1fr));}
+.r39-round-readout dt{font-size:13px;color:var(--muted);margin:0 0 5px;}
+.r39-round-readout dd{margin:0;font-size:15px;font-weight:600;overflow-wrap:anywhere;}
+#playerRoundPending{margin:16px 0 0;}
+@media(max-width:480px){.r39-round-scenarios{grid-template-columns:minmax(0,1fr);}}
+
+/* R39: legend uses the actual R02 SVGs and the existing tooltip surface. */
+html body>.r02-tooltip .r39-status-legend[hidden]{display:none!important;}
+.r39-status-legend{border-top:1px solid var(--line,#d6c6a9);margin-top:8px;padding-top:8px;text-align:start;white-space:normal;}
+.r39-legend-title{display:block;font-weight:600;margin-bottom:5px;}
+.r39-status-legend ul{list-style:none;padding:0;margin:0 0 6px;display:grid;gap:4px;}
+.r39-status-legend li{display:flex;align-items:center;gap:7px;min-width:0;}
+.r39-legend-symbol{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;}
+.r39-legend-symbol svg{display:block;width:24px;height:24px;}
+.r39-status-legend small{display:block;color:var(--muted,#756b5a);font-size:11px;line-height:1.35;}
