@@ -3,7 +3,6 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const ROOT=path.resolve(__dirname,'..'),HOME='https://f2rs57.github.io/TMT-PREPROD/',API='https://testabc.supabase.co';
-const catalogue=[{name:'ETC',team_size:8,token:'a'.repeat(64)},{name:'Inter-Régions',team_size:6,token:'b'.repeat(64)},{name:'invalid',team_size:7,token:'c'.repeat(64)}];
 const near=(a,b,tol=1.5)=>assert(Math.abs(a-b)<=tol,JSON.stringify({a,b,tol}));
 async function check(browser,width,height){
  const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:'allow',locale:'en-GB',reducedMotion:'reduce'});
@@ -16,7 +15,6 @@ async function check(browser,width,height){
   if(u.origin===API){
    requests.push([route.request().method(),u.pathname]);
    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
-   if(u.pathname==='/rest/v1/rpc/tmt_demo_catalog_v171')return route.fulfill({json:catalogue,headers});
    if(u.pathname==='/rest/v1/rpc/tmt_support_count_v163')return route.fulfill({json:true,headers});
    if(u.pathname==='/rest/v1/rpc/tmt_open_count_v162'){
     const body=route.request().postDataJSON();if(route.request().method()!=='POST'||!['home','demo','tournament'].includes(body?.p_category)){unexpected.push('invalid open-count request');return route.fulfill({status:400,json:{message:'Invalid test request'},headers});}
@@ -40,13 +38,14 @@ async function check(browser,width,height){
   await page.goto(HOME,{waitUntil:'domcontentloaded'});
   assert(await page.evaluate(()=>!('serviceWorker' in navigator)),'Service worker API must be disabled only for this UI suite');
   await page.locator('#publicDemo .a27-card').first().waitFor({state:'visible',timeout:15000});
-  await page.locator('#publicDemo input[value="'+catalogue[0].token+'"]').waitFor({state:'visible',timeout:15000});
   const cards=page.locator('#publicDemo .a27-card input');
-  assert.deepEqual(await cards.evaluateAll(es=>es.map(e=>e.value)),['offline:8','offline:6',catalogue[0].token,catalogue[1].token]);
-  for(const size of [6,8])assert(await page.locator('#publicDemo input[value="offline:'+size+'"]').isDisabled(),'Local entry requires an active verified SW');
-  for(const row of catalogue.slice(0,2))assert(!(await page.locator('#publicDemo input[value="'+row.token+'"]').isDisabled()),'Hosted entry available with server');
-  assert.match(await page.locator('#publicDemo .a27-card').first().innerText(),/Autonomous demo/);
-  assert.match(await page.locator('#publicDemo .a27-card').nth(2).innerText(),/Hosted demo/);
+  assert.deepEqual(await cards.evaluateAll(es=>es.map(e=>e.value)),['offline:8','offline:6']);
+  for(const size of [6,8])assert(await page.locator('#publicDemo input[value="offline:'+size+'"]').isDisabled(),'Demo requires an active verified SW');
+  await page.locator('.a27-status[data-cache-state="unavailable"]').waitFor();
+  assert.match(await page.locator('.a27-status').innerText(),/Offline cache unavailable or incomplete/);
+  assert(await page.locator('.a27-cache-retry').isVisible());
+  assert.equal(await page.locator('.a27-cache-icon svg').count(),1);
+  assert.match(await page.locator('#publicDemo .a27-card').first().innerText(),/Fictional data/);
   assert.equal(await page.locator('#publicDemo .a30-flow-step').count(),5);
   assert.equal(await page.locator('#publicDemo .a30-preview').count(),5);
   assert(await page.locator('#tmtPublicAdminAccess').isVisible());
@@ -64,11 +63,11 @@ async function check(browser,width,height){
   for(const f of [strategy,pf])assert.equal(await f.getAttribute('sandbox'),'allow-scripts');
   const footer=await page.evaluate(()=>{const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};return [rect('#reportBug'),rect('#tmtSupport'),rect('.tmt-community-divider')];});
   for(const r of footer.slice(0,2)){near(r.w,48);near(r.h,48);}near(footer[0].y,footer[1].y);near((footer[0].x+24+footer[1].x+24)/2,footer[2].x+.5);
-  const buttons=page.locator('#publicDemo .a27-actions button');assert.equal(await buttons.count(),2);assert(await buttons.nth(1).isDisabled());
-  await buttons.first().click();await page.locator('.a28-tip').waitFor({state:'visible'});assert(await page.locator('.a28-foot button.primary').isDisabled());
-  await page.locator('#publicDemo input[value="'+catalogue[0].token+'"]').check();assert(!(await page.locator('.a28-foot button.primary').isDisabled()));
-  await page.locator('.a28-foot button.primary').click();assert.match(await page.locator('.a28-kicker').innerText(),/2\s*\/\s*19/);
-  await page.keyboard.press('Escape');assert(!(await page.locator('.a28-tip').isVisible()));
+  const buttons=page.locator('#publicDemo .a27-actions > button');assert.equal(await buttons.count(),2);
+  assert(await buttons.first().isDisabled());assert(await buttons.nth(1).isDisabled());
+  await page.locator('.a27-cache-retry').click();await page.locator('.a27-status[data-cache-state="unavailable"]').waitFor();
+  assert(await buttons.first().isDisabled());assert(await buttons.nth(1).isDisabled());
+  // The actual guide launch/steps 1–2 are exercised below with the real service worker.
   await page.locator('#tmtSupport').click();await page.locator('#tmtSupportDialog[open]').waitFor();assert.match(await page.locator('#tmtSupportDialog .tmt-support-paypal').getAttribute('href'),/^https:\/\/paypal\.me\//);await page.locator('#tmtSupportDialog .tmt-support-close').click();
   assert.equal(requests.filter(x=>x[1]==='/rest/v1/rpc/tmt_support_count_v163').length,1);
   // Real IndexedDB journal while the browser is offline; no remote writes.
@@ -184,6 +183,37 @@ async function checkPwa(browser){
   assert.equal(cache.paths.length,67);
   await controlled.waitForFunction(()=>[6,8].every(n=>{const e=document.querySelector('#publicDemo input[value="offline:'+n+'"]');return e&&!e.disabled;}),null,{timeout:60000});
   assert(await controlled.evaluate(()=>!!navigator.serviceWorker.controller));
+  assert.equal(await controlled.locator('#publicDemo .a27-card').count(),2);
+  await controlled.locator('.a27-status[data-cache-state="ready"]').waitFor();
+  assert.match(await controlled.locator('.a27-status').innerText(),/Demos available offline/);
+  assert.equal(await controlled.locator('.a27-cache-icon svg').count(),1);
+  // Real missing cache resource: readiness must become false, then recover.
+  const held=await controlled.evaluate(async()=>{
+    const c=await caches.open((await caches.keys()).find(k=>k.startsWith('tmt-preprod-shell-v')));
+    const req=(await c.keys()).find(r=>new URL(r.url).pathname.endsWith('/demo.js'));
+    const res=await c.match(req),body=Array.from(new Uint8Array(await res.arrayBuffer()));
+    const meta={url:req.url,headers:[...res.headers],body};
+    await c.delete(req);return meta;
+  });
+  await controlled.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await controlled.locator('.a27-status[data-cache-state="unavailable"]').waitFor();
+  assert(await controlled.locator('#publicDemo input[value="offline:6"]').isDisabled());
+  await controlled.evaluate(async m=>{
+    const c=await caches.open((await caches.keys()).find(k=>k.startsWith('tmt-preprod-shell-v')));
+    await c.put(m.url,new Response(new Uint8Array(m.body),{headers:m.headers}));
+  },held);
+  await controlled.locator('.a27-cache-retry').click();
+  await controlled.locator('.a27-status[data-cache-state="ready"]').waitFor();
+  await controlled.locator('#publicDemo .a27-actions > button').first().click();
+  await controlled.locator('.a28-tip').waitFor({state:'visible'});
+  assert(await controlled.locator('.a28-foot button.primary').isDisabled());
+  await controlled.locator('#publicDemo input[value="offline:6"]').check();
+  await controlled.locator('.a28-foot button.primary').click();
+  assert.match(await controlled.locator('.a28-kicker').innerText(),/2\s*\/\s*19/);
+  await controlled.keyboard.press('Escape');
+  assert(!(await controlled.locator('.a28-tip').isVisible()));
+  console.log('PASS unified catalogue and real cache ready/unavailable/retry; guide steps 1–2');
+
   for(const p of ['/index.html','/strategy-preview.html','/pairing-preview.html','/privacy.html','/secours.html','/app.js','/pairing-engine.js'])assert(cache.paths.includes(p),'Missing '+p);
   offline=true;await ctx.setOffline(true);const before=served;
   const offlineURL=origin+'/?offline=1';const [res]=await Promise.all([controlled.waitForResponse(r=>r.url()===offlineURL&&r.request().isNavigationRequest()),controlled.waitForURL(offlineURL),controlled.evaluate(url=>location.assign(url),offlineURL)]);assert(res.fromServiceWorker(),'Offline shell must come from the service worker');

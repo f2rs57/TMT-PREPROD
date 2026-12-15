@@ -144,7 +144,7 @@ function pvStrategy(){
  const frame=pv('iframe','a42-real-strategy');
  frame.title=ht('strategyPreview')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
- frame.src='./strategy-preview.html?v=0.17-preprod-20261215-r26&lang='+encodeURIComponent(TMTI18n.lang);
+ frame.src='./strategy-preview.html?v=0.17-preprod-20261215-r27&lang='+encodeURIComponent(TMTI18n.lang);
  return frame;
 }
 function pvPairing(){
@@ -152,7 +152,7 @@ function pvPairing(){
  const frame=pv('iframe','a35-real-pairing');
  frame.title=ht('pairing')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
- frame.src='./pairing-preview.html?v=0.17-preprod-20261215-r26&lang='+encodeURIComponent(TMTI18n.lang);
+ frame.src='./pairing-preview.html?v=0.17-preprod-20261215-r27&lang='+encodeURIComponent(TMTI18n.lang);
  return frame;
 }
 let previewDialog=null,previewZoomStage=null,previewHeading=null,previewFocus=null;
@@ -218,7 +218,7 @@ function buildPresentation(){
  gallery.append(htmlPreviewCard('profile','profileDesc',pvProfile),htmlPreviewCard('estimates','estimatesDesc',pvEstimates),htmlPreviewCard('matrix','matrixDesc',pvMatrix),htmlPreviewCard('strategyPreview','strategyPreviewDesc',pvStrategy),htmlPreviewCard('pairing','pairingDesc',pvPairing));
  wrap.append(hero,how,flow,notice,heading,gallery);return wrap;
 }
-const catalog=q('#publicDemo');const title=make('h2','',t('choose'));title.id='publicDemoTitle';const intro=make('p','muted',t('intro'));const grid=make('div','a27-cards');grid.setAttribute('role','radiogroup');grid.setAttribute('aria-labelledby',title.id);const status=make('p','muted a27-status',t('choose'));status.setAttribute('role','status');const actions=make('div','a27-actions');const restart=b('tour',()=>start(0));const launch=b('launch',()=>{if(!selected)return;const u=new URL(homeURL(false));const p=selected.startsWith('offline:')?{'offline-demo':selected.slice(8)}:{sandbox:selected};if(idx===1)p.tour='1';u.hash=new URLSearchParams(p).toString();if(p['offline-demo']){u.searchParams.set('offline-entry',p['offline-demo']);location.assign(u.href);return;}history.pushState(null,'',u.href);window.scrollTo({top:0,left:0,behavior:'instant'});location.reload();},'primary');launch.textContent=ht('test');launch.disabled=true;restart.disabled=true;actions.append(status,restart,launch);
+const catalog=q('#publicDemo');const title=make('h2','',t('choose'));title.id='publicDemoTitle';const intro=make('p','muted',t('intro'));const grid=make('div','a27-cards');grid.setAttribute('role','radiogroup');grid.setAttribute('aria-labelledby',title.id);const status=make('p','muted a27-status',t('choose'));status.setAttribute('role','status');const actions=make('div','a27-actions');const restart=b('tour',()=>start(0));const launch=b('launch',async()=>{if(cacheState!=='ready'||!['offline:6','offline:8'].includes(selected)||launching)return;const chosen=selected,guided=idx===1;launching=true;launch.disabled=true;try{const ready=await offlineShellReady();if(ready!=='ready'||selected!==chosen||!lastHome){if(lastHome)applyReadiness(ready==='ready'?'unavailable':ready);return;}const u=new URL(homeURL(false)),p={'offline-demo':chosen.slice(8)};if(guided)p.tour='1';u.hash=new URLSearchParams(p).toString();u.searchParams.set('offline-entry',p['offline-demo']);location.assign(u.href);}finally{launching=false;launch.disabled=cacheState!=='ready'||!selected;}},'primary');launch.textContent=ht('test');launch.disabled=true;restart.disabled=true;actions.append(status,restart,launch);
 const demoBox=make('div','a30-demo-box');demoBox.append(title,intro,grid,actions);
 const adminLink=homeLink(ht('adminAccess'),homeURL(true),'a30-admin-link');
 adminLink.id='tmtPublicAdminAccess';adminLink.hidden=true;
@@ -229,56 +229,69 @@ const languageHost=document.getElementById('tmtLang');
 languageHost.before(adminLink);
 catalog.append(buildPresentation(),demoBox);
 const adminBack=homeLink(ht('returnHome'),homeURL(false),'a30-admin-back');adminBack.hidden=!adminMode;$('login').prepend(adminBack);
-let selected='',loading=false,loaded=false,lastHome=false;
-const publicCacheKey=prefix+'public-demo-catalogue:v1';
-const cacheWords={
- cached:['Catalogue enregistré hors ligne. Seules les sessions déjà préparées peuvent reprendre.','Saved catalogue (offline). Only previously prepared sessions can resume.','Gespeicherter Katalog (offline). Nur vorbereitete Sitzungen können fortgesetzt werden.','Catalogo salvato (offline). Solo le sessioni già preparate possono riprendere.','Catálogo guardado (sin conexión). Solo se pueden reanudar las sesiones ya preparadas.','Zapisany katalog (offline). Można wznowić tylko przygotowane sesje.'],
- first:['Connexion requise pour découvrir et préparer les démonstrations.','Connect once to discover and prepare demos.','Einmal verbinden, um Demos zu entdecken und vorzubereiten.','Connettiti una volta per scoprire e preparare le demo.','Conéctate una vez para descubrir y preparar las demos.','Połącz się raz, aby odkryć i przygotować demonstracje.'],
- ready:['Disponible hors ligne','Available offline','Offline verfügbar','Disponibile offline','Disponible sin conexión','Dostępna offline'],
- needed:['Connexion nécessaire','Connection required','Verbindung erforderlich','Connessione necessaria','Conexión necesaria','Wymagane połączenie']
+let selected='',lastHome=false,cacheState='preparing',launching=false,checkGeneration=0,checkTimer=0,prepareUntil=0;
+const demoWords={
+ preparing:['Préparation du cache hors ligne…','Preparing offline cache…','Offline-Cache wird vorbereitet…','Preparazione cache offline…','Preparando caché sin conexión…','Przygotowywanie pamięci offline…'],
+ ready:['Démonstrations disponibles hors ligne','Demos available offline','Demos offline verfügbar','Demo disponibili offline','Demostraciones disponibles sin conexión','Demonstracje dostępne offline'],
+ unavailable:['Cache indisponible ou incomplet. Reconnecte-toi puis réessaie.','Offline cache unavailable or incomplete. Reconnect and retry.','Offline-Cache fehlt oder ist unvollständig. Stelle die Verbindung wieder her und versuche es erneut.','Cache offline non disponibile o incompleta. Riconnettiti e riprova.','Caché sin conexión no disponible o incompleta. Vuelve a conectarte e inténtalo de nuevo.','Pamięć offline niedostępna lub niekompletna. Połącz się i spróbuj ponownie.'],
+ fictional:['Données fictives','Fictional data','Fiktive Daten','Dati fittizi','Datos ficticios','Dane fikcyjne']
 };
-const cw=k=>tr(cacheWords[k]);
-function catalogueRows(rows){if(!Array.isArray(rows))throw Error('catalogue');return rows.filter(r=>r&&typeof r.name==='string'&&r.name.length<=300&&/^[0-9a-f]{64}$/.test(r.token)&&[3,4,5,6,8].includes(r.team_size)).map(({name,team_size,token})=>({name,team_size,token}));}
-async function renderCatalogue(rows,cached){
- const previous=selected,offlineReady=await offlineShellReady(),entries=[...([8,6].map(size=>({r:{name:size===8?'ETC':'Inter-Régions',team_size:size,token:'offline:'+size},ready:offlineReady,local:true}))),...await Promise.all(rows.map(async r=>({r,ready:await cachedPublicDemoReady(r.token),local:false})))];
- grid.replaceChildren();selected='';
- for(const {r,ready,local} of entries){
-  const label=make('label','a27-card'),radio=make('input');radio.type='radio';radio.name='public-demo';radio.value=r.token;radio.disabled=local?!ready:cached&&!ready;
-  const copy=make('span','');copy.append(make('strong','',r.name.replace(/\s*[—–-]\s*Luxembourg$/i,'')),make('small','',r.team_size+' '+t('players')));
-  if(local)copy.append(make('small','',tr(['Démo autonome · Données fictives · '+(ready?'prête hors ligne':'préparation du cache'),'Autonomous demo · Fictional data · '+(ready?'ready offline':'preparing cache'),'Autonome Demo · Fiktive Daten · '+(ready?'offline bereit':'Cache wird vorbereitet'),'Demo autonoma · Dati fittizi · '+(ready?'pronta offline':'preparazione cache'),'Demo autónoma · Datos ficticios · '+(ready?'lista sin conexión':'preparando caché'),'Demo autonomiczne · Dane fikcyjne · '+(ready?'gotowa offline':'przygotowanie pamięci')])));else copy.append(make('small','',tr(['Démo hébergée','Hosted demo','Gehostete Demo','Demo ospitata','Demo alojada','Demo hostowane'])+' · '+(cached||ready?cw(ready?'ready':'needed'):tr(['Connexion serveur','Server connection','Serververbindung','Connessione server','Conexión al servidor','Połączenie z serwerem']))));
-  label.append(radio,copy);grid.append(label);
-  if(previous===r.token&&!radio.disabled){radio.checked=true;selected=r.token;}
-  radio.addEventListener('change',()=>{if(radio.disabled)return;selected=radio.value;launch.disabled=false;syncNext();});
- }
- loaded=true;launch.disabled=!selected;restart.disabled=!entries.some(({ready,local})=>local?ready:!cached||ready);syncNext();
- status.replaceChildren(document.createTextNode(offlineReady?tr(['Démonstrations autonomes prêtes hors ligne.','Autonomous demos ready offline.','Autonome Demos offline bereit.','Demo autonome pronte offline.','Demostraciones autónomas listas sin conexión.','Demonstracje autonomiczne gotowe offline.']):tr(['Préparation des démonstrations hors ligne.','Preparing offline demos.','Offline-Demos werden vorbereitet.','Preparazione demo offline.','Preparando demostraciones sin conexión.','Przygotowywanie demonstracji offline.'])));if(cached&&rows.length)status.append(make('small','',cw('cached')));if(cached&&navigator.onLine)status.append(b('retry',load));
+const cacheIcon=make('span','a27-cache-icon');cacheIcon.setAttribute('aria-hidden','true');
+const cacheText=make('span','a27-cache-text');
+const retryCache=b('retry',()=>void load());retryCache.classList.add('a27-cache-retry');retryCache.hidden=true;
+status.replaceChildren(cacheIcon,cacheText,retryCache);
+const radios=[];
+for(const size of [8,6]){
+ const label=make('label','a27-card'),radio=make('input');radio.type='radio';radio.name='public-demo';radio.value='offline:'+size;radio.disabled=true;
+ const copy=make('span','');copy.append(make('strong','',size===8?'ETC':'Inter-Régions'),make('small','',size+' '+t('players')),make('small','',tr(demoWords.fictional)));
+ label.append(radio,copy);grid.append(label);radios.push(radio);
+ radio.addEventListener('change',()=>{if(cacheState!=='ready'||radio.disabled)return;selected=radio.value;launch.disabled=launching;syncNext();});
 }
-async function offlineShellReady(){const sw=navigator.serviceWorker?.controller;if(!sw)return false;return new Promise(resolve=>{const c=new MessageChannel(),timer=setTimeout(()=>{c.port1.close();resolve(false);},1200);c.port1.onmessage=e=>{clearTimeout(timer);c.port1.close();resolve(e.data?.ready===true&&e.data.release==='0.17-preprod-20261215-r26');};try{sw.postMessage({type:'TMT_OFFLINE_READY'},[c.port2]);}catch{clearTimeout(timer);resolve(false);}});}
-let hostedRows=[],hostedCached=true;
-async function load(){
- if(loading)return;loading=true;await renderCatalogue(hostedRows,hostedCached);
- try{
-  if(!navigator.onLine)throw Error('offline');
-  const rows=catalogueRows(await request('/rest/v1/rpc/tmt_demo_catalog_v171',{method:'POST',body:{}}));
-  try{localStorage.setItem(publicCacheKey,JSON.stringify(rows));}catch{}
-  hostedRows=rows;hostedCached=false;await renderCatalogue(rows,false);
- }catch(e){
-  let rows=[];try{rows=catalogueRows(JSON.parse(localStorage.getItem(publicCacheKey)||'[]'));}catch{}
-  // Never reuse a catalogue after an explicit server refusal.
-  if(e?.status&&!transientNetwork(e)){rows=[];try{localStorage.removeItem(publicCacheKey);}catch{}}
-  hostedRows=rows;hostedCached=true;await renderCatalogue(rows,true);
- }finally{loading=false;}
+function applyReadiness(state){
+ cacheState=state;status.dataset.cacheState=state;
+ // Fixed inline glyphs; no extra asset or font dependency.
+ const paths={preparing:'<circle cx="12" cy="12" r="9" opacity=".25"/><path d="M12 3a9 9 0 0 1 9 9"/>',ready:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',unavailable:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/>'};
+ cacheIcon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+paths[state]+'</svg>';
+ cacheText.textContent=tr(demoWords[state]);retryCache.hidden=state!=='unavailable';
+ const ready=state==='ready';
+ for(const radio of radios){radio.disabled=!ready;if(!ready)radio.checked=false;}
+ if(!ready)selected='';
+ launch.disabled=!ready||!selected||launching;restart.disabled=!ready;syncNext();
 }
-navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(lastHome)void renderCatalogue(hostedRows,hostedCached);});
-window.addEventListener('online',()=>{if(lastHome)void load();});
-window.addEventListener('offline',()=>{if(lastHome)void load();});
-function sync(){const home=!!(prodHost()&&!adminMode&&!recoveryStarting&&!session&&!dynamicDemo&&!inviteToken&&!teamToken&&!$('login').hidden&&!demoUnavailable);catalog.hidden=!home;adminLink.hidden=!home;document.body.classList.toggle('a30-public-home',home);if(home&&!lastHome)void load();if(!home&&idx>=0&&idx<2)stop(false);lastHome=home;}
+async function offlineShellReady(){
+ const workers=navigator.serviceWorker;
+ if(!workers||!window.isSecureContext)return 'unavailable';
+ const sw=workers.controller;if(!sw)return navigator.onLine?'preparing':'unavailable';
+ return new Promise(resolve=>{
+  const c=new MessageChannel(),finish=state=>{clearTimeout(timer);c.port1.close();resolve(state);};
+  const timer=setTimeout(()=>finish('unavailable'),2500);
+  c.port1.onmessage=e=>finish(e.data?.ready===true&&e.data.release==='0.17-preprod-20261215-r27'?'ready':'unavailable');
+  try{sw.postMessage({type:'TMT_OFFLINE_READY'},[c.port2]);}catch{finish('unavailable');}
+ });
+}
+async function checkReady(generation){
+ const state=await offlineShellReady();if(generation!==checkGeneration||!lastHome)return;
+ if(state==='preparing'&&Date.now()<prepareUntil){applyReadiness('preparing');checkTimer=setTimeout(()=>void checkReady(generation),1000);return;}
+ applyReadiness(state==='preparing'?'unavailable':state);
+}
+function load(){
+ clearTimeout(checkTimer);const generation=++checkGeneration;prepareUntil=Date.now()+30000;
+ if(cacheState!=='ready')applyReadiness('preparing');
+ void checkReady(generation);
+}
+function checkHome(){if(lastHome)load();}
+navigator.serviceWorker?.addEventListener('controllerchange',checkHome);
+window.addEventListener('online',checkHome);
+window.addEventListener('offline',checkHome);
+window.addEventListener('focus',checkHome);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkHome();});
+function sync(){const home=!!(prodHost()&&!adminMode&&!recoveryStarting&&!session&&!dynamicDemo&&!inviteToken&&!teamToken&&!$('login').hidden&&!demoUnavailable);catalog.hidden=!home;adminLink.hidden=!home;document.body.classList.toggle('a30-public-home',home);const wasHome=lastHome;lastHome=home;if(home&&!wasHome)load();if(!home&&wasHome){++checkGeneration;clearTimeout(checkTimer);}if(!home&&idx>=0&&idx<2)stop(false);}
 window.TMTPublicDemo={sync,visibility(r,save){const wrap=make('span','a27-vis');const toggle=b(r.is_public?'pub':'priv',async()=>{if(confirm(t(r.is_public?'hide':'confirm')))await save(!r.is_public);});toggle.setAttribute('aria-pressed',String(!!r.is_public));wrap.append(toggle);if(r.inactive_sessions>0)wrap.append(make('small','muted',r.inactive_sessions+' '+t('idle')));return wrap;}};
 // The overlay is an SVG cut-out, not a clone: the real highlighted controls remain usable.
 const layer=make('div','a28-layer');layer.hidden=true;const ns='http://www.w3.org/2000/svg',S=tag=>document.createElementNS(ns,tag),svg=S('svg'),defs=S('defs'),mask=S('mask'),maskBase=S('rect'),holes=S('g'),shade=S('rect'),rims=S('g');mask.id='a28-cutout';mask.setAttribute('maskUnits','userSpaceOnUse');mask.setAttribute('maskContentUnits','userSpaceOnUse');maskBase.setAttribute('fill','white');holes.setAttribute('fill','black');mask.append(maskBase,holes);defs.append(mask);shade.setAttribute('fill','rgba(25,21,15,.72)');shade.setAttribute('mask','url(#a28-cutout)');rims.setAttribute('fill','none');rims.setAttribute('stroke','#c8a562');rims.setAttribute('stroke-width','2');svg.setAttribute('preserveAspectRatio','none');svg.append(defs,shade,rims);layer.append(svg);document.body.append(layer);
 const tip=make('aside','a28-tip');tip.hidden=true;tip.setAttribute('role','dialog');tip.setAttribute('aria-modal','false');const kicker=make('div','a28-kicker'),cross=b('skip',()=>stop(true),'a28-cross');cross.textContent='×';cross.setAttribute('aria-label',t('skip'));const h=make('h3','');h.id='a28-title';tip.setAttribute('aria-labelledby',h.id);const copy=make('p',''),meter=make('progress','');meter.max=steps.length;meter.setAttribute('aria-label',t('tour'));const foot=make('div','a28-foot');const skip=b('skip',()=>stop(true),'a28-skip'),back=b('back',()=>go(idx-1)),next=b('next',advance,'primary');foot.append(skip,back,next);tip.append(kicker,cross,h,copy,meter,foot);layer.append(tip);
 let idx=-1,flashTimer=0,fadeTimer=0,frame=0,lastPhase='',targetFn=null,flashMode=false,attemptedDemo=false,placementRetry=false,listOpened=false,scoreSaved=false,delegateSaved=false,riskSaved=false,examples=null,lastTargetKey='',lastGeometry='',acceptExplained=false,matrixExplained=false,focusWasActive=false,strategyRoom=0;
-const flagKey=k=>prefix+'a28:'+k;function readFlag(k){try{return localStorage.getItem(flagKey(k))==='1';}catch{return false;}}function setFlag(k){if(localDemo||selected?.startsWith('offline:'))return;try{localStorage.setItem(flagKey(k),'1');}catch{}}
+const flagKey=k=>prefix+'a28:'+k;function readFlag(k){try{return localStorage.getItem(flagKey(k))==='1';}catch{return false;}}function setFlag(k){if(!dynamicDemo)return;try{localStorage.setItem(flagKey(k),'1');}catch{}}
 const demoFlag=()=>demoHash?'demo:'+demoHash:'demo';
 // A32: a guided launch is a one-shot navigation instruction, not a stored preference.
 let guidedLaunch=false;
@@ -402,7 +415,7 @@ function getTarget(i){if(phonePortrait()&&i>=10&&i<=15)return mobilePairingTarge
 function normalize(v){return v?.els?v:group('flash',v);}
 function syncNext(){
  if(idx===3&&$('estimateDialog')?.open&&sameCell(dialogCell(),getExamples()?.personal))listOpened=true;
- next.disabled=(idx===0||idx===1)&&!selected||idx===3&&!listOpened||idx===4&&!scoreSaved||idx===5&&!delegateSaved&&!!getExamples()?.delegated||idx===6&&!riskSaved&&!!getExamples()?.risk||idx===9&&!focused()||idx===11||idx===12||idx===15;
+ next.disabled=(idx===0||idx===1)&&(!selected||cacheState!=='ready'||launching)||idx===3&&!listOpened||idx===4&&!scoreSaved||idx===5&&!delegateSaved&&!!getExamples()?.delegated||idx===6&&!riskSaved&&!!getExamples()?.risk||idx===9&&!focused()||idx===11||idx===12||idx===15;
 }
 function exerciseText(v){
  if(idx===16){const mobile=['matrix-hold','matrix-held'].includes(v.key),msg=mobile?['Maintiens le bouton Matrice pour consulter les appariements validés. Relâche-le, puis poursuis.','Hold MATRIX to view the confirmed matchups. Release it, then continue.','Halte MATRIX gedrückt, um die bestätigten Paarungen zu sehen. Lass los und fahre fort.','Tieni premuto MATRICE per vedere gli abbinamenti confermati. Rilascia e prosegui.','Mantén pulsado MATRIZ para ver los emparejamientos confirmados. Suelta y continúa.','Przytrzymaj MACIERZ, aby zobaczyć potwierdzone pary. Puść i kontynuuj.']:steps[idx][1];const text=tr(msg);if(copy.textContent!==text)copy.textContent=text;return;}

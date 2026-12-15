@@ -59,8 +59,18 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
  const waitWrites=async n=>{for(let i=0;i<100&&writes.length<n;i++)await page.waitForTimeout(100);assert.equal(writes.length,n);};
  try{
   await page.goto(HOME+'#sandbox='+token,{waitUntil:'domcontentloaded'});
+  await page.locator('#demoUnavailable').waitFor({state:'visible'});
+  await page.locator('#demoUnavailableText').filter({hasText:'This demo link has been replaced'}).waitFor();
+  assert.equal(signups,0,'legacy link must not create a new hosted session');
+  assert.equal(writes.length,0);
+  await page.evaluate(({token,jwt,account,expires})=>{
+    const prefix=TMTPreprod.prefix;
+    const k=prefix+'demo:'+token+':'+prefix+'session';
+    sessionStorage.setItem(k,JSON.stringify({access_token:jwt,refresh_token:'synthetic-refresh',expires_at:expires,user:{id:account,is_anonymous:true}}));
+  },{token,jwt,account,expires});
+  await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#app').waitFor({state:'visible',timeout:20000});
-  await step(3);assert.equal(signups,1);
+  await step(3);assert.equal(signups,0);
   await next();await step(4);
   await cell(ours[0],theirs[0]).click();await page.locator('#estimateDialog[open]').waitFor();await next();await step(5);
   offline=true;await ctx.setOffline(true);
@@ -119,7 +129,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
   // Actual reload must keep the same session and complete pairing locally.
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#app').waitFor({state:'visible',timeout:20000});
-  assert.equal(signups,1,'unexpected second demo session');
+  assert.equal(signups,0,'legacy recovery must not create a new session');
   await page.evaluate(()=>selectWorkspaceTab('pairing'));await phase('done');
   assert.deepEqual(await board.locator('.p-result').allTextContents(),resultRows,'pairing result changed after reload');
   assert.equal(writes.length,3,'pairing must not issue extra estimate writes');
