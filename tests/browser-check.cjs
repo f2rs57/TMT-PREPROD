@@ -69,6 +69,9 @@ async function check(browser,width,height){
   for(const f of [strategy,pf])assert.equal(await f.getAttribute('sandbox'),'allow-scripts');
   const footer=await page.evaluate(()=>{const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};return [rect('#reportBug'),rect('#tmtSupport'),rect('.tmt-community-divider')];});
   for(const r of footer.slice(0,2)){near(r.w,38);near(r.h,38);}near(footer[0].y,footer[1].y);near((footer[0].x+19+footer[1].x+19)/2,footer[2].x+.5);assert(footer[1].x-footer[0].x<=120);
+  const footerAxes=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),c=s=>{const b=r(s);return b.left+b.width/2;};return {centers:['footer.site-brand','.footer-flourish','.t9a-footer-banner','.sponsor-divider','.tmt-community-divider','#tmtPrivacyLink'].map(c),left:[c('.sponsor-logo'),c('#reportBug')],right:[c('.sponsor-seal'),c('#tmtSupport')],gaps:[r('.footer-flourish').top-r('.tmt-footer-actions').bottom,r('.t9a-footer-banner').top-r('.footer-flourish').bottom,r('.sponsor-footer').top-r('.t9a-footer-banner').bottom,r('#tmtPrivacyLink').top-r('.sponsor-footer').bottom]};});
+  assert(Math.max(...footerAxes.centers)-Math.min(...footerAxes.centers)<=2,'footer central axis '+JSON.stringify(footerAxes));
+  near(...footerAxes.left);near(...footerAxes.right);assert(footerAxes.gaps.every(g=>g>=7),'footer spacing and order '+JSON.stringify(footerAxes));
   const buttons=page.locator('#publicDemo .a27-actions > button');assert.equal(await buttons.count(),2);
   const a=await buttons.first().boundingBox(),b=await buttons.nth(1).boundingBox(),status=await page.locator('.a27-status').boundingBox();
   near(a.y,b.y);near(a.width,b.width);near(a.height,b.height);assert(status.y>=a.y+a.height);near(status.x,a.x);near(status.width,b.x+b.width-a.x);

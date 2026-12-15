@@ -99,3 +99,30 @@ html body main .site-brand .tmt-community-pair :is(#reportBug,#tmtSupport){width
 html body main .site-brand .tmt-community-pair #reportBug svg{width:28px!important;height:28px!important;max-width:28px!important;max-height:28px!important}
 html body main .site-brand .tmt-community-pair #tmtSupport .tmt-support-mark{width:32px!important;max-width:32px!important;max-height:32px!important}
 html body main .site-brand .tmt-community-label{font-size:11px}
+
+/* R61 — actions first, then the centered decorative and partner signature. */
+html body:not(.workspace-focused) main>footer.site-brand{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0!important;
+ width:100%;max-width:100%;padding-top:12px!important;margin-inline:auto!important;box-sizing:border-box;
+ --r61-footer-pair:216px;
+}
+html body main .site-brand .tmt-footer-actions{width:min(100%,var(--r61-footer-pair,216px))!important;margin:0 auto 12px!important;}
+html body main .site-brand .tmt-community-pair{grid-template-rows:38px auto auto;column-gap:12px;row-gap:4px;}
+html body main .site-brand .tmt-community-label{font-size:11px;line-height:1.25;}
+html body main .site-brand .footer-flourish{width:136px;height:19px;margin:0 auto 8px!important;}
+html body main .site-brand .t9a-footer-banner{width:min(100%,360px);height:auto;margin:0 auto 10px!important;}
+html body main .site-brand .sponsor-footer{
+ display:grid!important;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);
+ align-items:center;justify-items:center;column-gap:5.5px;width:min(100%,var(--r61-footer-pair,216px));
+ margin:0 auto 9px!important;padding:0;box-sizing:border-box;
+}
+html body main .site-brand .sponsor-logo{grid-column:1;width:min(100%,108px);height:auto;max-height:38px;object-fit:contain;margin:0!important;}
+html body main .site-brand .sponsor-divider{grid-column:2;width:1px;height:26px;margin:0!important;}
+html body main .site-brand .sponsor-seal{grid-column:3;width:38px;height:38px;object-fit:contain;margin:0!important;}
+html body main .site-brand #tmtPrivacyLink{margin:0 auto!important;text-align:center;align-self:center;}
+@media(max-width:480px){
+ html body:not(.workspace-focused) main>footer.site-brand{padding-top:8px!important;--r61-footer-pair:208px;}
+ html body main .site-brand .tmt-footer-actions{margin-bottom:10px!important;}
+ html body main .site-brand .footer-flourish{width:120px;height:17px;margin-bottom:8px!important;}
+ html body main .site-brand .t9a-footer-banner{width:min(100%,290px);margin-bottom:10px!important;}
+}
