@@ -128,3 +128,7 @@ html body main .site-brand #tmtPrivacyLink{margin:0 auto!important;text-align:ce
  html body main .site-brand .sponsor-logo{width:110px;}
  html body main .site-brand .sponsor-seal{width:30px;}
 }
+
+/* R63 — public contact already disclosed in the privacy notice. */
+#reportDialog .r63-report-contact{margin:2px 0 0;padding-top:10px;border-top:1px solid var(--line,#d5c7aa);text-align:center;font-size:12px;line-height:1.4;overflow-wrap:anywhere;}
+#reportDialog .r63-report-contact a{color:inherit;text-decoration:underline;text-underline-offset:2px;}

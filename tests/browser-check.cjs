@@ -79,6 +79,7 @@ async function check(browser,width,height){
   await page.locator('.a27-cache-retry').click();await page.locator('.a27-status[data-cache-state="unavailable"]').waitFor();
   assert(await buttons.first().isDisabled());assert(await buttons.nth(1).isDisabled());
   // The actual guide launch/steps 1–2 are exercised below with the real service worker.
+  await page.locator('#reportBug').click();await page.locator('#reportDialog[open]').waitFor();assert.equal(await page.locator('#reportDialog .r63-report-contact a').getAttribute('href'),'mailto:f2rs57@gmail.com');await page.keyboard.press('Escape');await page.locator('#reportDialog').waitFor({state:'hidden'});
   await page.locator('#tmtSupport').click();await page.locator('#tmtSupportDialog[open]').waitFor();assert.match(await page.locator('#tmtSupportDialog .tmt-support-paypal').getAttribute('href'),/^https:\/\/paypal\.me\//);await page.locator('#tmtSupportDialog .tmt-support-close').click();
   assert.equal(requests.filter(x=>x[1]==='/rest/v1/rpc/tmt_support_count_v163').length,1);
   // Real IndexedDB journal while the browser is offline; no remote writes.
