@@ -166,6 +166,11 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     assert(!(await p.locator('#workspaceRoundSlot').isVisible()),'round selector must be absent on team');
     assert(await p.locator('#a16GuideButton').isVisible(),'preparation guide must remain accessible');
     assert.equal(await p.locator('#invites').isVisible(),captain,'team access must be captain-only');
+    const cardGeometry=await p.evaluate(()=>{const cards=[...document.querySelectorAll('#teamRoster .r35-roster-row')],roster=$('teamRoster').getBoundingClientRect(),inv=$('invites').getBoundingClientRect();return {widths:cards.map(c=>c.getBoundingClientRect().width),heights:cards.map(c=>c.getBoundingClientRect().height),offsets:cards.map(c=>c.querySelector('.tmt-player-name').getBoundingClientRect().left-c.getBoundingClientRect().left),roster:roster.width,inv:inv.width};});
+    assert(Math.max(...cardGeometry.widths)-Math.min(...cardGeometry.widths)<=1,'roster widths');
+    assert(Math.max(...cardGeometry.heights)-Math.min(...cardGeometry.heights)<=1,'roster heights');
+    assert(Math.max(...cardGeometry.offsets)-Math.min(...cardGeometry.offsets)<=1,'captain star must not shift nickname');
+    if(captain)assert(Math.abs(cardGeometry.roster-cardGeometry.inv)<=2,'team access width');
     await p.locator('#teamRoster .r35-army-list').first().click();await p.locator('#listDialog[open]').waitFor();
     assert.match(await p.locator('#listText').textContent(),/Synthetic test army/);await p.locator('#closeList').click();
     if(captain){
@@ -252,7 +257,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
    await adminPage.locator('#r02Status').click();
    await adminPage.locator('#r02Legend').waitFor({state:'visible'});
    assert.equal(await adminPage.locator('#r02Legend li svg').count(),5);
-   assert.match(await adminPage.locator('#r02Legend').textContent(),/Symbol legend/);
+   assert.match(await adminPage.locator('#r02Legend').textContent(),/Symbol legend/);assert.match(await adminPage.locator('#r02Legend').textContent(),/Locally cached data/);
    await adminPage.locator('#r02CacheSize[data-total-bytes]').waitFor();
    assert.equal(await adminPage.locator('#r02CacheSize').getAttribute('data-asset-bytes'),'1234');
    assert.equal(await adminPage.locator('#r02CacheSize').getAttribute('data-data-bytes'),String(expectedCache));

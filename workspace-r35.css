@@ -94,3 +94,23 @@ html body>.r02-tooltip .r39-status-legend[hidden]{display:none!important;}
 .r40-cache-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:3px 0;}
 .r40-cache-row strong{font-variant-numeric:tabular-nums;white-space:nowrap;}
 .r40-cache-size small{margin-top:5px;}
+
+/* R41: balanced team cards only; preserve left alignment and the matrix. */
+#teamRoster.r35-roster{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:10px;}
+#teamRoster.r35-roster[data-count="8"]{grid-template-columns:repeat(4,minmax(0,1fr));}
+#teamRoster .r35-roster-row{grid-template-columns:minmax(0,1fr) max-content;gap:4px 8px;padding:12px 10px;min-width:0;}
+#teamRoster .r35-roster-row .list-identity{padding-inline-start:13px;gap:6px;min-width:0;align-items:flex-start;}
+#teamRoster .r35-roster-row .tmt-player-name{position:relative;font-size:15px;line-height:1.2;white-space:normal;overflow-wrap:anywhere;}
+#teamRoster .r35-roster-row .captain-star{position:absolute;inset-inline-start:-13px;top:.15em;margin:0;font-size:11px;}
+#teamRoster .r35-roster-row .list-faction{font-size:12px;gap:5px;min-width:0;max-width:100%;}
+#teamRoster .r35-roster-row .list-faction .faction-icon{width:24px;height:24px;flex:0 0 24px;}
+#teamRoster .r35-roster-row .list-faction span:last-child{overflow-wrap:anywhere;min-width:0;}
+#teamRoster .r35-roster-detail{font-size:12px;min-width:0;justify-content:flex-start;}
+#teamRoster .r35-roster-detail small{font-size:11px;}
+#teamRoster .r35-army-list{font-size:12px!important;padding-inline:6px!important;white-space:normal!important;max-width:112px;justify-self:end;}
+body.team-workspace #r35TeamAccessHost #invites{box-sizing:border-box;width:100%;max-width:none;margin-inline:0;}
+body.team-workspace #r35TeamAccessHost #invites>:is(h2,p,.grid,#inviteResult,#members){box-sizing:border-box;width:100%;max-width:none;margin-inline:0;}
+body.team-workspace #r35TeamAccessHost #teamInvite{align-items:flex-end;}
+body.team-workspace #r35TeamAccessHost #teamInvite>label{flex:1 1 200px;min-width:0;}
+@media(max-width:1100px){#teamRoster.r35-roster,#teamRoster.r35-roster[data-count="8"]{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:650px){#teamRoster.r35-roster,#teamRoster.r35-roster[data-count="8"]{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;}}

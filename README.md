@@ -1,10 +1,15 @@
 # TMT — Team Matchup Tool | PREPROD
 
-**Beta 0.17.10 — R40 (candidat PREPROD)** · environnement de recette, distinct de la production.
+**Beta 0.17.11 — R41 (candidat PREPROD)** · environnement de recette, distinct de la production.
 
 [Ouvrir PREPROD](https://f2rs57.github.io/TMT-PREPROD/) · [Ouvrir PROD](https://t9a.tmt-pairing.com/)
 
 Outil communautaire de préparation des tournois par équipes de The 9th Age : listes d'armée, matrices d'estimations, appariements, recommandations stratégiques et synchronisation des équipes.
+
+## R41 — médaillons équipe et libellé du cache
+- Médaillons alignés à gauche, dimensions uniformes sur ordinateur, pseudonymes et emblèmes agrandis, étoile hors du flux, grille équilibrée à 6/8 joueurs.
+- Accès équipe aligné sur la largeur du roster ; clarification de la lecture seule dans l'aperçu local. Pas de modification des droits ni de la matrice.
+- Légende : « Données locales mises en cache », mesure R40 inchangée. Retour R40 : `402f87869e656ea748d4f4a0adfbfe0c03a205b6`.
 
 ## R40 — sélecteur et taille du cache
 - Test de profil : uniquement les tournois sources ; pseudonyme seul, rôle simulé indépendant.
