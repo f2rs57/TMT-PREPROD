@@ -289,3 +289,19 @@ html body.team-workspace #r35TeamAccessHost #r48LinkStatus.r48-link-active{color
 html body.team-workspace #r35TeamAccessHost #r48LinkStatus[hidden]{display:none!important;}
 html body.team-workspace #r35TeamAccessHost #demoLinksNotice{font-size:11px!important;line-height:1.3;margin:0 0 6px!important;}
 html body.team-workspace #r35TeamAccessHost #inviteResult>small:empty{display:none!important;}
+
+/* R53 — visually separate the encounter from its two related scenario fields. */
+html body.team-workspace.captain-workspace #captainControls:not([hidden]),
+html body.team-workspace #playerRoundReadout .r49-round-grid{column-gap:24px;}
+html body.team-workspace #captainControls .scenario-panel>.grid,
+html body.team-workspace #playerRoundReadout .r39-round-scenarios{column-gap:24px;}
+html body.team-workspace.captain-workspace #captainControls>.scenario-panel,
+html body.team-workspace #playerRoundReadout .r49-scenarios-group{position:relative;}
+html body.team-workspace.captain-workspace #captainControls>.scenario-panel::before,
+html body.team-workspace #playerRoundReadout .r49-scenarios-group::before{content:'';position:absolute;inset-block:0;inset-inline-start:-12px;width:1px;background:var(--line);pointer-events:none;}
+@media(max-width:760px){
+ html body.team-workspace.captain-workspace #captainControls>.scenario-panel,
+ html body.team-workspace #playerRoundReadout .r49-scenarios-group{margin-top:8px!important;}
+ html body.team-workspace.captain-workspace #captainControls>.scenario-panel::before,
+ html body.team-workspace #playerRoundReadout .r49-scenarios-group::before{inset-block: -10px auto;inset-inline:0;width:auto;height:1px;}
+}
