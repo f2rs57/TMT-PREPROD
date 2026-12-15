@@ -301,14 +301,24 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
    await adminPage.waitForFunction(()=>document.querySelector('#r02Status .r02-glyph svg')&&document.querySelector('#tmtLangToggle')?.getClientRects().length);
    const headerGeometry=await adminPage.evaluate(()=>{
     const rect=s=>document.querySelector(s).getBoundingClientRect(),center=r=>r.y+r.height/2;
-    const icon=document.querySelector('#r02Status'),old=icon.dataset.localCache;
-    icon.dataset.localCache='false';const y0=rect('#r02Status .r02-glyph').y;
-    icon.dataset.localCache='true';const y1=rect('#r02Status .r02-glyph').y;icon.dataset.localCache=old;
+    const icon=document.querySelector('#r02Status'),old=icon.dataset.localCache,oldChain=icon.dataset.chainVisible;
+    const xy=r=>[r.x+r.width/2,r.y+r.height/2];
+    icon.dataset.chainVisible='true';icon.dataset.localCache='false';
+    const solo=xy(rect('#r02Status .r02-glyph')),y0=rect('#r02Status .r02-glyph').y,pseudo0=xy(rect('#profileName .r02-pseudo'));
+    icon.dataset.localCache='true';
+    const combined=xy(rect('#r02Status .r02-glyph')),y1=rect('#r02Status .r02-glyph').y,overlay=xy(rect('#r02Status .r02-cache-lock')),pseudo1=xy(rect('#profileName .r02-pseudo'));
+    icon.dataset.chainVisible='false';
+    const lock=xy(rect('#r02Status .r02-cache-lock')),pseudo2=xy(rect('#profileName .r02-pseudo'));
+    icon.dataset.localCache=old;icon.dataset.chainVisible=oldChain;
     const glyph=rect('#r02Status .r02-glyph'),pseudo=rect('#profileName .r02-pseudo'),refresh=rect('#refresh'),logout=rect('#logout'),lang=rect('#tmtLangToggle');
-    return {centers:['#profileIdentity .profile-text','#refresh','#logout','#tmtLangToggle'].map(s=>center(rect(s))),y0,y1,pseudoAxis:Math.abs(center(glyph)-center(pseudo)),actionGap:logout.left-refresh.right,languageGap:lang.left-logout.right};
+    return {centers:['#profileIdentity .profile-text','#refresh','#logout','#tmtLangToggle'].map(s=>center(rect(s))),y0,y1,solo,combined,overlay,lock,pseudo0,pseudo1,pseudo2,pseudoAxis:Math.abs(center(glyph)-center(pseudo)),actionGap:logout.left-refresh.right,languageGap:lang.left-logout.right};
    });
    assert(Math.max(...headerGeometry.centers)-Math.min(...headerGeometry.centers)<=2,'header axis '+JSON.stringify(headerGeometry));
    assert(Math.abs(headerGeometry.y0-headerGeometry.y1)<=.1,'status glyph moved '+JSON.stringify(headerGeometry));
+   const near=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<=.1);
+   assert(near(headerGeometry.solo,headerGeometry.combined)&&near(headerGeometry.solo,headerGeometry.lock),'status centres '+JSON.stringify(headerGeometry));
+   assert(near(headerGeometry.pseudo0,headerGeometry.pseudo1)&&near(headerGeometry.pseudo0,headerGeometry.pseudo2),'nickname moved '+JSON.stringify(headerGeometry));
+   assert(near(headerGeometry.overlay,headerGeometry.solo.map(v=>v+7)),'45 degree overlay '+JSON.stringify(headerGeometry));
    assert(headerGeometry.pseudoAxis<=1,'nickname and glyph center '+JSON.stringify(headerGeometry));
    assert(Math.abs(headerGeometry.actionGap-headerGeometry.languageGap)<=2,'equal horizontal control gaps '+JSON.stringify(headerGeometry));
    // Clicking the connection status exposes the five existing symbols without changing state.

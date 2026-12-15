@@ -475,3 +475,34 @@ html body main>header #profileName>.r02-status[data-chain-visible=true][data-loc
   grid-row:2;grid-column:1;align-self:start!important;justify-self:end!important;line-height:1.2!important;margin:0!important;
  }
 }
+
+/* R68 — invariant icon centre, diagonal overlay, common desktop header axis.
+   28px slot: main centre (14,14), overlay centre (21,21).
+   Solo artwork 16px; combined lock retains the approved 13px SVG. */
+html body main>header #profileName>.r02-status{
+ flex:0 0 28px!important;width:28px!important;min-width:28px!important;max-width:28px!important;
+ height:28px!important;min-height:28px!important;max-height:28px!important;align-self:center!important;
+}
+html body main>header #profileName>.r02-status .r02-glyph,
+html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileName>.r02-status[data-local-cache=false] .r02-glyph,
+html body main>header #profileName>.r02-status[data-chain-visible=true][data-local-cache=true] .r02-glyph{
+ left:6px!important;top:6px!important;right:auto!important;bottom:auto!important;width:16px!important;height:16px!important;
+}
+html body main>header #profileName>.r02-status[data-chain-visible=false] .r02-cache-lock{
+ inset:6px auto auto 6px!important;width:16px!important;height:16px!important;
+}
+html body main>header #profileName>.r02-status[data-chain-visible=true][data-local-cache=true] .r02-cache-lock{
+ inset:14px auto auto 14px!important;width:14px!important;height:14px!important;
+}
+@media(min-width:851px){
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) .header-account,
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #accountActions{
+  align-items:center!important;
+ }
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileIdentity:not([hidden]),
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileEmblem:not([hidden]),
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #accountActions>:is(button,#tmtLang),
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #tmtLangToggle{
+  align-self:center!important;margin-block:0!important;
+ }
+}
