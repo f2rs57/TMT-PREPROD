@@ -16,7 +16,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
  const expires=Math.floor(Date.now()/1000)+3600;
  const jwt=[{alg:'HS256',typ:'JWT'},{sub:account,iss:API+'/auth/v1',exp:expires,role:'authenticated',is_anonymous:true}].map(x=>Buffer.from(JSON.stringify(x)).toString('base64url')).join('.')+'.synthetic-signature';
  let offline=false,signups=0;const writes=[],unexpected=[],errors=[],linkOps=[];
- const routeHandler=async route=>{
+ const routeHandler=async (route,admin=false)=>{
   const req=route.request(),u=new URL(req.url()),method=req.method(),headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS,PATCH'};
   const json=(value,status=200)=>route.fulfill({json:value,status,headers});
   if(u.origin===API){
@@ -26,7 +26,8 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
    if(u.pathname==='/auth/v1/user')return json({id:account,is_anonymous:true});
    const endpoint=u.pathname.replace(/^\/rest\/v1\//,'');
    if(endpoint==='rpc/tmt_open_count_v162')return json(null);
-   if(endpoint==='rpc/t9a_is_admin')return json(false);
+   if(endpoint==='rpc/t9a_is_admin')return json(admin===true);
+   if(admin===true&&['rpc/tmt_demo_list_v14','rpc/tmt_report_list_v14','rpc/t9a_list_invitations'].includes(endpoint))return json([]);
    if(endpoint==='rpc/t9a_create_shared_link'){const b=req.postDataJSON();assert.equal(b.p_team,own);assert.equal(b.p_captain,ours[0].id);linkOps.push('create');return json([{token:'b'.repeat(64)}]);}
    if(endpoint==='rpc/t9a_revoke_shared_link'){assert.equal(req.postDataJSON().p_team,own);linkOps.push('revoke');return json(null);}
    if(endpoint==='rpc/tmt_demo_open_v14'){assert.equal(req.postDataJSON().p_token,token);return json({tournament_id:t,team_id:own,away_id:away});}
@@ -197,6 +198,60 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
    }finally{await normal.close();}
   }
   await normalWorkspace('captain',{width:390,height:844});await normalWorkspace('player',{width:320,height:640});
+  // R36: the actual admin selector must open a local profile, without server access.
+  const adminState={access_token:jwt,refresh_token:'synthetic-refresh',expires_at:expires,user:{id:account,is_anonymous:true}};
+  const adminCtx=await browser.newContext({viewport:{width:1440,height:900},locale:'en-GB',serviceWorkers:'allow',reducedMotion:'reduce',storageState:{cookies:[],origins:[{origin:new URL(HOME).origin,localStorage:[{name:'tmt-preprod:testabc:v1:session',value:JSON.stringify(adminState)}]}]}});
+  try{
+   await adminCtx.addInitScript(()=>{if(window===window.top){const d=Object.getOwnPropertyDescriptor(Navigator.prototype,'serviceWorker');if(d?.configurable)delete Navigator.prototype.serviceWorker;}});
+   const adminPage=await adminCtx.newPage();adminPage.on('pageerror',e=>errors.push(String(e)));
+   const previewRequests=[];
+   await adminCtx.route('**/*',async route=>{
+    if(new URL(route.request().url()).origin===API&&route.request().frame().page()!==adminPage){previewRequests.push(route.request().url());return route.abort();}
+    return routeHandler(route,true);
+   });
+   await adminPage.goto(HOME+'?admin=1',{waitUntil:'domcontentloaded'});
+   await adminPage.locator('#adminTabDemos').waitFor({state:'visible',timeout:20000});await adminPage.locator('#adminTabDemos').click();
+   await adminPage.locator('#previewTournament option[value="'+t+'"]').waitFor({state:'attached'});
+   await adminPage.locator('#previewTournament').selectOption(t);await adminPage.locator('#previewTeam').selectOption(own);
+   const options=await adminPage.locator('#previewPlayer option').allTextContents();
+   assert(options.some(s=>s.includes('A0')&&s.includes('Captain')));assert(options.some(s=>s.includes('A1')&&s.includes('Player')));
+   const sourceSession=await adminPage.evaluate(()=>localStorage.getItem(TMTPreprod.prefix+'session'));
+   const originalEstimates=JSON.stringify(estimates);
+   for(const role of ['captain','player']){
+    const player=ours[role==='captain'?0:1];
+    await adminPage.locator('#previewPlayer').selectOption(player.id);
+    const opened=adminCtx.waitForEvent('page');await adminPage.locator('#previewLaunch').click();const p=await opened;p.on('pageerror',e=>errors.push(String(e)));
+    await p.waitForURL(/#admin-preview=/);await p.locator('#teamRoster .r35-roster-row').first().waitFor({state:'visible',timeout:20000});
+    assert.equal(await p.locator('#teamOverviewTitle').textContent(),'Alpha');
+    const info=await p.evaluate(()=>({role:who().role,player:who().player_id,admin:data.admin,local:!!localDemo,opener:!!window.opener,previewKeys:Object.keys(localStorage).filter(k=>k.includes('admin-preview')),seed:sessionStorage.getItem(adminPreviewSeedKey(adminPreviewId))}));
+    assert.equal(info.role,role);assert.equal(info.player,player.id);assert.equal(info.admin,false);assert.equal(info.local,true);assert.equal(info.opener,false);assert.deepEqual(info.previewKeys,[]);
+    assert(!info.seed.includes(jwt)&&!info.seed.includes('synthetic-refresh'),'preview seed includes session credentials');
+    assert.deepEqual(await p.locator('#workspaceTabs [role=tab]:visible').evaluateAll(nodes=>nodes.map(n=>n.id)),['tabTeam','tabRound','tabEstimates','tabSummary',...(role==='captain'?['tabPairing']:[])]);
+    assert.equal(await p.locator('#invites').isVisible(),role==='captain');
+    if(role==='captain'){assert(await p.locator('#inviteTeam').isDisabled());assert(await p.locator('#revokeTeam').isDisabled());}
+    await p.locator('#tabRound').click();await p.locator('#captainControls').waitFor({state:'visible'});
+    assert.equal(await p.locator('#deploy').inputValue(),'Frontline Clash');
+    assert.equal(await p.locator('#deploy').isDisabled(),role==='player');
+    if(role==='captain'){await p.locator('#deploy').selectOption('Bottleneck');await p.locator('#saveRound').click();await p.waitForFunction(()=>round().deployment==='Bottleneck');}
+    await p.locator('#tabEstimates').click();
+    const cell=p.locator('.foe[data-tmt-estimate-player="'+player.id+'"][data-tmt-estimate-opponent="'+theirs[0].id+'"]');
+    await cell.click();await p.locator('#estimateDialog[open]').waitFor();await p.locator('#scores button').filter({hasText:/^0-3$/}).click();
+    await p.waitForFunction(({mid,pid,qid})=>value(mid,pid,qid)==='0-3',{mid:m,pid:player.id,qid:theirs[0].id});
+    await p.reload({waitUntil:'domcontentloaded'});await p.locator('#teamPanel').waitFor({state:'visible',timeout:20000});
+    assert.equal(await p.evaluate(({mid,pid,qid})=>value(mid,pid,qid),{mid:m,pid:player.id,qid:theirs[0].id}),'0-3');
+    assert.equal(await p.evaluate(()=>round().deployment),role==='captain'?'Bottleneck':'Frontline Clash');
+    await p.close();
+   }
+   assert.deepEqual(previewRequests,[],'admin previews must never call Supabase');
+   assert.equal(JSON.stringify(estimates),originalEstimates,'preview modified source estimates');
+   assert.equal(await adminPage.evaluate(()=>localStorage.getItem(TMTPreprod.prefix+'session')),sourceSession,'preview altered admin session');
+   assert.equal(await adminPage.evaluate(()=>Object.keys(sessionStorage).filter(k=>k.includes('admin-preview')).length),0,'preview seed leaked into parent tab');
+   // A copied/expired preview URL has no transferable credentials or source data.
+   const missing=await adminCtx.newPage();await missing.goto(HOME+'#admin-preview=12345678-1234-1234-1234-123456789abc');
+   await missing.locator('#demoUnavailable').waitFor({state:'visible'});assert.match(await missing.locator('#demoUnavailableText').textContent(),/Preview unavailable/);await missing.close();
+   assert.deepEqual(previewRequests,[]);
+   console.log('PASS R36 admin profile selector: captain/player, separate tabs, local edits/reload, no server requests, unchanged admin session, absent seed rejected');
+  }finally{await adminCtx.close();}
   assert.deepEqual(linkOps,['create','revoke'],'only the captain may manage the synthetic link');
   assert.equal(writes.length,3,'navigation must not create estimate writes');
   assert.deepEqual(errors,[],'browser errors');assert.deepEqual(unexpected,[],'unexpected requests');

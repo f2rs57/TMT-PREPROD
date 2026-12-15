@@ -23,3 +23,8 @@
  .r35-roster-row{padding:8px 10px;}
  .team-workspace #captainMatchForm{flex-wrap:wrap;}
 }
+
+/* R36: compact admin profile selector, no changes to the existing tab system. */
+.r36-preview-panel{margin:0 0 18px;padding:12px 0 16px;border-bottom:1px solid var(--line);}
+.r36-preview-panel h3{margin:0 0 4px;}.r36-preview-panel p{margin:0 0 10px;}.r36-preview-fields{grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end;}.r36-preview-fields select{width:100%;min-width:0;}
+@media(max-width:700px){.r36-preview-fields{grid-template-columns:repeat(2,minmax(0,1fr));}.r36-preview-fields label:first-child{grid-column:1/-1;}.r36-preview-fields #previewLaunch{grid-column:1/-1;}}
