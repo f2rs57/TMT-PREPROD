@@ -234,3 +234,44 @@ html body.team-workspace #r35TeamAccessHost #teamInvite>button{width:100%;height
 #teamRoster .r48-roster-access small{font-size:11px;min-width:0;}
 #teamRoster .r48-roster-access .r48-revoke-member{font-size:11px!important;min-height:26px!important;height:auto!important;padding:2px 6px!important;margin:0!important;color:#9e4141;white-space:nowrap;box-shadow:none;background:transparent;border:0;}
 #teamRoster .r48-roster-access .r48-revoke-member:disabled{opacity:.55;}
+
+/* R49: uniform roster footers, common round data axes, link status with its own controls. */
+#teamRoster .r48-roster-access{box-sizing:border-box;min-height:32px;align-self:end;}
+#teamRoster .r49-access-status{display:flex;align-items:center;gap:6px;min-width:0;line-height:1.25;}
+#teamRoster .r49-access-mark{box-sizing:border-box;display:inline-grid;place-items:center;flex:0 0 14px;width:14px;height:14px;border:1px solid currentColor;border-radius:50%;font-size:10px;font-weight:700;line-height:1;}
+#teamRoster .r49-access-checked{color:#55734a;}
+html body.team-workspace:not(.captain-workspace) #captainControls .r45-round-heading{margin:0 0 16px!important;padding:0!important;}
+html body.team-workspace #playerRoundReadout{margin:0!important;padding:0!important;}
+html body.team-workspace #playerRoundReadout .r49-round-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;margin:0!important;padding:0!important;align-items:start;}
+html body.team-workspace #playerRoundReadout .r49-round-grid>div{min-width:0;margin:0!important;padding:0!important;}
+html body.team-workspace #playerRoundReadout .r49-round-grid dt{margin:0 0 5px!important;line-height:1.35;}
+html body.team-workspace #playerRoundReadout .r49-round-grid dd{margin:0!important;line-height:1.4;}
+html body.team-workspace #playerRoundPending{margin:14px 0 0!important;}
+@media(max-width:600px){html body.team-workspace #playerRoundReadout .r49-round-grid{grid-template-columns:minmax(0,1fr);gap:12px;}}
+html body.team-workspace #r35TeamAccessHost #r48LinkStatus{order:2;align-self:flex-start;text-align:left;display:flex;align-items:center;gap:6px;margin:0 0 5px;font-weight:600;}
+html body.team-workspace #r35TeamAccessHost #r48LinkStatus[hidden]{display:none!important;}
+html body.team-workspace #r35TeamAccessHost #r48LinkStatus::before{content:'';box-sizing:border-box;width:12px;height:12px;border:1px solid currentColor;border-radius:50%;display:inline-grid;place-items:center;font-size:9px;}
+html body.team-workspace #r35TeamAccessHost #r48LinkStatus.r48-link-active::before{content:'✓';}
+
+/* R49: matching headings and three equal field columns for both round roles. */
+html body.team-workspace:not(.captain-workspace) #captainControls>.r45-round-heading{display:none!important;}
+html body.team-workspace #playerRoundReadout .r49-round-grid{gap:12px;}
+html body.team-workspace #playerRoundReadout .r49-round-group h2,
+html body.team-workspace #captainControls .r45-round-heading h2,
+html body.team-workspace #captainControls .scenario-heading h2{font-size:clamp(18px,2vw,24px)!important;line-height:1.25!important;margin:0!important;}
+html body.team-workspace #playerRoundReadout .r49-round-group h2{margin-bottom:12px!important;}
+html body.team-workspace #playerRoundReadout .r49-scenarios-group{grid-column:span 2;}
+html body.team-workspace #playerRoundReadout .r39-round-scenarios{gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));}
+html body.team-workspace.captain-workspace #captainControls:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start;}
+html body.team-workspace.captain-workspace #captainControls>.r45-round-heading{grid-column:1;grid-row:1;margin:0!important;padding:0!important;}
+html body.team-workspace.captain-workspace #captainMatchForm{grid-column:1;grid-row:2;}
+html body.team-workspace.captain-workspace #captainControls>.scenario-panel{grid-column:2/4;grid-row:1/3;min-width:0;margin:0!important;padding:0!important;border:0!important;}
+html body.team-workspace.captain-workspace #captainControls .scenario-heading{margin:0 0 12px!important;padding:0!important;align-items:baseline;}
+html body.team-workspace.captain-workspace #captainControls .r47-round-actions{grid-column:1/-1;margin:0!important;}
+@media(max-width:760px){
+ html body.team-workspace #playerRoundReadout .r49-round-grid{grid-template-columns:minmax(0,1fr);}
+ html body.team-workspace #playerRoundReadout .r49-scenarios-group{grid-column:1;}
+ html body.team-workspace.captain-workspace #captainControls:not([hidden]){grid-template-columns:minmax(0,1fr);}
+ html body.team-workspace.captain-workspace #captainControls>.r45-round-heading,html body.team-workspace.captain-workspace #captainMatchForm,html body.team-workspace.captain-workspace #captainControls>.scenario-panel{grid-column:1;grid-row:auto;}
+}
+@media(max-width:480px){html body.team-workspace #playerRoundReadout .r39-round-scenarios{grid-template-columns:minmax(0,1fr);}}

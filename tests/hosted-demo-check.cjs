@@ -167,6 +167,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     const captain=role==='captain',ids=['tabTeam','tabRound','tabEstimates','tabSummary',...(captain?['tabPairing']:[])];
     assert.deepEqual(await p.locator('#workspaceTabs [role=tab]:visible').evaluateAll(nodes=>nodes.map(n=>n.id)),ids);
     assert.equal(await p.locator('#teamRoster .r35-roster-row').count(),6);
+    assert.equal(await p.locator('#teamRoster .r49-access-mark').count(),6,'uniform access indicator for all roster cards');
     assert.equal(await p.locator('#teamOverviewTitle').textContent(),'Alpha');
     assert(!(await p.locator('#workspaceRoundSlot').isVisible()),'round selector must be absent on team');
     assert(await p.locator('#a16GuideButton').isVisible(),'preparation guide must remain accessible');
@@ -211,6 +212,9 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
      assert.equal(await p.locator('#playerRoundOpponent').textContent(),'Beta');
      assert.equal(await p.locator('#playerRoundDeploy').textContent(),'Frontline Clash');
      assert.equal(await p.locator('#playerRoundPrimary').textContent(),'Secure Targets');
+     const roundGrid=await p.locator('.r49-round-grid').evaluate(n=>({columns:getComputedStyle(n).gridTemplateColumns.split(' ').length,viewport:innerWidth,positions:[...n.querySelectorAll('dt')].map(c=>c.getBoundingClientRect().top)}));
+     assert.equal(roundGrid.columns,roundGrid.viewport>760?3:1);
+     if(roundGrid.columns===3)assert(Math.max(...roundGrid.positions)-Math.min(...roundGrid.positions)<=1,'round information aligned');
      assert(!(await p.locator('#playerRoundPending').isVisible()));
      // Server fixture allocates a round, but does not publish an encounter yet.
      tables.t9a_tournaments[0].round_count=2;
