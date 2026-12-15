@@ -356,3 +356,18 @@ html body main>header #profileName>.r02-status[data-chain-visible=false] .r02-ca
 html body main>header #profileName>.r02-status[data-chain-visible=false] .r02-cache-lock svg{width:16px!important;height:16px!important;}
 html body main>header #profileName>.r02-status[data-chain-visible=true][data-local-cache=true] .r02-glyph{left:0!important;top:3px!important;bottom:auto!important;}
 html body main>header #profileName>.r02-status[data-chain-visible=true][data-local-cache=true] .r02-cache-lock{right:0!important;bottom:0!important;left:auto!important;top:auto!important;}
+
+/* R59 — one stable connection-symbol axis, common header control spacing. */
+html body main>header #profileName>.r02-status .r02-glyph,
+html body main>header #profileName>.r02-status[data-local-cache=false] .r02-glyph,
+html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileName>.r02-status[data-local-cache=false] .r02-glyph,
+html body main>header #profileName>.r02-status[data-chain-visible=true][data-local-cache=true] .r02-glyph{
+ left:3px!important;top:3px!important;bottom:auto!important;
+}
+html body main>header #profileName>.r02-status{align-self:center!important;}
+@media(min-width:851px){
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) .header-account,
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #accountActions{gap:8px!important;align-items:center!important;}
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileIdentity .profile-text{justify-content:center!important;align-items:flex-end!important;gap:2px!important;}
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #accountActions>:is(#refresh,#logout,#demoPause){margin:0!important;align-self:center!important;}
+}

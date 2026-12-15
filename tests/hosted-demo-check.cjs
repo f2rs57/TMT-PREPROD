@@ -86,10 +86,12 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
   assert(!(await page.locator('#invites').isVisible()),'demo must not expose real invitations');
   const restart=page.locator('.a28-restart');await restart.waitFor({state:'visible',timeout:20000});
   assert(!(await page.locator('.a28-tip').isVisible()),'restored session unexpectedly launched the guide');
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await restart.click();await step(3);assert.equal(signups,0);
   await page.waitForFunction(()=>{const l=document.querySelector('.a28-layer');return l.classList.contains('a58-enter')&&getComputedStyle(l).visibility==='visible'&&l.querySelectorAll('svg>g>rect').length>0;});
   // The animated overlay retains real, viewport-clipped geometry.
   const overlayBounds=await page.locator('.a28-layer').evaluate(l=>{const s=l.querySelector(':scope>svg'),v=s.viewBox.baseVal;return [...s.querySelectorAll(':scope>g>rect')].every(r=>+r.getAttribute('x')>=-.5&&+r.getAttribute('y')>=-.5&&+r.getAttribute('x')+ +r.getAttribute('width')<=v.width+.5&&+r.getAttribute('y')+ +r.getAttribute('height')<=v.height+.5);});assert(overlayBounds,'spotlight must remain within its real viewport');
+  await page.emulateMedia({reducedMotion:'reduce'});
   // R52: live targets follow the responsive round layout.
   const roundTarget=()=>page.evaluate(()=>{const t=TMPTour.roundTargets();return {key:t.key,valid:t.els.every(e=>e.parts?e.parts.some(p=>p?.getClientRects().length):e?.getClientRects().length),fallback:t.fallback.map(e=>e?.id)};});
   let rt=await roundTarget();assert(rt.valid);assert.match(rt.key,/wide/);assert(rt.fallback.includes('validateRound'));
@@ -296,10 +298,13 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     const icon=document.querySelector('#r02Status'),old=icon.dataset.localCache;
     icon.dataset.localCache='false';const y0=rect('#r02Status .r02-glyph').y;
     icon.dataset.localCache='true';const y1=rect('#r02Status .r02-glyph').y;icon.dataset.localCache=old;
-    return {centers:['#profileIdentity .profile-text','#refresh','#logout','#tmtLangToggle'].map(s=>center(rect(s))),y0,y1};
+    const glyph=rect('#r02Status .r02-glyph'),pseudo=rect('#profileName .r02-pseudo'),refresh=rect('#refresh'),logout=rect('#logout'),lang=rect('#tmtLangToggle');
+    return {centers:['#profileIdentity .profile-text','#refresh','#logout','#tmtLangToggle'].map(s=>center(rect(s))),y0,y1,pseudoAxis:Math.abs(center(glyph)-center(pseudo)),actionGap:logout.left-refresh.right,languageGap:lang.left-logout.right};
    });
    assert(Math.max(...headerGeometry.centers)-Math.min(...headerGeometry.centers)<=2,'header axis '+JSON.stringify(headerGeometry));
    assert(Math.abs(headerGeometry.y0-headerGeometry.y1)<=.1,'status glyph moved '+JSON.stringify(headerGeometry));
+   assert(headerGeometry.pseudoAxis<=1,'nickname and glyph center '+JSON.stringify(headerGeometry));
+   assert(Math.abs(headerGeometry.actionGap-headerGeometry.languageGap)<=2,'equal horizontal control gaps '+JSON.stringify(headerGeometry));
    // Clicking the connection status exposes the five existing symbols without changing state.
    // Seed only synthetic Cache Storage entries. No network or real user data.
    const expectedCache=await adminPage.evaluate(async()=>{
