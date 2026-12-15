@@ -167,7 +167,8 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     const captain=role==='captain',ids=['tabTeam','tabRound','tabEstimates','tabSummary',...(captain?['tabPairing']:[])];
     assert.deepEqual(await p.locator('#workspaceTabs [role=tab]:visible').evaluateAll(nodes=>nodes.map(n=>n.id)),ids);
     assert.equal(await p.locator('#teamRoster .r35-roster-row').count(),6);
-    assert.equal(await p.locator('#teamRoster .r49-access-mark').count(),6,'uniform access indicator for all roster cards');
+    assert.equal(await p.locator('#teamRoster .r49-access-status').count(),6,'uniform textual access status for all roster cards');
+    assert.equal(await p.locator('#teamRoster .r49-access-mark').count(),0,'no access pictogram');
     assert.equal(await p.locator('#teamOverviewTitle').textContent(),'Alpha');
     assert(!(await p.locator('#workspaceRoundSlot').isVisible()),'round selector must be absent on team');
     assert(await p.locator('#a16GuideButton').isVisible(),'preparation guide must remain accessible');
@@ -372,7 +373,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
       assert.equal(await p.locator('#teamRoster .r48-roster-access').count(),6);
       const borders=await p.evaluate(()=>['#teamPanel','#invites'].map(s=>getComputedStyle(document.querySelector(s)).borderBottomWidth));
       assert.deepEqual(borders,['0px','1px']);
-     await p.locator('#revokeTeam').click();assert(!(await p.locator('#inviteResult').isVisible()));
+     p.once('dialog',d=>d.accept());await p.locator('#revokeTeam').click();assert(!(await p.locator('#inviteResult').isVisible()));
      await p.locator('#inviteTeam').click();assert(await p.locator('#inviteResult').isVisible());
      const regenerated=await p.locator('#inviteLink').inputValue();assert.notEqual(original,regenerated);assert.equal(new URL(regenerated).hostname,'example.invalid');
     }

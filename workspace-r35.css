@@ -238,8 +238,6 @@ html body.team-workspace #r35TeamAccessHost #teamInvite>button{width:100%;height
 /* R49: uniform roster footers, common round data axes, link status with its own controls. */
 #teamRoster .r48-roster-access{box-sizing:border-box;min-height:32px;align-self:end;}
 #teamRoster .r49-access-status{display:flex;align-items:center;gap:6px;min-width:0;line-height:1.25;}
-#teamRoster .r49-access-mark{box-sizing:border-box;display:inline-grid;place-items:center;flex:0 0 14px;width:14px;height:14px;border:1px solid currentColor;border-radius:50%;font-size:10px;font-weight:700;line-height:1;}
-#teamRoster .r49-access-checked{color:#55734a;}
 html body.team-workspace:not(.captain-workspace) #captainControls .r45-round-heading{margin:0 0 16px!important;padding:0!important;}
 html body.team-workspace #playerRoundReadout{margin:0!important;padding:0!important;}
 html body.team-workspace #playerRoundReadout .r49-round-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;margin:0!important;padding:0!important;align-items:start;}
