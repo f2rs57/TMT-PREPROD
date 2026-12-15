@@ -1,10 +1,14 @@
 # TMT — Team Matchup Tool | PREPROD
 
-**Beta 0.17.13 — R43 (candidat PREPROD)** · environnement de recette, distinct de la production.
+**Beta 0.17.14 — R44 (candidat PREPROD)** · environnement de recette, distinct de la production.
 
 [Ouvrir PREPROD](https://f2rs57.github.io/TMT-PREPROD/) · [Ouvrir PROD](https://t9a.tmt-pairing.com/)
 
 Outil communautaire de préparation des tournois par équipes de The 9th Age : listes d'armée, matrices d'estimations, appariements, recommandations stratégiques et synchronisation des équipes.
+
+## R44 — roster trois colonnes
+- Trois médaillons de largeur égale sur grand écran dans les limites du bandeau des onglets ; deux sur tablette et un sur téléphone. Axe R43 conservé.
+- Retour R43 : `1e678b5ddf3774e30cbe43c5622db657f496405d`.
 
 ## R43 — axe commun des onglets et roster deux colonnes
 - Panneaux Équipe et Ronde sur les mêmes limites latérales que le bandeau d'onglets ; largeur maximale 1120 px.
