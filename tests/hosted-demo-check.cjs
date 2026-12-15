@@ -330,7 +330,21 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     assert(!info.seed.includes(jwt)&&!info.seed.includes('synthetic-refresh'),'preview seed includes session credentials');
     assert.deepEqual(await p.locator('#workspaceTabs [role=tab]:visible').evaluateAll(nodes=>nodes.map(n=>n.id)),['tabTeam','tabRound','tabEstimates','tabSummary',...(role==='captain'?['tabPairing']:[])]);
     assert.equal(await p.locator('#invites').isVisible(),role==='captain');
-    if(role==='captain'){assert(await p.locator('#inviteTeam').isDisabled());assert(await p.locator('#revokeTeam').isDisabled());}
+    assert(await p.locator('#teamRoster .r35-assigned').filter({hasText:'Access activated'}).count()>=1);
+    if(role==='captain'){
+     assert(!(await p.locator('#inviteTeam').isDisabled()));assert(!(await p.locator('#revokeTeam').isDisabled()));
+     assert(await p.locator('#inviteResult').isVisible());
+     const original=await p.locator('#inviteLink').inputValue();assert.equal(new URL(original).hostname,'example.invalid');
+     const geometry=await p.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {field:r('#captainPlayer').bottom,create:r('#inviteTeam').bottom,revoke:r('#revokeTeam').bottom,left:r('#captainPlayer').left,roster:r('#teamRoster').left,link:r('#inviteLink').left,linkBottom:r('#inviteLink').bottom,copyBottom:r('#copyLink').bottom};});
+     assert(Math.abs(geometry.field-geometry.create)<=2&&Math.abs(geometry.field-geometry.revoke)<=2,'access action axes '+JSON.stringify(geometry));
+     assert(Math.abs(geometry.left-geometry.roster)<=2&&Math.abs(geometry.link-geometry.roster)<=2,'access left axis '+JSON.stringify(geometry));
+     assert(Math.abs(geometry.linkBottom-geometry.copyBottom)<=2,'copy action axis '+JSON.stringify(geometry));
+     const borders=await p.evaluate(()=>['#teamPanel','#invites','#members .row:last-child'].map(s=>getComputedStyle(document.querySelector(s)).borderBottomWidth));
+     assert.deepEqual(borders,['0px','0px','0px']);
+     await p.locator('#revokeTeam').click();assert(!(await p.locator('#inviteResult').isVisible()));
+     await p.locator('#inviteTeam').click();assert(await p.locator('#inviteResult').isVisible());
+     const regenerated=await p.locator('#inviteLink').inputValue();assert.notEqual(original,regenerated);assert.equal(new URL(regenerated).hostname,'example.invalid');
+    }
     await p.locator('#tabRound').click();await p.locator('#captainControls').waitFor({state:'visible'});
     const roundAxis=await p.evaluate(()=>{const n=$('workspaceTabs').getBoundingClientRect(),r=$('captainControls').getBoundingClientRect();return {nav:[n.left,n.right],panel:[r.left,r.right]};});
     assert(roundAxis.nav.every((x,i)=>Math.abs(x-roundAxis.panel[i])<=2),'round panel axis '+JSON.stringify(roundAxis));
