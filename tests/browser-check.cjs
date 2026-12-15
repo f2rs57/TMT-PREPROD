@@ -40,7 +40,13 @@ async function check(browser,width,height){
   await page.goto(HOME,{waitUntil:'domcontentloaded'});
   assert(await page.evaluate(()=>!('serviceWorker' in navigator)),'Service worker API must be disabled only for this UI suite');
   await page.locator('#publicDemo .a27-card').first().waitFor({state:'visible',timeout:15000});
-  assert.equal(await page.locator('#publicDemo .a27-card').count(),2);
+  await page.locator('#publicDemo input[value="'+catalogue[0].token+'"]').waitFor({state:'visible',timeout:15000});
+  const cards=page.locator('#publicDemo .a27-card input');
+  assert.deepEqual(await cards.evaluateAll(es=>es.map(e=>e.value)),['offline:8','offline:6',catalogue[0].token,catalogue[1].token]);
+  for(const size of [6,8])assert(await page.locator('#publicDemo input[value="offline:'+size+'"]').isDisabled(),'Local entry requires an active verified SW');
+  for(const row of catalogue.slice(0,2))assert(!(await page.locator('#publicDemo input[value="'+row.token+'"]').isDisabled()),'Hosted entry available with server');
+  assert.match(await page.locator('#publicDemo .a27-card').first().innerText(),/Autonomous demo/);
+  assert.match(await page.locator('#publicDemo .a27-card').nth(2).innerText(),/Hosted demo/);
   assert.equal(await page.locator('#publicDemo .a30-flow-step').count(),5);
   assert.equal(await page.locator('#publicDemo .a30-preview').count(),5);
   assert(await page.locator('#tmtPublicAdminAccess').isVisible());
@@ -60,7 +66,7 @@ async function check(browser,width,height){
   for(const r of footer.slice(0,2)){near(r.w,48);near(r.h,48);}near(footer[0].y,footer[1].y);near((footer[0].x+24+footer[1].x+24)/2,footer[2].x+.5);
   const buttons=page.locator('#publicDemo .a27-actions button');assert.equal(await buttons.count(),2);assert(await buttons.nth(1).isDisabled());
   await buttons.first().click();await page.locator('.a28-tip').waitFor({state:'visible'});assert(await page.locator('.a28-foot button.primary').isDisabled());
-  await page.locator('#publicDemo .a27-card input').first().check();assert(!(await page.locator('.a28-foot button.primary').isDisabled()));
+  await page.locator('#publicDemo input[value="'+catalogue[0].token+'"]').check();assert(!(await page.locator('.a28-foot button.primary').isDisabled()));
   await page.locator('.a28-foot button.primary').click();assert.match(await page.locator('.a28-kicker').innerText(),/2\s*\/\s*19/);
   await page.keyboard.press('Escape');assert(!(await page.locator('.a28-tip').isVisible()));
   await page.locator('#tmtSupport').click();await page.locator('#tmtSupportDialog[open]').waitFor();assert.match(await page.locator('#tmtSupportDialog .tmt-support-paypal').getAttribute('href'),/^https:\/\/paypal\.me\//);await page.locator('#tmtSupportDialog .tmt-support-close').click();
@@ -176,6 +182,8 @@ async function checkPwa(browser){
    const c=await caches.open(names[0]);return {name:names[0],paths:(await c.keys()).map(r=>new URL(r.url).pathname)};
   });
   assert.equal(cache.paths.length,67);
+  await controlled.waitForFunction(()=>[6,8].every(n=>{const e=document.querySelector('#publicDemo input[value="offline:'+n+'"]');return e&&!e.disabled;}),null,{timeout:60000});
+  assert(await controlled.evaluate(()=>!!navigator.serviceWorker.controller));
   for(const p of ['/index.html','/strategy-preview.html','/pairing-preview.html','/privacy.html','/secours.html','/app.js','/pairing-engine.js'])assert(cache.paths.includes(p),'Missing '+p);
   offline=true;await ctx.setOffline(true);const before=served;
   const offlineURL=origin+'/?offline=1';const [res]=await Promise.all([controlled.waitForResponse(r=>r.url()===offlineURL&&r.request().isNavigationRequest()),controlled.waitForURL(offlineURL),controlled.evaluate(url=>location.assign(url),offlineURL)]);assert(res.fromServiceWorker(),'Offline shell must come from the service worker');

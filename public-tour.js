@@ -144,7 +144,7 @@ function pvStrategy(){
  const frame=pv('iframe','a42-real-strategy');
  frame.title=ht('strategyPreview')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
- frame.src='./strategy-preview.html?v=0.17-preprod-20261215-r25&lang='+encodeURIComponent(TMTI18n.lang);
+ frame.src='./strategy-preview.html?v=0.17-preprod-20261215-r26&lang='+encodeURIComponent(TMTI18n.lang);
  return frame;
 }
 function pvPairing(){
@@ -152,7 +152,7 @@ function pvPairing(){
  const frame=pv('iframe','a35-real-pairing');
  frame.title=ht('pairing')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
- frame.src='./pairing-preview.html?v=0.17-preprod-20261215-r25&lang='+encodeURIComponent(TMTI18n.lang);
+ frame.src='./pairing-preview.html?v=0.17-preprod-20261215-r26&lang='+encodeURIComponent(TMTI18n.lang);
  return frame;
 }
 let previewDialog=null,previewZoomStage=null,previewHeading=null,previewFocus=null;
@@ -245,7 +245,7 @@ async function renderCatalogue(rows,cached){
  for(const {r,ready,local} of entries){
   const label=make('label','a27-card'),radio=make('input');radio.type='radio';radio.name='public-demo';radio.value=r.token;radio.disabled=local?!ready:cached&&!ready;
   const copy=make('span','');copy.append(make('strong','',r.name.replace(/\s*[—–-]\s*Luxembourg$/i,'')),make('small','',r.team_size+' '+t('players')));
-  if(local)copy.append(make('small','',tr(['Données fictives · '+(ready?'prête hors ligne':'préparation du cache'),'Fictional data · '+(ready?'ready offline':'preparing cache'),'Fiktive Daten · '+(ready?'offline bereit':'Cache wird vorbereitet'),'Dati fittizi · '+(ready?'pronta offline':'preparazione cache'),'Datos ficticios · '+(ready?'lista sin conexión':'preparando caché'),'Dane fikcyjne · '+(ready?'gotowa offline':'przygotowanie pamięci')])));else if(cached||ready)copy.append(make('small','',cw(ready?'ready':'needed')));
+  if(local)copy.append(make('small','',tr(['Démo autonome · Données fictives · '+(ready?'prête hors ligne':'préparation du cache'),'Autonomous demo · Fictional data · '+(ready?'ready offline':'preparing cache'),'Autonome Demo · Fiktive Daten · '+(ready?'offline bereit':'Cache wird vorbereitet'),'Demo autonoma · Dati fittizi · '+(ready?'pronta offline':'preparazione cache'),'Demo autónoma · Datos ficticios · '+(ready?'lista sin conexión':'preparando caché'),'Demo autonomiczne · Dane fikcyjne · '+(ready?'gotowa offline':'przygotowanie pamięci')])));else copy.append(make('small','',tr(['Démo hébergée','Hosted demo','Gehostete Demo','Demo ospitata','Demo alojada','Demo hostowane'])+' · '+(cached||ready?cw(ready?'ready':'needed'):tr(['Connexion serveur','Server connection','Serververbindung','Connessione server','Conexión al servidor','Połączenie z serwerem']))));
   label.append(radio,copy);grid.append(label);
   if(previous===r.token&&!radio.disabled){radio.checked=true;selected=r.token;}
   radio.addEventListener('change',()=>{if(radio.disabled)return;selected=radio.value;launch.disabled=false;syncNext();});
@@ -253,7 +253,7 @@ async function renderCatalogue(rows,cached){
  loaded=true;launch.disabled=!selected;restart.disabled=!entries.some(({ready,local})=>local?ready:!cached||ready);syncNext();
  status.replaceChildren(document.createTextNode(offlineReady?tr(['Démonstrations autonomes prêtes hors ligne.','Autonomous demos ready offline.','Autonome Demos offline bereit.','Demo autonome pronte offline.','Demostraciones autónomas listas sin conexión.','Demonstracje autonomiczne gotowe offline.']):tr(['Préparation des démonstrations hors ligne.','Preparing offline demos.','Offline-Demos werden vorbereitet.','Preparazione demo offline.','Preparando demostraciones sin conexión.','Przygotowywanie demonstracji offline.'])));if(cached&&rows.length)status.append(make('small','',cw('cached')));if(cached&&navigator.onLine)status.append(b('retry',load));
 }
-async function offlineShellReady(){const sw=navigator.serviceWorker?.controller;if(!sw)return false;return new Promise(resolve=>{const c=new MessageChannel(),timer=setTimeout(()=>{c.port1.close();resolve(false);},1200);c.port1.onmessage=e=>{clearTimeout(timer);c.port1.close();resolve(e.data?.ready===true&&e.data.release==='0.17-preprod-20261215-r25');};try{sw.postMessage({type:'TMT_OFFLINE_READY'},[c.port2]);}catch{clearTimeout(timer);resolve(false);}});}
+async function offlineShellReady(){const sw=navigator.serviceWorker?.controller;if(!sw)return false;return new Promise(resolve=>{const c=new MessageChannel(),timer=setTimeout(()=>{c.port1.close();resolve(false);},1200);c.port1.onmessage=e=>{clearTimeout(timer);c.port1.close();resolve(e.data?.ready===true&&e.data.release==='0.17-preprod-20261215-r26');};try{sw.postMessage({type:'TMT_OFFLINE_READY'},[c.port2]);}catch{clearTimeout(timer);resolve(false);}});}
 let hostedRows=[],hostedCached=true;
 async function load(){
  if(loading)return;loading=true;await renderCatalogue(hostedRows,hostedCached);
