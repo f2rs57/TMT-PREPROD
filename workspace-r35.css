@@ -371,3 +371,23 @@ html body main>header #profileName>.r02-status{align-self:center!important;}
  html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileIdentity .profile-text{justify-content:center!important;align-items:flex-end!important;gap:2px!important;}
  html body:not(.invite-mode) main>header:not([data-lang-compact]) #accountActions>:is(#refresh,#logout,#demoPause){margin:0!important;align-self:center!important;}
 }
+
+/* R60 — shared heading and field rows; status messages never change the field axis. */
+@media(min-width:761px){
+ html body.team-workspace.captain-workspace #captainControls:not([hidden]){grid-template-rows:auto auto auto;align-items:start;}
+ html body.team-workspace.captain-workspace #captainControls>.scenario-panel{display:grid;grid-template-rows:subgrid;grid-row:1/3;row-gap:12px;align-self:stretch;}
+ html body.team-workspace.captain-workspace #captainControls>.scenario-panel:has(#scenarioState:not(:empty),#discardScenario:not([hidden])){grid-row:1/4;}
+ html body.team-workspace.captain-workspace #captainControls>.scenario-panel>.scenario-heading{grid-row:1;margin:0!important;}
+ html body.team-workspace.captain-workspace #captainControls>.scenario-panel>.grid{grid-row:2;align-self:start;align-items:start;}
+ html body.team-workspace.captain-workspace #captainControls>.scenario-panel>.row:last-child{grid-row:3;margin:0!important;align-self:start;flex-wrap:wrap;}
+ html body.team-workspace.captain-workspace #captainControls>#captainMatchForm{align-self:start;align-items:start;}
+ html body.team-workspace.captain-workspace #captainControls>.r47-round-actions{grid-row:4;}
+ html body.team-workspace.captain-workspace #captainControls:not(:has(#scenarioState:not(:empty),#discardScenario:not([hidden])))>.r47-round-actions{grid-row:3;}
+}
+@media(min-width:761px) and (max-width:1000px){
+ html body.team-workspace.captain-workspace #captainControls>.scenario-panel>.scenario-heading{flex-wrap:wrap;}
+}
+@media(max-width:760px){
+ html body.team-workspace.captain-workspace #captainControls>.scenario-panel>.scenario-heading{flex-wrap:wrap;row-gap:4px;}
+ html body.team-workspace.captain-workspace #captainControls>.scenario-panel>.row:last-child{flex-wrap:wrap;}
+}

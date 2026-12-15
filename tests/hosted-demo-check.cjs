@@ -207,10 +207,16 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
      await p.locator('#opponent').selectOption(away);
      await p.locator('#deploy').selectOption('Bottleneck');
      await p.locator('#primary').selectOption('Secure Targets');
+     // R60: a dirty scenario status must not shift any of the three desktop controls.
+     const previousViewport=p.viewportSize();await p.setViewportSize({width:1440,height:900});
+     const fieldAxes=()=>p.evaluate(()=>['opponent','deploy','primary'].map(id=>{const e=document.getElementById(id);return {field:e.getBoundingClientRect().top,label:e.closest('label').getBoundingClientRect().top};}));
+     const assertAxes=async()=>{const v=await fieldAxes();for(const k of ['field','label'])assert(Math.max(...v.map(x=>x[k]))-Math.min(...v.map(x=>x[k]))<=1.5,'round '+k+' axes '+JSON.stringify(v));};
+     await assertAxes();
      await p.locator('#validateRound').click();
      await p.waitForFunction(()=>!!match()&&round().deployment==='Bottleneck'&&!pendingContext()&&!roundValidating&&!busy);
      assert.equal(tables.t9a_matchups.filter(r=>r.round_number===2).length,1);
      assert.equal(tables.t9a_team_round_scenarios.filter(r=>r.round_number===2).length,1);
+     await assertAxes();await p.setViewportSize(previousViewport);
      await p.locator('#round').selectOption('1');await p.locator('#tabTeam').click();
      tables.t9a_tournaments[0].round_count=1;tables.t9a_rounds.pop();tables.t9a_matchups.pop();tables.t9a_team_round_scenarios.pop();
      await p.evaluate(()=>reload());
