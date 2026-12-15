@@ -843,6 +843,7 @@ function renderTeamOverview(w){
    const active=assigned.length>0,confirmedAbsent=(captain&&online&&!localDemo)||adminPreviewRequested;
    const access=el('div',null,'r48-roster-access'),status=el('small',null,active?'r35-assigned r49-access-status':'muted r49-access-status');
    status.textContent=TMTI18n.t(active?'Accès activé':confirmedAbsent?'Accès non activé':'Accès non confirmé');
+   if(active&&w?.role==='player'&&p.id===w.player_id){const own=el('span',' · '+TMTI18n.t('Mon profil'),'r55-own-label');status.append(own);}
    access.append(status);
    if(captain&&revocable.length&&p.id!==w?.player_id&&!isCaptain(p)){
     const revoke=el('button',TMTI18n.t('Révoquer'),'r48-revoke-member');revoke.type='button';revoke.disabled=(!!localDemo&&!adminPreviewRequested)||(!online&&!adminPreviewRequested);

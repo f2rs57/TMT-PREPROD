@@ -174,6 +174,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     assert.deepEqual(await p.locator('#workspaceTabs [role=tab]:visible').evaluateAll(nodes=>nodes.map(n=>n.id)),ids);
     assert.equal(await p.locator('#teamRoster .r35-roster-row').count(),6);
     assert.equal(await p.locator('#teamRoster .r49-access-status').count(),6,'uniform textual access status for all roster cards');
+    assert.equal(await p.locator('#teamRoster .r55-own-label').count(),captain?0:1,'own player access marked');
     assert.equal(await p.locator('#teamRoster .r49-access-mark').count(),0,'no access pictogram');
     assert.equal(await p.locator('#teamOverviewTitle').textContent(),'Alpha');
     assert(!(await p.locator('#workspaceRoundSlot').isVisible()),'round selector must be absent on team');
@@ -373,6 +374,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
      const original=await p.locator('#inviteLink').inputValue();assert.equal(new URL(original).hostname,'example.invalid');
       const geometry=await p.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {create:r('#inviteTeam').bottom,revoke:r('#revokeTeam').bottom,left:r('#inviteTeam').left,roster:r('#teamRoster').left,rosterTop:r('#teamRoster').top,accessBottom:r('#invites').bottom,link:r('#inviteLink').left,linkBottom:r('#inviteLink').bottom,copyBottom:r('#copyLink').bottom};});
       assert(Math.abs(geometry.create-geometry.revoke)<=2,'access action axes '+JSON.stringify(geometry));
+      const linkStatusAxis=await p.evaluate(()=>{const a=$('r48LinkStatus').getBoundingClientRect(),b=$('inviteTeam').getBoundingClientRect();return Math.abs((a.top+a.bottom-b.top-b.bottom)/2);});assert(linkStatusAxis<=2,'link status shares action row');
       assert(Math.abs(geometry.left-geometry.roster)<=2&&Math.abs(geometry.link-geometry.roster)<=2,'access left axis '+JSON.stringify(geometry));
       assert(geometry.accessBottom<geometry.rosterTop,'shared access must precede roster');
       assert(Math.abs(geometry.linkBottom-geometry.copyBottom)<=2,'copy action axis '+JSON.stringify(geometry));
