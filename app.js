@@ -960,7 +960,15 @@ function clearDemoResult(){$('demoResult').hidden=true;$('demoResultLabel').text
 function renderDemoList(){ $('legacyDemoManagement').hidden=true; $('demoList').replaceChildren(); }
 async function copyDemoLink(url){if(!url)throw Error(TMTI18n.t("Lien indisponible : renouvelle-le."));try{await navigator.clipboard.writeText(url);notify(TMTI18n.t("Lien de démonstration copié."));}catch{if(localDemo){notify(TMTI18n.t("Copie manuellement cette adresse : ")+url);return;}if(new URL(url,location.href).hash.includes('sandbox=')){window.prompt(TMTI18n.t("Copie manuellement le lien sélectionné."),url);return;}const input=$('demoLink');if(input.value!==url){input.value=url;$('demoResultLabel').textContent=TMTI18n.t("Lien de démonstration");$('demoResult').hidden=false;}input.focus();input.select();notify(TMTI18n.t("Copie manuellement le lien sélectionné."));}}
 $('copyDemo').onclick=()=>action(()=>copyDemoLink($('demoLink').value));
-$('loginForm').onsubmit=e=>{e.preventDefault();if(loggingIn||$('loginSubmit').disabled)return;loggingIn=true;updateFormButtons();action(async()=>{try{const j=await auth('token?grant_type=password',{email:$('email').value,password:$('password').value});$('password').value='';await acceptSession(j);await reload()}finally{loggingIn=false;updateFormButtons()}})};
+function loginFeedback(message=''){const e=$('loginFeedback');e.textContent=message;e.hidden=!message;}
+$('loginForm').onsubmit=async e=>{
+ e.preventDefault();if(loggingIn||!$('loginForm').reportValidity())return;
+ loggingIn=true;updateFormButtons();loginFeedback(TMTI18n.t('Connexion en cours…'));notify('');
+ try{const j=await auth('token?grant_type=password',{email:$('email').value.trim(),password:$('password').value});$('password').value='';$('email').value='';await acceptSession(j);await reload();loginFeedback();}
+ catch(error){loginFeedback(error.message||String(error));}
+ finally{loggingIn=false;updateFormButtons();}
+};
+$('loginForm').addEventListener('input',()=>{if(!loggingIn)loginFeedback();});
 $('accept').onclick=()=>{if(teamToken){void openTeamLink();return;}return action(async()=>{if(!/^[a-f0-9]{64}$/.test(inviteToken))throw Error(TMTI18n.t("Lien invalide"));await checkInvitationSession();if(params.has('demo')&&session&&!session.user.is_anonymous)throw Error(TMTI18n.t("Ouvre le lien de démonstration dans une fenêtre de navigation privée pour conserver ta session administrateur."));if(!session){await acceptSession(await auth('signup',{data:{}}))}const joined=await rpc('t9a_redeem_invitation',{p_token:inviteToken});await resumeAccess(joined?.[0]?.team_id,joined?.[0]?.player_id);location.replace(location.pathname+location.search)});};
 const resetDemo=document.createElement('button');resetDemo.type='button';resetDemo.hidden=!localDemo;resetDemo.textContent=['Réinitialiser la démo','Reset demo','Demo zurücksetzen','Reimposta demo','Restablecer demo','Zresetuj demo'][Math.max(0,['fr','en','de','it','es','pl'].indexOf(TMTI18n.lang))];$('logout').before(resetDemo);resetDemo.onclick=()=>action(async()=>{if(!localDemo||!confirm(resetDemo.textContent+' ?'))return;const ns=localDemoPrefix(),storage=localDemoStorage();for(const k of Object.keys(storage))if(k.startsWith(ns))storage.removeItem(k);if(adminPreviewRequested){location.reload();return;}const u=new URL(location.href);u.searchParams.set('offline-entry',String(localDemoSize));u.searchParams.set('offline-reset',uid());location.replace(u.href);});
 $('demoPause').textContent=offlineText('pause');
@@ -978,13 +986,13 @@ $('logout').onclick=()=>action(async()=>{if(!localDemo){if(ctxStore&&!ctxBlocked
 function releaseCanReload(){
  if(!navigator.onLine)return false;
  if(busy||flushing||ctxFlushing||scenarioBusy||linkBusy||demoBusy||managerBusy||supplementSaving||profileBusy||captainProfileBusy||recoveryStarting||importing||loggingIn||recoveryBlocked||ctxBlocked||demoUnavailable||window.TMT014?.busy?.()||window.PairingUI?.isOpen?.()||roundDrafts.size||Object.keys(queue).length||pendingContext()||off01QueueReadFailed||document.querySelector('dialog[open]')||document.querySelector('.a28-layer:not([hidden])'))return false;
- if(document.querySelector('#txt')?.files?.length||document.querySelector('#tname')?.value||document.querySelector('#demoName')?.value||[...document.querySelectorAll('#loginForm input')].some(e=>e.value))return false;
+ if(document.querySelector('#txt')?.files?.length||document.querySelector('#tname')?.value||document.querySelector('#demoName')?.value||(!$('login').hidden&&[...document.querySelectorAll('#loginForm input')].some(e=>e.value)))return false;
  // Unknown or other-account local work is never cleared by the version mechanism.
  if(session&&Object.keys(read(queueKey(),{})).length)return false;
  return !off01QueueReadFailed;
 }
 const releaseOptions={
- hostOK:prodHost,refreshData:()=>reload(),canReload:releaseCanReload,
+ hostOK:prodHost,refreshData:async()=>{if(!session||busy||recoveryStarting||!navigator.onLine||demoUnavailable)return false;await reload();return online&&!off01Failed;},canReload:releaseCanReload,
  canAutoReload:()=>!session&&!dynamicDemo&&!inviteToken&&!teamToken&&!matrixMode&&!location.hash&&new URLSearchParams(location.search).get('admin')!=='1'&&document.body.classList.contains('a30-public-home')&&document.visibilityState==='visible',
  notify:message=>notify(message),onPhase:setReleasePhase
 };
@@ -1028,7 +1036,7 @@ $('managerExecute').onclick=()=>void managerMutation('delete');
 $('chooseFiles').onclick=()=>$('txt').click();
 let importing=false,loggingIn=false;
 function checkTeamSize(players,size){if(![3,4,5,6,8].includes(size))throw Error(TMTI18n.t("Choisis un format de 3, 4, 5, 6 ou 8 joueurs."));const counts=new Map();for(const p of players)counts.set(p.team,(counts.get(p.team)||0)+1);if(!counts.size)throw Error(TMTI18n.t("Aucune équipe trouvée dans les fichiers TXT."));const wrong=[...counts].filter(([,n])=>n!==size);if(wrong.length)throw Error(TMTI18n.t("Format attendu : ")+size+TMTI18n.t(" joueurs par équipe. Vérifie les équipes suivantes :\n")+wrong.map(([name,n])=>name+' : '+n+TMTI18n.t(" joueur(s)")).join('\n'));}
-function updateFormButtons(){updateManagerButtons();$('createDemo').disabled=true;$('demoName').disabled=true;const n=Number($('nround').value);$('import').disabled=importing||!online||!data?.admin||!$('tname').value.trim()||!Number.isInteger(n)||n<1||n>100||![3,4,5,6,8].includes(Number($('teamSize').value))||!$('txt').files.length;$('loginSubmit').disabled=loggingIn||!$('email').value.trim()||!$('email').validity.valid||!$('password').value;$('inviteTeam').disabled=!!localDemo||!online||!$('captainPlayer').value;if(localDemo)$('revokeTeam').disabled=true;adminButtonStates();}
+function updateFormButtons(){updateManagerButtons();$('createDemo').disabled=true;$('demoName').disabled=true;const n=Number($('nround').value);$('import').disabled=importing||!online||!data?.admin||!$('tname').value.trim()||!Number.isInteger(n)||n<1||n>100||![3,4,5,6,8].includes(Number($('teamSize').value))||!$('txt').files.length;$('loginSubmit').disabled=loggingIn;$('loginSubmit').setAttribute('aria-busy',String(loggingIn));$('inviteTeam').disabled=!!localDemo||!online||!$('captainPlayer').value;if(localDemo)$('revokeTeam').disabled=true;adminButtonStates();}
 for(const id of ['tname','nround','teamSize','email','password','captainPlayer'])for(const event of ['input','change'])$(id).addEventListener(event,updateFormButtons);
 
 function showFiles(){const f=[...$('txt').files],label=f.length===0?TMTI18n.t("Aucun fichier sélectionné"):f.length===1?f[0].name:f.length+TMTI18n.t(" fichiers sélectionnés");$('fileNames').textContent=label;$('fileNames').title=f.map(x=>x.name).join(' · ');updateFormButtons();}

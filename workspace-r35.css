@@ -28,3 +28,26 @@
 .r36-preview-panel{margin:0 0 18px;padding:12px 0 16px;border-bottom:1px solid var(--line);}
 .r36-preview-panel h3{margin:0 0 4px;}.r36-preview-panel p{margin:0 0 10px;}.r36-preview-fields{grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end;}.r36-preview-fields select{width:100%;min-width:0;}
 @media(max-width:700px){.r36-preview-fields{grid-template-columns:repeat(2,minmax(0,1fr));}.r36-preview-fields label:first-child{grid-column:1/-1;}.r36-preview-fields #previewLaunch{grid-column:1/-1;}}
+
+/* R37: stable header axis, independent cache overlay and actionable feedback. */
+html body main>header #profileName>.r02-status .r02-glyph,
+html body main>header #profileName>.r02-status[data-local-cache=false] .r02-glyph,
+html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileName>.r02-status[data-local-cache=false] .r02-glyph{
+ top:3px!important;bottom:auto!important;left:0!important;
+}
+html body main>header #profileName>:is(.r02-pseudo,.tmt-player-name){align-self:center!important;}
+html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileName>:is(.r02-pseudo,.tmt-player-name){align-self:center!important;}
+@media(min-width:851px){
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) .header-account{align-items:center!important;}
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) .header-account #profileIdentity:not([hidden]){align-self:center!important;justify-content:center!important;min-height:0!important;margin-block:0!important;}
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) .header-account #profileIdentity .profile-text{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-end!important;align-self:center!important;height:auto!important;min-height:0!important;gap:2px!important;}
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileName,
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileRole{align-self:flex-end!important;line-height:1.2!important;margin-block:0!important;}
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #accountActions,
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #accountActions>:is(button,#tmtLang),
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #tmtLangToggle{align-self:center!important;align-items:center!important;margin-block:0!important;}
+}
+#loginFeedback:not([hidden]),#tmtReleaseFeedback:not([hidden]){display:block;color:var(--ink,#514735);font-size:13px;line-height:1.35;margin:8px 0 0;overflow-wrap:anywhere;}
+#loginFeedback[hidden],#tmtReleaseFeedback[hidden]{display:none!important;}
+#loginSubmit:not(:disabled),#tmtReleaseUpdate:not(:disabled){cursor:pointer;pointer-events:auto;}
+#loginSubmit[aria-busy=true],#refresh[aria-busy=true],#tmtReleaseUpdate[aria-busy=true]{cursor:progress;}

@@ -1,10 +1,16 @@
 # TMT — Team Matchup Tool | PREPROD
 
-**Beta 0.17.6 — R36 (candidat PREPROD)** · environnement de recette, distinct de la production.
+**Beta 0.17.7 — R37 (candidat PREPROD)** · environnement de recette, distinct de la production.
 
 [Ouvrir PREPROD](https://f2rs57.github.io/TMT-PREPROD/) · [Ouvrir PROD](https://t9a.tmt-pairing.com/)
 
 Outil communautaire de préparation des tournois par équipes de The 9th Age : listes d'armée, matrices d'estimations, appariements, recommandations stratégiques et synchronisation des équipes.
+
+## R37 — en-tête, connexion et actualisation
+- Axe médian de l’identité et des commandes sur ordinateur ; position fixe du pictogramme R02 indépendamment du cadenas.
+- Connexion : validation native des champs, bouton accessible avant autoremplissage, retour d’erreur dans le formulaire.
+- Actualisation : prise en compte du clic pendant une vérification automatique, retour explicite en cas de blocage et suppression du faux blocage par les champs de connexion masqués. Les protections des saisies et des autres onglets sont conservées.
+- Retour R36 : commit `3b402b98729eb31e140f5344daf9f392e0552ccd`. Aucun changement SQL.
 
 ## R36 — aperçu administrateur
 - 0.17.6 : rétablit le contexte autonome de l’aperçu d’appariement public, sans modifier la logique de l’application.

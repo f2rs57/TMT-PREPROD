@@ -15,6 +15,7 @@ async function check(browser,width,height){
   if(u.origin===API){
    requests.push([route.request().method(),u.pathname]);
    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+   if(u.pathname==='/auth/v1/token')return route.fulfill({status:400,json:{code:'invalid_credentials',message:'Invalid login credentials'},headers});
    if(u.pathname==='/rest/v1/rpc/tmt_support_count_v163')return route.fulfill({json:true,headers});
    if(u.pathname==='/rest/v1/rpc/tmt_open_count_v162'){
     const body=route.request().postDataJSON();if(route.request().method()!=='POST'||!['home','demo','tournament'].includes(body?.p_category)){unexpected.push('invalid open-count request');return route.fulfill({status:400,json:{message:'Invalid test request'},headers});}
@@ -91,7 +92,23 @@ async function check(browser,width,height){
    return true;
   });
   assert(durable);await ctx.setOffline(false);
-  await page.locator('#tmtPublicAdminAccess').click();await page.locator('.a30-admin-back').waitFor({state:'visible'});assert(!(await page.locator('#publicDemo').isVisible()));await page.locator('.a30-admin-back').click();await page.locator('#publicDemo .a27-card').first().waitFor({state:'visible'});
+  await page.locator('#tmtPublicAdminAccess').click();await page.locator('.a30-admin-back').waitFor({state:'visible'});assert(!(await page.locator('#publicDemo').isVisible()));
+  const submit=page.locator('#loginSubmit');assert(await submit.isEnabled(),'login submit must be reachable before autofill');
+  await submit.click();assert.equal(requests.filter(x=>x[0]==='POST'&&x[1]==='/auth/v1/token').length,0);
+  await page.locator('#email').fill('test@example.invalid');await page.locator('#password').fill('synthetic-password');await submit.click();
+  await page.locator('#loginFeedback').filter({hasText:/incorrect/i}).waitFor();assert.equal(requests.filter(x=>x[0]==='POST'&&x[1]==='/auth/v1/token').length,1);assert(await submit.isEnabled());
+  // Fake newer metadata; no worker is available in this isolated UI suite.
+  // Both the foreground refresh and the visible update banner must explain why no reload occurs.
+  const newer=url=>url.pathname.endsWith('/release.json');
+  await page.route(newer,route=>route.fulfill({json:{schema:1,version:'9.9.9',release:'9.9.9-preprod-20261215-r99'}}));
+  await page.evaluate(()=>TMTAppUpdate.refresh({}));
+  await page.locator('#tmtReleaseUpdate').waitFor({state:'visible'});
+  await page.locator('#tmtReleaseFeedback').filter({hasText:/Update not ready yet/}).waitFor();
+  await page.locator('#tmtReleaseUpdate').click();
+  await page.locator('#tmtReleaseFeedback').filter({hasText:/Update not ready yet/}).waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('admin'),'1');
+  await page.unroute(newer);
+  await page.locator('.a30-admin-back').click();await page.locator('#publicDemo .a27-card').first().waitFor({state:'visible'});
   assert.deepEqual(errors,[],'browser errors');assert.deepEqual(unexpected,[],'unexpected requests');
   console.log('PASS',width,height,'catalogue / previews / footer / guide steps 1–2 / support / admin / offline IndexedDB');
  }catch(e){await page.screenshot({path:'browser-failure-'+width+'.png',fullPage:true}).catch(()=>{});console.error({width,errors,unexpected,requests});throw e;}finally{await ctx.close();}

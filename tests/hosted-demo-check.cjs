@@ -210,7 +210,22 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     return routeHandler(route,true);
    });
    await adminPage.goto(HOME+'?admin=1',{waitUntil:'domcontentloaded'});
-   await adminPage.locator('#adminTabDemos').waitFor({state:'visible',timeout:20000});await adminPage.locator('#adminTabDemos').click();
+   await adminPage.locator('#adminTabDemos').waitFor({state:'visible',timeout:20000});
+   // Header geometry: all desktop controls share one axis; the lock never displaces the chain.
+   await adminPage.waitForFunction(()=>document.querySelector('#r02Status .r02-glyph svg')&&document.querySelector('#tmtLangToggle')?.getClientRects().length);
+   const headerGeometry=await adminPage.evaluate(()=>{
+    const rect=s=>document.querySelector(s).getBoundingClientRect(),center=r=>r.y+r.height/2;
+    const icon=document.querySelector('#r02Status'),old=icon.dataset.localCache;
+    icon.dataset.localCache='false';const y0=rect('#r02Status .r02-glyph').y;
+    icon.dataset.localCache='true';const y1=rect('#r02Status .r02-glyph').y;icon.dataset.localCache=old;
+    return {centers:['#profileIdentity .profile-text','#refresh','#logout','#tmtLangToggle'].map(s=>center(rect(s))),y0,y1};
+   });
+   assert(Math.max(...headerGeometry.centers)-Math.min(...headerGeometry.centers)<=2,'header axis '+JSON.stringify(headerGeometry));
+   assert(Math.abs(headerGeometry.y0-headerGeometry.y1)<=.1,'status glyph moved '+JSON.stringify(headerGeometry));
+   // A hidden retained login field cannot block an authenticated update.
+   assert(await adminPage.evaluate(()=>{const e=$('email');e.value='test@example.invalid';const ok=releaseCanReload();e.value='';return ok;}));
+   await adminPage.locator('#refresh').click();await adminPage.locator('#notice').filter({hasText:'Data refreshed.'}).waitFor();
+   await adminPage.locator('#adminTabDemos').click();
    await adminPage.locator('#previewTournament option[value="'+t+'"]').waitFor({state:'attached'});
    await adminPage.locator('#previewTournament').selectOption(t);await adminPage.locator('#previewTeam').selectOption(own);
    const options=await adminPage.locator('#previewPlayer option').allTextContents();
