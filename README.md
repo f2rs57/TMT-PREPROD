@@ -1,6 +1,6 @@
 # TMT — Team Matchup Tool | PREPROD
 
-**Beta 0.17 — r24** · environnement de recette, distinct de la production.
+**Beta 0.17.2 — r34** · environnement de recette, distinct de la production.
 
 [Ouvrir PREPROD](https://f2rs57.github.io/TMT-PREPROD/) · [Ouvrir PROD](https://t9a.tmt-pairing.com/)
 

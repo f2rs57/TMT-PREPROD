@@ -1,7 +1,6 @@
 /* A30 r05 — isolated fictional data and presentation-only helpers from app.js.
    No app bootstrap, API keys, session, storage access, network or pairing engine. */
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
-const TMTPreprod=Object.freeze({prefix:'tmt-preview:'});
 const session=null,data=null,localDemo=true,offlineDemoSize=0,online=false,matrixMode=false,context={r:1};
 const inWorkspace=()=>true,isCaptain=p=>p?.id==='A1',factionLabel=f=>f;
 const write=()=>{throw Error('Read-only preview');};const read=()=>null;

@@ -58,6 +58,12 @@ async function cachedPublicDemoReady(token){
  if(!/^[0-9a-f]{64}$/.test(token)||!prodHost())return false;
  try{const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,'0')).join(''),ns=prefix+'demo:'+hash+':',readLocal=k=>JSON.parse(localStorage.getItem(ns+k)||'null'),s=readLocal(sessionKey);return validHostedSnapshot(s,readLocal('demo-authorized'),readLocal(prefix+'cache:'+s?.user?.id),readLocal('demo-denied'));}catch{return false;}
 }
+const offlineText=(key)=>({
+ retry:['Réessayer la connexion','Retry connection','Verbindung erneut versuchen','Riprova la connessione','Reintentar conexión','Ponów połączenie'],
+ initial:['Une première ouverture de cette démo nécessite une connexion. Réessaie lorsque le réseau revient.','Opening this demo for the first time requires a connection. Retry when the network returns.','Die erste Öffnung dieser Demo benötigt eine Verbindung. Versuche es erneut, sobald das Netz zurück ist.','La prima apertura di questa demo richiede una connessione. Riprova quando torna la rete.','La primera apertura de esta demo requiere conexión. Reintenta cuando vuelva la red.','Pierwsze otwarcie tej demonstracji wymaga połączenia. Spróbuj ponownie po powrocie sieci.'],
+ unavailable:['Session non accessible pour le moment. Tes données locales sont conservées.','Session temporarily unavailable. Your local data is preserved.','Sitzung vorübergehend nicht verfügbar. Deine lokalen Daten bleiben erhalten.','Sessione temporaneamente non disponibile. I dati locali sono conservati.','Sesión no disponible temporalmente. Tus datos locales se conservan.','Sesja chwilowo niedostępna. Dane lokalne pozostają zachowane.'],
+ pause:['Retour au catalogue (session conservée)','Back to catalogue (keep session)','Zum Katalog (Sitzung behalten)','Torna al catalogo (mantieni sessione)','Volver al catálogo (conservar sesión)','Wróć do katalogu (zachowaj sesję)']
+}[key][Math.max(0,['fr','en','de','it','es','pl'].indexOf(TMTI18n.lang))]);
 async function prepareHostedStorage(){demoHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(dynamicDemo))),b=>b.toString(16).padStart(2,'0')).join('');const ns=prefix+'demo:'+demoHash+':',raw=localStorage.getItem(ns+sessionKey);if(raw!==null){const saved=JSON.parse(raw);if(!saved?.user?.id||!saved.access_token||session&&session.user.id!==saved.user.id)throw Error(recoveryMessage());demoPersistent=true;session=saved;}}
 function persistHostedSession(j){if(demoPersistent)return;const old=demoNamespace(),ns=prefix+'demo:'+demoHash+':',account=session.user.id;if(localStorage.getItem(ns+sessionKey)!==null)throw Error(recoveryMessage());const marker='recovery-document';const allowed=k=>[cacheKey(),queueKey(),contextKey(),recentContextKey(),'demo-opened',marker].includes(k)||k.startsWith(prefix+'pairing09:'+account+':');const entries=[];for(let i=0;i<sessionStorage.length;i++){const key=sessionStorage.key(i);if(key?.startsWith(old)&&allowed(key.slice(old.length)))entries.push([key.slice(old.length),sessionStorage.getItem(key)]);}for(const [k,v] of entries){const prior=localStorage.getItem(ns+k);if(prior!==null&&prior!==v)throw Error(recoveryMessage());}for(const [k,v] of entries)localStorage.setItem(ns+k,v);localStorage.setItem(ns+'demo-authorized',JSON.stringify({account,...j}));localStorage.setItem(ns+sessionKey,JSON.stringify(session));demoPersistent=true;}
 
@@ -126,8 +132,10 @@ function removeCachedData(){const k=cacheKey();(dynamicDemo?demoStorage():localS
 function read(k,d){if(localDemo){const raw=localStorage.getItem(localDemoPrefix()+k);if(raw!==null)return JSON.parse(raw)??d;return d;}const isQueue=k.startsWith(prefix+'queue:');try{const result=JSON.parse((localDemo?sessionStorage:dynamicDemo?demoStorage():localStorage).getItem(localDemo?prefix+'demo:'+localDemo+':'+k:dynamicDemo?demoNamespace()+k:k))??d;if(isQueue){if(!result||typeof result!=='object'||Array.isArray(result))throw Error('Invalid queue');off01QueueReadFailed=false;}return result}catch{if(isQueue)off01QueueReadFailed=true;return d}}
 function write(k,v){if(localDemo){localStorage.setItem(localDemoPrefix()+k,JSON.stringify(v));demoMemory.set(k,structuredClone(v));return;}(dynamicDemo?demoStorage():localStorage).setItem(dynamicDemo?demoNamespace()+k:k,JSON.stringify(v));off02Schedule(k)}
 let session=retiredLocalDemo?null:localDemo?{user:{id:'local-'+localDemo,is_anonymous:true},access_token:'local-only'}:read(sessionKey,null),data=null,context={},queue={},busy=false,flushing=false,online=!!localDemo;
+// Reserve the authenticated mobile header geometry before the first async migration frame.
+if(!retiredLocalDemo&&(session||dynamicDemo))document.body.classList.add('tmt-header-pending');
 // Status messages are transient, outside the page flow, on every screen.
-let noticeTimer=null,demoUnavailable=false;
+let noticeTimer=null,demoUnavailable=false,demoStartupRetryable=false,demoStarting=false;
 function notify(t){
  const host=$('notice');clearTimeout(noticeTimer);noticeTimer=null;host.replaceChildren();
  if(!t)return;
@@ -141,7 +149,7 @@ const cacheKey=()=>prefix+'cache:'+session?.user?.id,queueKey=()=>prefix+'queue:
 function storeSession(s){session=s;write(sessionKey,s)}
 function loadLocal(){data=read(cacheKey(),null);queue=read(queueKey(),{});context=read(contextKey(),{});if(matrixMode)for(const k of ['t','team','r','away'])if(params.has(k))context[k]=params.get(k);void off02Checkpoint(session?.user?.id)}
 function saveContext(){if(!matrixMode)write(contextKey(),context)}
-function status(){renderDemoBanner();updateFormButtons();conflictStatus();renderIdentity();refreshOff01();}
+function status(){renderDemoBanner();updateFormButtons();conflictStatus();renderIdentity();$('demoPause').hidden=!(dynamicDemo&&session&&data&&!demoUnavailable);refreshOff01();}
 function setProfileIcon(label=TMTI18n.t("Compte")){const b=$('accountToggle');b.innerHTML="<svg class=\"tmt-profile-icon\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"currentColor\" fill-rule=\"evenodd\"><path d=\"M23 3 Q9 4 11 20 L15 29 L26 33 L33 28 L31 23 L39 17 L35 10 Q31 3 23 3Z M17 18 L33 12 L35 16 L19 22Z\"/><path d=\"M16 32 L23 37 L30 33 L40 35 L46 43 L39 45 H9 L2 43 L8 35Z\"/></g></svg>";b.setAttribute("aria-label",label+TMTI18n.t(" — menu profil"));b.title=label;}
 // OFF01: read-only indicator for existing personal-estimate queue; no new write paths.
 let off01Failed=false, off01Checking=false;
@@ -153,9 +161,18 @@ function off01State({demo,network,backend,flushing,pending,conflict,failed,check
  if(!backend)return 'offline';
  return pending?'sync':'ready';
 }
-const off01Labels={local:'Démo locale — aucune synchronisation serveur',offline:'Hors connexion au serveur',error:'Échec ou conflit de synchronisation',sync:'Synchronisation en cours ou en attente',ready:'Connecté et synchronisé'};
+const off01Labels={local:'Démo locale — aucune synchronisation serveur',offline:'Connexion au serveur indisponible',error:'Échec de synchronisation ou conflit détecté',sync:'Synchronisation en cours ou en attente',ready:'Connecté — entièrement synchronisé'};
 const r02Reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let r02Node=null,r02Mount=null,r02Lock=null,r02Tip=null,r02Text=null,r02Indicator=null,r02Raf=0,r02Pinned=false,r02CloseTimer=0;
+let releasePhase='',releasePhaseText='';
+function setReleasePhase(phase,label=''){releasePhase=phase;releasePhaseText=label;document.body.classList.toggle('tmt-header-pending',!!phase&&!!(session||dynamicDemo)&&$('profileIdentity').hidden);refreshOff01();}
+function mountReleaseR02(){
+ const host=document.querySelector('main>header .header-account');if(!host)return;
+ if(!r02Node)createR02Node();
+ r02Node.dataset.releasePhase=releasePhase;
+ if(r02Node.parentElement!==host)host.append(r02Node);
+ if(r02Tip.parentElement!==document.body)document.body.append(r02Tip);
+}
 function cancelR02Close(){clearTimeout(r02CloseTimer);r02CloseTimer=0;}
 function hideR02Tip(){cancelR02Close();r02Pinned=false;if(r02Tip)r02Tip.hidden=true;r02Node?.setAttribute('aria-expanded','false');}
 function scheduleR02Close(){cancelR02Close();r02CloseTimer=setTimeout(()=>{if(!r02Pinned&&!r02Node?.matches(':hover')&&!r02Tip?.matches(':hover')&&document.activeElement!==r02Node&&!r02Tip?.contains(document.activeElement))hideR02Tip();},250);}
@@ -222,7 +239,7 @@ function mountR02(){
  if(r02Tip.parentElement!==document.body)document.body.append(r02Tip);
 }
 function paintR02(now){
- r02Raf=0;if(!r02Node?.isConnected||!session||$('profileIdentity').hidden||!r02Indicator)return;
+ r02Raf=0;if(!r02Node?.isConnected||(!releasePhase&&(!session||$('profileIdentity').hidden))||!r02Indicator)return;
  const frame=r02Indicator.sample(now,r02Reduced.matches);R02Motion.draw(r02Mount,frame,R02SVGs);
  r02Node.style.setProperty('--r02-glow',frame.shape==='local'?'transparent':frame.color+'66');
  if(!r02Reduced.matches&&(r02Indicator.transition||['sync','offline'].includes(r02Indicator.state)))r02Raf=requestAnimationFrame(paintR02);
@@ -238,22 +255,29 @@ function r02LocalSnapshot(){
  }catch{return false;}
 }
 const r02CacheLabels=[
- 'Données locales du cache utilisées.','Using locally cached data.','Lokal zwischengespeicherte Daten werden verwendet.','Dati locali in cache in uso.','Usando datos de la caché local.','Używane są dane z pamięci lokalnej.'
+ 'Données locales du cache utilisées','Using locally cached data','Lokal zwischengespeicherte Daten werden verwendet','Dati locali in cache in uso','Usando datos de la caché local','Używane są dane z pamięci lokalnej'
 ];
 function refreshOff01(){
  window.TMTGuide?.refresh();
  const refresh=$('refresh');if(refresh){refresh.querySelector('.off01-network')?.remove();refresh.removeAttribute('title');refresh.setAttribute('aria-label',TMTI18n.t('Actualiser'));}
- if(!session||$('profileIdentity').hidden){cancelAnimationFrame(r02Raf);r02Raf=0;r02Indicator=null;hideR02Tip();updateR02Export(null);return;}
- mountR02();if(!r02Node?.isConnected)return;
- const state=off01State({demo:!!localDemo,network:navigator.onLine,backend:online,flushing,pending:Object.keys(queue).length+pendingContext()>0,conflict:conflicts.size+ctxConflicts.size>0,failed:off01Failed||off01QueueReadFailed||recoveryBlocked||ctxBlocked||ctxFailed,checking:off01Checking||recoveryStarting||ctxFlushing});
- const glyph=localDemo?(navigator.onLine?'local':'offline'):state;
- const localBacked=(!!localDemo||!navigator.onLine||!online)&&r02LocalSnapshot();
+ const hasProfile=!!session&&!$('profileIdentity').hidden;
+ document.body.classList.toggle('tmt-header-pending',!!releasePhase&&!hasProfile&&!!(session||dynamicDemo));
+ if(!hasProfile&&(!releasePhase||!(session||dynamicDemo))){if(r02Node){delete r02Node.dataset.releasePhase;r02Node.removeAttribute('aria-busy');r02Node.remove();}cancelAnimationFrame(r02Raf);r02Raf=0;r02Indicator=null;hideR02Tip();updateR02Export(null);return;}
+ if(releasePhase&&!hasProfile)mountReleaseR02();else{if(r02Node)delete r02Node.dataset.releasePhase;mountR02();if(!releasePhase)r02Node?.removeAttribute('aria-busy');}
+ if(!r02Node?.isConnected)return;
+ const dataState=off01State({demo:!!localDemo,network:navigator.onLine,backend:online,flushing,pending:Object.keys(queue).length+pendingContext()>0,conflict:conflicts.size+ctxConflicts.size>0,failed:off01Failed||off01QueueReadFailed||recoveryBlocked||ctxBlocked||ctxFailed,checking:off01Checking||recoveryStarting||ctxFlushing});
+ const state=releasePhase?'sync':dataState;
+ const glyph=releasePhase?'sync':localDemo?(navigator.onLine?'local':'offline'):state;
+ const localBacked=hasProfile&&(!!localDemo||!navigator.onLine||!online)&&r02LocalSnapshot();
  const cacheLabel=localBacked?r02CacheLabels[Math.max(0,['fr','en','de','it','es','pl'].indexOf(TMTI18n.lang))]:'';
- const label=localDemo&&!navigator.onLine?TMTI18n.t(off01Labels.offline)+' · '+TMTI18n.t(off01Labels.local):TMTI18n.t(off01Labels[state]);
+ const dataLabel=hasProfile?(localDemo&&!navigator.onLine?TMTI18n.t(off01Labels.offline)+' · '+TMTI18n.t(off01Labels.local):TMTI18n.t(off01Labels[dataState])):'';
+ const label=releasePhase?releasePhaseText:dataLabel;
  const count=Object.keys(queue).length+pendingContext();
- const pendingLabel=count>0&&['offline','sync','error'].includes(state)?TMTI18n.t(count===1?'1 saisie en attente de synchronisation.':'{n} saisies en attente de synchronisation.').replace('{n}',new Intl.NumberFormat(TMTI18n.locale).format(count)):'';
+ const pendingLabel=count>0&&['offline','sync','error'].includes(dataState)?TMTI18n.t(count===1?'1 saisie en attente de synchronisation.':'{n} saisies en attente de synchronisation.').replace('{n}',new Intl.NumberFormat(TMTI18n.locale).format(count)):'';
  r02Node.dataset.state=state;r02Node.dataset.localCache=String(localBacked);r02Node.dataset.chainVisible=String(glyph!=='local');
- r02Node.setAttribute('aria-label',[label,cacheLabel].filter(Boolean).join(' '));r02Text.textContent=[label,cacheLabel,pendingLabel,recoveryBlocked?recoveryMessage():''].filter(Boolean).join('\n');updateR02Export(state);positionR02Tip();
+ r02Node.setAttribute('aria-label',[label,cacheLabel].filter(Boolean).join(' '));
+ if(releasePhase)r02Node.setAttribute('aria-busy','true');
+ r02Text.textContent=[label,releasePhase?dataLabel:'',cacheLabel,pendingLabel,recoveryBlocked?recoveryMessage():''].filter(Boolean).join('\n');updateR02Export(hasProfile?dataState:null);positionR02Tip();
  const now=performance.now();if(!r02Indicator)r02Indicator=new R02Motion.Indicator(glyph,now);else r02Indicator.set(glyph,now,r02Reduced.matches);
  cancelAnimationFrame(r02Raf);paintR02(now);
 }
@@ -269,7 +293,7 @@ async function request(path,{method='GET',body,token,prefer,auth=false}={}){
  const resource=requestResource(path),headers={apikey:KEY,'Content-Type':'application/json'};
  if(token)headers.Authorization='Bearer '+token;if(prefer)headers.Prefer=prefer;
  let r;try{r=await fetch(BASE+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(20000)});}catch(cause){const e=new Error(TMTI18n.t("Réseau indisponible (")+resource+').');e.resource=resource;e.network=true;throw e;}
- const txt=await r.text();let j;try{j=txt?JSON.parse(txt):null}catch{j=txt}
+ let txt;try{txt=await r.text();}catch(cause){const e=new Error(TMTI18n.t("Réseau indisponible (")+resource+').');e.resource=resource;e.network=true;if(!r.ok)e.status=r.status;throw e;}let j;try{j=txt?JSON.parse(txt):null}catch{j=txt}
  if(!r.ok){const raw=j?.message||j?.msg||j?.error_description||j?.error||'';const candidate=j?.error_code||j?.code||j?.error;const code=typeof candidate==='string'&&/^[A-Za-z0-9_]{1,60}$/.test(candidate)?candidate:undefined;
  const msg=(code==='42501'&&/Session administrateur/i.test(raw)?TMTI18n.t("Session administrateur : ouvre ce lien dans une fenêtre de navigation privée."):null)||({invalid_credentials:TMTI18n.t("Adresse e-mail ou mot de passe incorrect."),email_not_confirmed:TMTI18n.t("Adresse e-mail non confirmée."),over_request_rate_limit:TMTI18n.t("Trop de requêtes. Réessaie plus tard."),PGRST301:TMTI18n.t("Session expirée."),42501:TMTI18n.t("Accès refusé."),refresh_token_not_found:TMTI18n.t("Session expirée : reconnecte-toi."),refresh_token_already_used:TMTI18n.t("Session expirée : reconnecte-toi."),session_not_found:TMTI18n.t("Session introuvable : reconnecte-toi."),session_expired:TMTI18n.t("Session expirée : reconnecte-toi.")})[code]||(/Invalid login credentials/i.test(raw)?TMTI18n.t("Adresse e-mail ou mot de passe incorrect."):(/[àâçéèêëîïôùûüœ]/i.test(raw)||code==='P0001')?String(raw):TMTI18n.t("Erreur du serveur (HTTP ")+r.status+(code?' · '+code:'')+').');
  console.warn('TMT Supabase :',method,resource,'HTTP '+r.status,code||'code absent');if(raw&&resource.startsWith('rest/'))console.warn('Message Supabase :',raw);
@@ -786,7 +810,7 @@ async function reload({quiet=false}={}){if(demoUnavailable)return;if(localDemo){
   recoveryStarting=false;online=false;off01Failed=false;
   // Old account-bound storage remains untouched; no new signup or transfer.
   notify(['Session expirée. Tes données locales sont conservées.','Session expired. Your local data is preserved.','Sitzung abgelaufen. Lokale Daten bleiben erhalten.','Sessione scaduta. I dati locali sono conservati.','Sesión caducada. Tus datos locales se conservan.','Sesja wygasła. Dane lokalne zostały zachowane.'][Math.max(0,['fr','en','de','it','es','pl'].indexOf(TMTI18n.lang))]);
- }else if(explicitAccessDenial(e)){data=null;if(dynamicDemo)rememberDemoDenial();else removeCachedData();notify(TMTI18n.t("Accès refusé ou session expirée."))}else if(!quiet)notify(TMTI18n.t("Connexion indisponible : ")+e.message+(e.resource?' ['+e.resource+(e.code?' · '+e.code:'')+']':''));show()}finally{busy=false;off01Checking=false;status();if(data&&!data.admin&&who())renderRound();if(data?.admin)adminButtonStates();renderConflict()}}
+ }else if(explicitAccessDenial(e)){data=null;if(dynamicDemo)rememberDemoDenial();else removeCachedData();notify(TMTI18n.t("Accès refusé ou session expirée."))}else if(!quiet)notify(TMTI18n.t("Connexion indisponible : ")+e.message+(e.resource?' ['+e.resource+(e.code?' · '+e.code:'')+']':''));if(!data||explicitAccessDenial(e)||!transientNetwork(e))show();else window.PairingUI?.syncStatus();}finally{busy=false;off01Checking=false;status();if(data&&!data.admin&&who())renderRound();if(data?.admin)adminButtonStates();renderConflict()}}
 async function action(fn){try{notify('');await fn()}catch(e){notify(e.message||String(e))}}
 // Queue resolution: compare the precise server version shown to the user before writing.
 const conflicts=new Map(), deferredConflicts=new Set();
@@ -804,6 +828,15 @@ async function forgetQueueItem(k,item){refreshQueue();if(off01QueueReadFailed)th
 function setConflict(k,item,current){cacheEstimate(k,current);const signature=JSON.stringify([k,item,versionOf(current),scoreOf(current),riskOf(current),current?.source]);conflicts.set(k,{k,item,current,signature});}
 function conflictStatus(){refreshQueue();const n=conflicts.size,b=$('resolveConflicts');b.hidden=!session||matrixMode||!!teamToken||!!inviteToken||!n;b.textContent=n===1?TMTI18n.t("Résoudre le conflit"):TMTI18n.t("Résoudre les ")+n+TMTI18n.t(" conflits");b.disabled=resolvingConflict;}
 function conflictScore(id,v,risk){const n=$(id);n.className='conflict-score '+(color(v)||'legacy');n.textContent=v||TMTI18n.t("Non renseignée");if(risk)n.append(el('span','±5','a14-conflict-risk'));}
+// R33: illustrative provenance only, never a claim about a remote user's live connectivity.
+{
+ const dlg=$('conflictDialog');
+ dlg.querySelector('.r33-conflict-title-glyph').innerHTML=R02SVGs.error;
+ for(const node of dlg.querySelectorAll('[data-r33-shape]'))node.innerHTML=R02SVGs[node.dataset.r33Shape];
+ const lock=dlg.querySelector('.r33-conflict-lock');
+ lock.innerHTML=R02SVGs.local;
+ lock.querySelector('svg').setAttribute('viewBox','11 7 34 43');
+}
 function renderConflict({force=false}={}){conflictStatus();const dlg=$('conflictDialog');if(resolvingConflict)return;if(!conflicts.size){if(dlg.open)dlg.close();return;}if(!session||matrixMode||inviteToken||teamToken)return;
  const c=conflicts.get(dlg.dataset.key)||[...conflicts.values()].find(x=>force||!deferredConflicts.has(x.signature));if(!c)return;
  if(!dlg.open&&!force&&deferredConflicts.has(c.signature))return;
@@ -878,7 +911,7 @@ const demoLinks=new Map(); // raw tokens live in memory only, never persisted se
 function renderDemoBanner(){if(localDemo){const b=$('demoBanner');b.hidden=false;b.classList.add('r29-demo-banner');let label=b.querySelector('.r29-demo-copy');
  if(!label){label=el('span',null,'r29-demo-copy');label.append(el('strong',null,'r29-demo-title'),el('small',null,'r29-demo-note'));b.replaceChildren(label);}
  label.querySelector('strong').textContent=(offlineDemoSize===8?'ETC':'Inter-Régions')+' · '+(teams().find(t=>t.id===context.team)?.name||'Team Alpha');
- label.querySelector('small').textContent=['Données fictives','Fictional data','Fiktive Daten','Dati fittizi','Datos ficticios','Dane fikcyjne'][Math.max(0,['fr','en','de','it','es','pl'].indexOf(TMTI18n.lang))];return;}const d=session&&data&&!data.admin&&!inviteToken&&!teamToken?tour()?.demo_number:null;const hint=(inviteToken||teamToken)&&/^demo\d{2,}$/.test(params.get('demo')||'')?params.get('demo'):null;const b=$('demoBanner');b.hidden=d==null&&!hint;b.textContent=d!=null?TMTI18n.t("Mode démonstration · ")+(tour()?.name||TMTI18n.t("Démo"))+TMTI18n.t(" — estimations fictives"):hint?TMTI18n.t("Invitation de démonstration · ")+hint:'';}
+ label.querySelector('small').textContent=['Démonstration uniquement · données fictives','Demo only · fictional data','Nur Demo · fiktive Daten','Solo demo · dati fittizi','Solo demo · datos ficticios','Tylko demo · dane fikcyjne'][Math.max(0,['fr','en','de','it','es','pl'].indexOf(TMTI18n.lang))];return;}const d=session&&data&&!data.admin&&!inviteToken&&!teamToken?tour()?.demo_number:null;const hint=(inviteToken||teamToken)&&/^demo\d{2,}$/.test(params.get('demo')||'')?params.get('demo'):null;const b=$('demoBanner');b.hidden=d==null&&!hint;b.textContent=d!=null?TMTI18n.t("Mode démonstration · ")+(tour()?.name||TMTI18n.t("Démo"))+TMTI18n.t(" — estimations fictives"):hint?TMTI18n.t("Invitation de démonstration · ")+hint:'';}
 function clearDemoResult(){$('demoResult').hidden=true;$('demoResultLabel').textContent='';$('demoLink').value='';demoResultId=null;}
 function renderDemoList(){ $('legacyDemoManagement').hidden=true; $('demoList').replaceChildren(); }
 async function copyDemoLink(url){if(!url)throw Error(TMTI18n.t("Lien indisponible : renouvelle-le."));try{await navigator.clipboard.writeText(url);notify(TMTI18n.t("Lien de démonstration copié."));}catch{if(localDemo){notify(TMTI18n.t("Copie manuellement cette adresse : ")+url);return;}if(new URL(url,location.href).hash.includes('sandbox=')){window.prompt(TMTI18n.t("Copie manuellement le lien sélectionné."),url);return;}const input=$('demoLink');if(input.value!==url){input.value=url;$('demoResultLabel').textContent=TMTI18n.t("Lien de démonstration");$('demoResult').hidden=false;}input.focus();input.select();notify(TMTI18n.t("Copie manuellement le lien sélectionné."));}}
@@ -886,13 +919,33 @@ $('copyDemo').onclick=()=>action(()=>copyDemoLink($('demoLink').value));
 $('loginForm').onsubmit=e=>{e.preventDefault();if(loggingIn||$('loginSubmit').disabled)return;loggingIn=true;updateFormButtons();action(async()=>{try{const j=await auth('token?grant_type=password',{email:$('email').value,password:$('password').value});$('password').value='';await acceptSession(j);await reload()}finally{loggingIn=false;updateFormButtons()}})};
 $('accept').onclick=()=>{if(teamToken){void openTeamLink();return;}return action(async()=>{if(!/^[a-f0-9]{64}$/.test(inviteToken))throw Error(TMTI18n.t("Lien invalide"));await checkInvitationSession();if(params.has('demo')&&session&&!session.user.is_anonymous)throw Error(TMTI18n.t("Ouvre le lien de démonstration dans une fenêtre de navigation privée pour conserver ta session administrateur."));if(!session){await acceptSession(await auth('signup',{data:{}}))}const joined=await rpc('t9a_redeem_invitation',{p_token:inviteToken});await resumeAccess(joined?.[0]?.team_id,joined?.[0]?.player_id);location.replace(location.pathname+location.search)});};
 const resetDemo=document.createElement('button');resetDemo.type='button';resetDemo.hidden=!localDemo;resetDemo.textContent=['Réinitialiser la démo','Reset demo','Demo zurücksetzen','Reimposta demo','Restablecer demo','Zresetuj demo'][Math.max(0,['fr','en','de','it','es','pl'].indexOf(TMTI18n.lang))];$('logout').before(resetDemo);resetDemo.onclick=()=>action(async()=>{if(!localDemo||!confirm(resetDemo.textContent+' ?'))return;const ns=localDemoPrefix();for(const k of Object.keys(localStorage))if(k.startsWith(ns))localStorage.removeItem(k);const u=new URL(location.href);u.searchParams.set('offline-entry',String(localDemoSize));u.searchParams.set('offline-reset',uid());location.replace(u.href);});
+$('demoPause').textContent=offlineText('pause');
+$('demoPause').onclick=()=>action(async()=>{
+ if(!dynamicDemo||!demoPersistent||!session||!data||demoDenied())throw Error(recoveryMessage());
+ const blocked=()=>busy||flushing||ctxFlushing||scenarioBusy||supplementSaving||profileBusy||captainProfileBusy||recoveryStarting||recoveryBlocked||ctxBlocked||roundDrafts.size||off01QueueReadFailed;
+ if(blocked())throw Error(TMTI18n.t('Une opération est en cours. Réessaie dans un instant.'));
+ await queueLock(async()=>{if(blocked())throw Error(TMTI18n.t('Une opération est en cours. Réessaie dans un instant.'));if(ctxStore)await ctxStore.read();});
+ if(blocked())throw Error(TMTI18n.t('Une opération est en cours. Réessaie dans un instant.'));
+ // Preserve the authorised snapshot, journals and pairing. A deliberate logout still purges as before.
+ history.replaceState(null,'',location.pathname+location.search);location.reload();
+});
 $('logout').onclick=()=>action(async()=>{if(!localDemo){if(ctxStore&&!ctxBlocked)ctxOps=await ctxStore.read();if(ctxBlocked||pendingContext()||ctxFlushing)throw Error(TMTI18n.t('Des estimations restent à synchroniser. Ne te déconnecte pas maintenant.'));if(recoveryBlocked||recoveryStarting)throw Error(recoveryMessage());await queueLock(async()=>{if(Object.keys(recoveryRecord.queue).length)throw Error(TMTI18n.t("Des estimations restent à synchroniser. Ne te déconnecte pas maintenant."));});}if(dynamicDemo){if(flushing||Object.keys(read(queueKey(),queue)).length||off01QueueReadFailed)throw Error(TMTI18n.t("Des estimations restent à synchroniser. Ne te déconnecte pas maintenant."));const account=session?.user?.id;for(const k of [cacheKey(),queueKey(),contextKey(),sessionKey,'demo-authorized'])demoStorage().removeItem(demoNamespace()+k);sessionStorage.removeItem(prefix+'demo:'+dynamicDemo+':'+sessionKey);if(off02Store&&account)try{await off02Store.purge(account);}catch(e){console.warn('OFF03 demo cleanup failed',e?.name||'Error');}history.replaceState(null,'',location.pathname+location.search);location.reload();return;}if(localDemo){const u=new URL(location.href);u.searchParams.delete('offline-entry');u.searchParams.delete('offline-reset');u.hash='';location.assign(u.href);return;}if(Object.keys(read(queueKey(),queue)).length||off01QueueReadFailed)throw Error(TMTI18n.t("Des estimations restent à synchroniser. Ne te déconnecte pas maintenant."));if(roundDrafts.size&&!confirm(TMTI18n.t("Des scénarios non enregistrés seront perdus. Continuer ?")))return;if(session.user.is_anonymous&&!confirm(TMTI18n.t("Tu pourras retrouver ton profil avec le même lien d’accès. Les données non synchronisées sur un autre appareil ne sont pas récupérables. Continuer ?")))return;try{await request('/auth/v1/logout',{method:'POST',token:await token()});}catch(e){if(!refreshRejected(e)||session.user.is_anonymous)throw e;if(!confirm(TMTI18n.t("La session serveur a expiré. Déconnecter ce navigateur pour te reconnecter ?")))return;}const account=session.user.id;for(const k of [cacheKey(),queueKey(),contextKey(),sessionKey])localStorage.removeItem(k);if(off02Store)try{await off02Store.purge(account);}catch(e){console.warn('OFF02 logout cleanup failed',e?.name||'Error');}roundDrafts.clear();location.replace(location.pathname+location.search)});
-$('refresh').onclick=()=>{void TMTAppUpdate.refresh({
-  refreshData:()=>reload(),
-  canReload:()=>!busy&&!flushing&&!ctxFlushing&&!scenarioBusy&&!linkBusy&&!demoBusy&&!managerBusy&&!supplementSaving&&!profileBusy&&!captainProfileBusy&&!recoveryStarting&&!document.querySelector('dialog[open]'),
-  notify:message=>notify(message)
-});};
-$('exportPending').onclick=()=>action(async()=>{if(!session||localDemo||matrixMode)return;const account=session.user.id;if(!confirm(TMTI18n.t('Exporter les saisies en attente ? Ce fichier privé contient des données de tournoi.')))return;const payload={schema:1,environment:'PROD',account,scope:recoveryScope,queue:read(queueKey(),{}),journal:null,contextOperations:ctxOps,errors:[]};try{payload.journal=await recoveryStore?.read()||null;}catch{payload.errors.push('journal illisible');}try{payload.contextOperations=await ctxStore?.read()||ctxOps;}catch{payload.errors.push('contexte illisible');}if(!recoveryCurrent(account))throw Error('Account changed');const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='TMT-PROD-saisies-en-attente.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+// Application update checks never clear local data. Automatic reload is restricted to an untouched anonymous landing.
+function releaseCanReload(){
+ if(!navigator.onLine)return false;
+ if(busy||flushing||ctxFlushing||scenarioBusy||linkBusy||demoBusy||managerBusy||supplementSaving||profileBusy||captainProfileBusy||recoveryStarting||importing||loggingIn||recoveryBlocked||ctxBlocked||demoUnavailable||window.TMT014?.busy?.()||window.PairingUI?.isOpen?.()||roundDrafts.size||Object.keys(queue).length||pendingContext()||off01QueueReadFailed||document.querySelector('dialog[open]')||document.querySelector('.a28-layer:not([hidden])'))return false;
+ if(document.querySelector('#txt')?.files?.length||document.querySelector('#tname')?.value||document.querySelector('#demoName')?.value||[...document.querySelectorAll('#loginForm input')].some(e=>e.value))return false;
+ // Unknown or other-account local work is never cleared by the version mechanism.
+ if(session&&Object.keys(read(queueKey(),{})).length)return false;
+ return !off01QueueReadFailed;
+}
+const releaseOptions={
+ hostOK:prodHost,refreshData:()=>reload(),canReload:releaseCanReload,
+ canAutoReload:()=>!session&&!dynamicDemo&&!inviteToken&&!teamToken&&!matrixMode&&!location.hash&&new URLSearchParams(location.search).get('admin')!=='1'&&document.body.classList.contains('a30-public-home')&&document.visibilityState==='visible',
+ notify:message=>notify(message),onPhase:setReleasePhase
+};
+$('refresh').onclick=()=>{void TMTAppUpdate.refresh(releaseOptions);};
+$('exportPending').onclick=()=>action(async()=>{if(!session||localDemo||matrixMode)return;const account=session.user.id;if(!confirm(TMTI18n.t('Exporter les saisies en attente ? Ce fichier privé contient des données de tournoi.')))return;const payload={schema:1,environment:'PREPROD',account,scope:recoveryScope,queue:read(queueKey(),{}),journal:null,contextOperations:ctxOps,errors:[]};try{payload.journal=await recoveryStore?.read()||null;}catch{payload.errors.push('journal illisible');}try{payload.contextOperations=await ctxStore?.read()||ctxOps;}catch{payload.errors.push('contexte illisible');}if(!recoveryCurrent(account))throw Error('Account changed');const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='TMT-PREPROD-saisies-en-attente.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 $('closeList').onclick=()=>$('listDialog').close();
 for(const [id,k] of [['tournament','t'],['team','team'],['round','r'],['opponent','away']])$(id).onchange=e=>{if(localDemo)return;if(k==='t'&&e.target.value){openTournament(e.target.value);return;}context[k]=e.target.value;if(k==='t'){context.team='';context.r='1';context.away=''}if(k==='team'||k==='r')context.away='';$('inviteResult').hidden=true;show()};
 $('openMatrix').onclick=()=>{const u=new URL(location.href);u.hash=new URLSearchParams({view:'matrix',t:context.t,team:context.team,r:context.r,away:context.away}).toString();window.open(u,'_blank','noopener')};
@@ -940,9 +993,9 @@ $('import').onclick=()=>action(async()=>{if(importing||$('import').disabled)retu
 window.addEventListener('storage',e=>{if(localDemo){if(e.key===localDemoPrefix()+cacheKey()&&e.newValue){try{data=JSON.parse(e.newValue);show();}catch{}}return;}if(dynamicDemo){if(demoPersistent&&e.key===demoNamespace()+'demo-denied'&&e.newValue!==null){data=null;demoUnavailable=true;show();$('login').hidden=true;$('app').hidden=true;$('demoUnavailableText').textContent=TMTI18n.t('Accès refusé.');$('demoUnavailableExit').textContent=TMTI18n.t('Quitter la démo');$('demoUnavailableExit').onclick=()=>location.replace(location.pathname+location.search);$('demoUnavailable').hidden=false;}return;}if(e.key===sessionKey){const s=read(sessionKey,null);if(!s||s.user.id!==session?.user?.id){location.reload();return}session=s}if(session&&e.key)off02Schedule(e.key);if(session&&(e.key===cacheKey()||e.key===queueKey())){data=read(cacheKey(),data);refreshQueue();if(matrixMode||inWorkspace()||window.PairingUI?.isOpen()||e.key===queueKey())show();if(!matrixMode&&e.key===queueKey()){renderConflict();void flush();}}});
 window.addEventListener('hashchange',()=>{const next=new URLSearchParams(location.hash.slice(1));if(retiredLocalDemo||dynamicDemo||next.has('sandbox')||next.has('offline-demo')||localDemo||inviteToken||teamToken||next.get('local')==='1'||next.has('invite')||next.has('join'))location.reload();});
 window.addEventListener('beforeunload',e=>{if(roundDrafts.size){e.preventDefault();e.returnValue='';}});
-window.addEventListener('online',()=>reload());window.addEventListener('offline',()=>{if(localDemo){refreshOff01();return;}online=false;status();renderConflict();window.PairingUI?.syncStatus()});
+window.addEventListener('online',()=>{if(dynamicDemo&&demoUnavailable&&demoStartupRetryable&&session)void startDynamicDemo();else void reload({quiet:true});});window.addEventListener('offline',()=>{if(localDemo){refreshOff01();return;}online=false;status();renderConflict();window.PairingUI?.syncStatus()});
 if('serviceWorker' in navigator&&prodHost())navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
-function showRetiredDemo(){demoUnavailable=true;show();for(const id of ['login','app','join','demoBanner','refresh','logout','chooseProfile'])$(id).hidden=true;$('demoUnavailableText').textContent=['Ce lien de démonstration a été remplacé. Reviens à l’accueil pour choisir ETC ou Inter-Régions. Les anciennes données locales sont conservées.','This demo link has been replaced. Return home to choose ETC or Inter-Régions. Existing local data is preserved.','Dieser Demo-Link wurde ersetzt. Kehre zur Startseite zurück und wähle ETC oder Inter-Régions. Alte lokale Daten bleiben erhalten.','Questo link demo è stato sostituito. Torna alla home e scegli ETC o Inter-Régions. I vecchi dati locali sono conservati.','Este enlace de demostración ha sido sustituido. Vuelve al inicio y elige ETC o Inter-Régions. Se conservan los datos locales anteriores.','Ten link demonstracyjny został zastąpiony. Wróć na stronę główną i wybierz ETC lub Inter-Régions. Dotychczasowe dane lokalne są zachowane.'][Math.max(0,['fr','en','de','it','es','pl'].indexOf(TMTI18n.lang))];$('demoUnavailableExit').textContent=TMTI18n.t('Quitter la démo');$('demoUnavailableExit').onclick=()=>location.replace(location.pathname+location.search);$('demoUnavailable').hidden=false;}
+function showRetiredDemo(){demoUnavailable=true;show();for(const id of ['login','app','join','demoBanner','refresh','logout','chooseProfile'])$(id).hidden=true;$('demoUnavailableText').textContent=['Ce lien de démonstration a été remplacé. Reviens à l’accueil pour choisir ETC ou Inter-Régions. Les anciennes données locales sont conservées.','This demo link has been replaced. Return home to choose ETC or Inter-Régions. Existing local data is preserved.','Dieser Demo-Link wurde ersetzt. Kehre zur Startseite zurück und wähle ETC oder Inter-Régions. Alte lokale Daten bleiben erhalten.','Questo link demo è stato sostituito. Torna alla home e scegli ETC o Inter-Régions. I vecchi dati locali sono conservati.','Este enlace de demostración ha sido sustituido. Vuelve al inicio y elige ETC o Inter-Régions. Se conservan los datos locales anteriores.','Ten link demonstracyjny został zastąpiony. Wróć na stronę główną i wybierz ETC lub Inter-Régions. Dotychczasowe dane lokalne są zachowane.'][Math.max(0,['fr','en','de','it','es','pl'].indexOf(TMTI18n.lang))];$('demoUnavailableExit').textContent=TMTI18n.t('Quitter la démo');$('demoUnavailableExit').onclick=()=>location.replace(location.pathname+location.search);$('demoUnavailableRetry').hidden=true;$('demoUnavailable').hidden=false;}
 // MIG: explicit-token snapshot, no mutable global session during authorization.
 async function migrationSnapshot(accessToken){
  const get=async(table,order)=>{const rows=[];for(let i=0;i<100;i++){const page=await request('/rest/v1/'+query(table,{select:'*',order,limit:500,offset:500*i}),{token:accessToken});if(!Array.isArray(page))throw Error('Invalid migration snapshot');rows.push(...page);if(page.length<500)return rows;}throw Error('Migration snapshot limit');};
@@ -988,10 +1041,50 @@ window.TMTRollbackAudit=async()=>{
  })));}catch{return {blockers:['SNAPSHOT_NOT_VERIFIED'],bridgeRequired:[],eligibleForLocalBridge:false,directRollbackAuthorized:false};}
 };
 // Start after deferred application scripts have loaded.
-window.addEventListener('DOMContentLoaded',()=>void startMigratedApplication(),{once:true});let pollTick=0;
+window.addEventListener('DOMContentLoaded',()=>{
+ setReleasePhase('migration',window.TMTAppUpdate?.phaseLabel('migration')||'');
+ void startMigratedApplication().finally(()=>{setReleasePhase('');window.TMTAppUpdate?.start(releaseOptions);});
+},{once:true});let pollTick=0;
 window.TMTLanguageResume=()=>({workspaceTab,adminTab});
 window.TMTBeforeLanguageChange=()=>{if(window.TMT014?.busy?.()||busy||flushing||importing||loggingIn||managerBusy||demoBusy||linkBusy||scenarioBusy||supplementSaving||resolvingConflict){notify(TMTI18n.t('Une opération est en cours. Réessaie dans un instant.'));return false;}if(roundDrafts.size||document.querySelector('#txt')?.files?.length||document.querySelector('#tname')?.value||document.querySelector('#demoName')?.value||[...document.querySelectorAll('#loginForm input')].some(e=>e.value)||document.querySelector('dialog[open]'))return confirm(TMTI18n.t('Changer de langue recharge la page. Les formulaires non enregistrés seront perdus. Continuer ?'));return true;};
 async function refreshPairingEstimates(){if(busy||flushing||!session||!data||!window.PairingUI?.isOpen())return;const m=match(),user=session.user.id;if(!m)return;busy=true;off01Checking=true;refreshOff01();try{const rows=await all('t9a_estimates',{matchup_id:eq(m.id),order:'player_id,opponent_player_id'});if(session?.user.id!==user||!data)return;data.estimates=[...data.estimates.filter(e=>e.matchup_id!==m.id),...rows];online=true;if(!Object.keys(queue).length&&!conflicts.size)off01Failed=false;write(cacheKey(),data);window.PairingUI.refresh();}catch(e){if(e.status===401||e.status===403){data=null;removeCachedData();notify(TMTI18n.t("Accès refusé ou session expirée."));show();}online=false;if(e.status||Object.keys(queue).length)off01Failed=true;}finally{busy=false;off01Checking=false;status();window.PairingUI?.syncStatus();}}
 setInterval(()=>{pollTick=(pollTick+1)%3;if(demoUnavailable||localDemo||!session||teamToken||inviteToken||!navigator.onLine||document.visibilityState!=='visible')return;if(window.PairingUI?.isOpen()){if(pollTick===0)reload({quiet:true});else if(!dynamicDemo)refreshPairingEstimates();}else if(pollTick===0&&(matrixMode||!document.activeElement?.matches('input,select,textarea')))reload({quiet:true});},5000);
 
-async function startDynamicDemo(){recoveryStarting=true;try{ $('login').hidden=true;await prepareHostedStorage();const prior=read('demo-authorized',null);let j=null;if(!session){recoveryStarting=false;showRetiredDemo();return;}try{if(!navigator.onLine)throw Error('offline');j=await rpc('tmt_demo_open_v14',{p_token:dynamicDemo});if(!demoIdentity(j)||prior&&(!sameDemo(prior,j)||prior.account!==session.user.id))throw Object.assign(Error(recoveryMessage()),{status:403});await navigator.locks.request(prefix+'hosted-migrate:'+demoHash,async()=>persistHostedSession(j));write('demo-authorized',{account:session.user.id,...j});clearDemoDenial();}catch(e){if(explicitAccessDenial(e))rememberDemoDenial();if(!e.status&&demoDenied())throw Error(TMTI18n.t('Accès refusé.'));if(e.status||!demoPersistent||!demoIdentity(prior)||prior.account!==session?.user?.id)throw e;const cache=read(cacheKey(),null);if(!cache?.members?.some(m=>m.user_id===session.user.id&&m.team_id===prior.team_id)||!cache?.tournaments?.some(t=>t.id===prior.tournament_id))throw Error(recoveryMessage());j=prior;}write('demo-opened',true);if(!demoStorage().getItem(demoNamespace()+'recovery-document'))demoStorage().setItem(demoNamespace()+'recovery-document',uid());enableHostedDemoCheckpoint();await initRecovery(j);loadLocal();context={...context,t:j.tournament_id,team:j.team_id,r:context.r||'1',away:context.away||j.away_id};show();await reload();}catch(e){demoUnavailable=true;notify('');$('login').hidden=true;$('app').hidden=true;$('join').hidden=true;$('demoBanner').hidden=true;const known=!!read('demo-opened',false);$('demoUnavailableText').textContent=e.demoLinkUnavailable?TMTI18n.t(known?'Ce lien de démonstration a été désactivé.':'Ce lien de démonstration n’est plus disponible.'):e.message;$('demoUnavailableExit').textContent=TMTI18n.t('Quitter la démo');$('demoUnavailableExit').onclick=()=>{location.replace(location.pathname+location.search);};$('demoUnavailable').hidden=false;}finally{recoveryStarting=false;}}
+async function startDynamicDemo(){
+ if(demoStarting)return;demoStarting=true;demoStartupRetryable=false;recoveryStarting=true;
+ document.body.classList.add('tmt-header-pending');setReleasePhase('migration',window.TMTAppUpdate?.phaseLabel('migration')||'');
+ try{
+  $('login').hidden=true;$('demoUnavailableRetry').hidden=true;
+  await prepareHostedStorage();const prior=read('demo-authorized',null);let j=null,usedCache=false;
+  if(!session){recoveryStarting=false;showRetiredDemo();return;}
+  try{
+   if(!navigator.onLine)throw Object.assign(Error('offline'),{network:true});
+   j=await rpc('tmt_demo_open_v14',{p_token:dynamicDemo});
+   if(!demoIdentity(j)||prior&&(!sameDemo(prior,j)||prior.account!==session.user.id))throw Object.assign(Error(recoveryMessage()),{status:403});
+   if(!navigator.locks)throw Object.assign(Error(recoveryMessage()),{status:409});
+   await navigator.locks.request(prefix+'hosted-migrate:'+demoHash,async()=>persistHostedSession(j));write('demo-authorized',{account:session.user.id,...j});clearDemoDenial();
+  }catch(e){
+   if(explicitAccessDenial(e))rememberDemoDenial();
+   if(demoDenied())throw Object.assign(Error(TMTI18n.t('Accès refusé.')),{status:403});
+   if(!transientNetwork(e)||!demoPersistent||!validHostedSnapshot(session,prior,read(cacheKey(),null),false))throw e;
+   j=prior;online=false;usedCache=true;
+  }
+  write('demo-opened',true);
+  if(!demoStorage().getItem(demoNamespace()+'recovery-document'))demoStorage().setItem(demoNamespace()+'recovery-document',uid());
+  enableHostedDemoCheckpoint();await initRecovery(j);loadLocal();
+  context={...context,t:j.tournament_id,team:j.team_id,r:context.r||'1',away:context.away||j.away_id};
+  demoUnavailable=false;$('demoUnavailable').hidden=true;
+  recoveryStarting=false;show();
+  // Authorisation alone is not a prepared offline snapshot: keep a retry screen if no data was downloaded.
+  if(!usedCache)await reload({quiet:!!data});
+  if(!data)throw Object.assign(Error(offlineText('unavailable')),{status:demoDenied()?403:503});
+ }catch(e){
+  if(explicitAccessDenial(e))rememberDemoDenial();
+  demoUnavailable=true;demoStartupRetryable=transientNetwork(e)&&!demoDenied();
+  notify('');for(const id of ['login','app','join','demoBanner','refresh','logout','demoPause'])$(id).hidden=true;
+  const known=!!read('demo-opened',false);
+  $('demoUnavailableText').textContent=e.demoLinkUnavailable?TMTI18n.t(known?'Ce lien de démonstration a été désactivé.':'Ce lien de démonstration n’est plus disponible.'):demoStartupRetryable?offlineText(session?'unavailable':'initial'):e.message;
+  $('demoUnavailableRetry').textContent=offlineText('retry');$('demoUnavailableRetry').hidden=!demoStartupRetryable;$('demoUnavailableRetry').onclick=()=>void startDynamicDemo();
+  $('demoUnavailableExit').textContent=TMTI18n.t('Quitter la démo');$('demoUnavailableExit').onclick=()=>location.replace(location.pathname+location.search);$('demoUnavailable').hidden=false;
+ }finally{recoveryStarting=false;demoStarting=false;setReleasePhase('');}
+}

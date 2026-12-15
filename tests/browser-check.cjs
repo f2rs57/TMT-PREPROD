@@ -169,7 +169,7 @@ async function checkPwa(browser){
   });
   assert.equal(bootstrap.scope,origin+'/');assert.equal(bootstrap.script,origin+'/sw.js');
   assert.equal(bootstrap.cache.filter(([n])=>n.startsWith('tmt-preprod-shell-v')).length,1);
-  assert.equal(bootstrap.cache.find(([n])=>n.startsWith('tmt-preprod-shell-v'))[1],67);
+  assert.equal(bootstrap.cache.find(([n])=>n.startsWith('tmt-preprod-shell-v'))[1],64);
   console.log('PASS TMT bootstrap install/activation',bootstrap);
 
   // The initial document predates activation. A new normal navigation is controlled;
@@ -184,7 +184,7 @@ async function checkPwa(browser){
    if(names.length!==1)throw Error('Expected exactly one PREPROD shell: '+names);
    const c=await caches.open(names[0]);return {name:names[0],paths:(await c.keys()).map(r=>new URL(r.url).pathname)};
   });
-  assert.equal(cache.paths.length,67);
+  assert.equal(cache.paths.length,64);
   await controlled.waitForFunction(()=>[6,8].every(n=>{const e=document.querySelector('#publicDemo input[value="offline:'+n+'"]');return e&&!e.disabled;}),null,{timeout:60000});
   assert(await controlled.evaluate(()=>!!navigator.serviceWorker.controller));
   assert.equal(await controlled.locator('#publicDemo .a27-card').count(),2);
@@ -256,7 +256,7 @@ async function checkPwa(browser){
   await pairingFrame.scrollIntoViewIfNeeded();
   await pairingFrame.contentFrame().locator('.p-matrix').waitFor({state:'visible',timeout:15000});
   for(const f of [strategyFrame,pairingFrame])assert.equal(await f.getAttribute('sandbox'),'allow-scripts');
-  console.log('PASS real PWA: 67 entries / offline shell / standalone previews / safe offline fallback / native frames restored online');
+  console.log('PASS real PWA: 64 entries / offline shell / standalone previews / safe offline fallback / native frames restored online');
  }catch(e){console.error('PWA diagnostic',{origin,served,offline,errors,unexpected,workerRequests});for(const p of ctx.pages())console.error(await p.evaluate(async()=>({url:location.href,controller:!!navigator.serviceWorker.controller,registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})),caches:await caches.keys()})).catch(x=>String(x)));throw e;}finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}
 }
 (async()=>{
