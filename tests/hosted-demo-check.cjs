@@ -373,7 +373,16 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
       assert.equal(await p.locator('#teamRoster .r48-roster-access').count(),6);
       const borders=await p.evaluate(()=>['#teamPanel','#invites'].map(s=>getComputedStyle(document.querySelector(s)).borderBottomWidth));
       assert.deepEqual(borders,['0px','1px']);
+     const revokePlayers=p.locator('#teamRoster .r48-revoke-member');
+     const count=await revokePlayers.count();assert(count>=2,'two revocable preview players');
+     const activeBefore=await p.locator('#teamRoster .r35-assigned').count();
+     p.once('dialog',d=>d.dismiss());await revokePlayers.first().click();assert.equal(await revokePlayers.count(),count,'cancel keeps player access');
+     p.once('dialog',d=>d.accept());await revokePlayers.first().click();assert.equal(await revokePlayers.count(),count-1,'individual revocation removes only one access');
+     assert.equal(await p.locator('#teamRoster .r35-assigned').count(),activeBefore-1);
+     assert.equal(await p.locator('#teamRoster .r49-access-status').count(),6);
+     assert.equal(await p.locator('#inviteLink').inputValue(),original,'individual revocation preserves common link');
      p.once('dialog',d=>d.accept());await p.locator('#revokeTeam').click();assert(!(await p.locator('#inviteResult').isVisible()));
+     assert.equal(await revokePlayers.count(),count-1,'common link revocation preserves individual accesses');
      await p.locator('#inviteTeam').click();assert(await p.locator('#inviteResult').isVisible());
      const regenerated=await p.locator('#inviteLink').inputValue();assert.notEqual(original,regenerated);assert.equal(new URL(regenerated).hostname,'example.invalid');
     }

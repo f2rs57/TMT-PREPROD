@@ -230,7 +230,7 @@ html body.team-workspace #r35TeamAccessHost #teamInvite>label[hidden]{display:no
 html body.team-workspace #r35TeamAccessHost #teamInvite>label{grid-column:1/-1;}
 html body.team-workspace #r35TeamAccessHost #teamInvite>button{width:100%;height:auto!important;min-height:var(--tmt-action-max,32px)!important;}
 #teamRoster .r48-roster-access{grid-column:1/-1;grid-row:3;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:28px;border-top:1px solid var(--line);padding-top:5px;margin-top:3px;}
-#teamRoster .r48-roster-access .r35-assigned{color:#55734a;font-weight:600;}
+#teamRoster .r48-roster-access .r35-assigned{color:#16703b;font-weight:700;}
 #teamRoster .r48-roster-access small{font-size:11px;min-width:0;}
 #teamRoster .r48-roster-access .r48-revoke-member{font-size:11px!important;min-height:26px!important;height:auto!important;padding:2px 6px!important;margin:0!important;color:#9e4141;white-space:nowrap;box-shadow:none;background:transparent;border:0;}
 #teamRoster .r48-roster-access .r48-revoke-member:disabled{opacity:.55;}
