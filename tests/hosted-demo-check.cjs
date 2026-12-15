@@ -41,6 +41,11 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     if(i===-1)estimates.push(result);else estimates[i]=result;writes.push(result);
     return json(result);
    }
+   if(method==='POST'&&['t9a_team_round_scenarios','t9a_matchups'].includes(endpoint)){
+    const row=req.postDataJSON();assert.equal(row.round_number,2);assert.equal(row.team_id||row.own_team_id,own);
+    if(endpoint==='t9a_matchups')assert(tables.t9a_team_round_scenarios.some(r=>r.team_id===own&&r.round_number===2),'scenario must be synced before encounter');
+    tables[endpoint].push(row);return json([row]);
+   }
    if(method==='GET'&&Object.hasOwn(tables,endpoint)){
     let result=tables[endpoint];for(const [k,v] of u.searchParams)if(v.startsWith('eq.'))result=result.filter(r=>String(r[k])===v.slice(3));return json(result);
    }
@@ -176,6 +181,23 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     if(captain){
      await p.locator('#inviteTeam').click();await p.locator('#inviteResult').waitFor({state:'visible'});
      assert.equal(new URL(await p.locator('#inviteLink').inputValue()).hash,'#join='+'b'.repeat(64));
+     // Exercise combined validation through the regular captain API/IndexedDB path.
+     tables.t9a_tournaments[0].round_count=2;
+     tables.t9a_rounds.push({tournament_id:t,round_number:2,deployment:null,primary_objective:null});
+     await p.evaluate(()=>reload());
+     await p.locator('#tabRound').click();
+     await p.locator('#nextRound').click();
+     assert.equal(await p.locator('#round').inputValue(),'2');
+     await p.locator('#opponent').selectOption(away);
+     await p.locator('#deploy').selectOption('Bottleneck');
+     await p.locator('#primary').selectOption('Secure Targets');
+     await p.locator('#validateRound').click();
+     await p.waitForFunction(()=>!!match()&&round().deployment==='Bottleneck'&&!pendingContext()&&!roundValidating&&!busy);
+     assert.equal(tables.t9a_matchups.filter(r=>r.round_number===2).length,1);
+     assert.equal(tables.t9a_team_round_scenarios.filter(r=>r.round_number===2).length,1);
+     await p.locator('#round').selectOption('1');await p.locator('#tabTeam').click();
+     tables.t9a_tournaments[0].round_count=1;tables.t9a_rounds.pop();tables.t9a_matchups.pop();tables.t9a_team_round_scenarios.pop();
+     await p.evaluate(()=>reload());
     }
     await p.locator('#tabTeam').focus();await p.keyboard.press('ArrowRight');
     await p.locator('#captainControls').waitFor({state:'visible'});
@@ -216,8 +238,9 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
      await p.evaluate(()=>reload());
      assert.equal(await p.locator('#playerRoundOpponent').textContent(),'Beta');
     }
-    assert.equal(await p.locator('#createMatch').isVisible(),captain);
-    assert.equal(await p.locator('#saveRound').isVisible(),captain);
+    assert(!(await p.locator('#createMatch').isVisible()));
+    assert(!(await p.locator('#saveRound').isVisible()));
+    assert.equal(await p.locator('#validateRound').isVisible(),captain);
     assert(!(await p.locator('#matrixSection').isVisible()));
     await p.locator('#tabEstimates').click();await p.locator('#entrySection').waitFor({state:'visible'});
     if(!captain)assert(!(await p.locator('#captainSupplement').isVisible()));
@@ -356,17 +379,21 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     if(role==='captain'){
      await p.evaluate(()=>{tour().round_count=3;data.rounds.push({tournament_id:context.t,round_number:2,deployment:null,primary_objective:null},{tournament_id:context.t,round_number:3,deployment:null,primary_objective:null});show();});
      assert.equal(await p.locator('#round option[value="2"]').count(),0);
-     await p.locator('#nextRound').click();
+     p.once('dialog',d=>d.dismiss());await p.locator('#nextRound').click();assert.equal(await p.locator('#round').inputValue(),'1');
+     p.once('dialog',d=>{assert.match(d.message(),/reset/i);return d.accept();});await p.locator('#nextRound').click();
      assert.equal(await p.locator('#round').inputValue(),'2');
      assert.match(await p.locator('#roundEncounterTitle').textContent(),/2/);
      assert.equal(await p.locator('#round option[value="3"]').count(),0);
      assert(await p.locator('#nextRound').isDisabled());
      await p.locator('#opponent').selectOption(away);
-     await p.locator('#createMatch').click();
-     await p.waitForFunction(()=>!!match());
+     assert(await p.locator('#validateRound').isDisabled());
+     await p.locator('#deploy').selectOption('Bottleneck');await p.locator('#primary').selectOption('Secure Targets');
+     await p.locator('#validateRound').click();
+     await p.waitForFunction(()=>!!match()&&round().deployment==='Bottleneck'&&round().primary_objective==='Secure Targets');
+     assert.match(await p.locator('#roundValidationStatus').textContent(),/Round validated/);
      assert(!(await p.locator('#round option[value="2"]').isDisabled()));
      await p.locator('#round').selectOption('1');
-     await p.locator('#deploy').selectOption('Bottleneck');await p.locator('#saveRound').click();await p.waitForFunction(()=>round().deployment==='Bottleneck');
+     await p.locator('#deploy').selectOption('Bottleneck');await p.locator('#validateRound').click();await p.waitForFunction(()=>round().deployment==='Bottleneck');
     }
     await p.locator('#tabEstimates').click();
     const cell=p.locator('.foe[data-tmt-estimate-player="'+player.id+'"][data-tmt-estimate-opponent="'+theirs[0].id+'"]');

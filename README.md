@@ -1,10 +1,15 @@
 # TMT — Team Matchup Tool | PREPROD
 
-**Beta 0.17.16 — R46 (candidat PREPROD)** · environnement de recette, distinct de la production.
+**Beta 0.17.17 — R47 (candidat PREPROD)** · environnement de recette, distinct de la production.
 
 [Ouvrir PREPROD](https://f2rs57.github.io/TMT-PREPROD/) · [Ouvrir PROD](https://t9a.tmt-pairing.com/)
 
 Outil communautaire de préparation des tournois par équipes de The 9th Age : listes d'armée, matrices d'estimations, appariements, recommandations stratégiques et synchronisation des équipes.
+
+## R47 — validation et passage de ronde
+- Validation commune de l'adversaire et des deux scénarios, avec les mécanismes de sauvegarde existants ; indication de validation locale si synchronisation en attente.
+- Passage à la ronde suivante avec confirmation et conservation des rencontres, scénarios, estimations et appariements précédents. Aucun reset destructif.
+- Formulaires de ronde alignés, suppression des commandes et séparateurs redondants. Retour R46 : `2fa3ca1405314c54b187a05f99552283c0a35ef9`.
 
 ## R46 — accès équipe et alignements
 - Profil, commandes et lien commun alignés dans le panneau Équipe, une seule séparation entre la composition et les accès ; suppression des bordures finales redondantes.

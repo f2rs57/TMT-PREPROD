@@ -196,3 +196,18 @@ html body.team-workspace #r35TeamAccessHost #members .r46-member-row .member-rol
  html body.team-workspace #r35TeamAccessHost #members .r46-member-row{grid-template-columns:minmax(0,1fr) auto;}
  html body.team-workspace #r35TeamAccessHost #members .r46-member-row>button{grid-column:2;}
 }
+
+/* R47: a single form and consistent reading axes for round management. */
+html body.team-workspace #captainControls{border-bottom:0!important;margin-bottom:0;}
+html body.team-workspace #captainControls .scenario-panel{border-bottom:0!important;padding-bottom:0;margin:18px 0 0;}
+html body.team-workspace #captainControls #captainMatchForm:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr);align-items:end;gap:8px;margin:0;}
+html body.team-workspace #captainControls :is(#captainMatchForm,.scenario-panel .grid)>label{display:flex!important;flex-direction:column;align-items:stretch;gap:5px;margin:0!important;width:100%;min-width:0;}
+html body.team-workspace #captainControls :is(#opponent,#deploy,#primary){width:100%!important;max-width:none!important;margin:0!important;align-self:stretch!important;box-sizing:border-box;}
+html body.team-workspace #captainControls .scenario-panel>.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end;}
+html body.team-workspace #captainControls :is(#createMatch,#saveRound){display:none!important;}
+html body.team-workspace #captainControls .scenario-panel>.row:last-child:not(:has(#scenarioState:not(:empty),#discardScenario:not([hidden]))){display:none;}
+html body.team-workspace #captainControls .r47-round-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:14px;}
+html body.team-workspace #captainControls .r47-round-actions:not(:has(button:not([hidden]))){display:none;}
+html body #validateRound[hidden]{display:none!important;}
+#roundValidationStatus{margin-inline-end:auto;min-width:0;}
+@media(max-width:600px){html body.team-workspace #captainControls .scenario-panel>.grid{grid-template-columns:minmax(0,1fr);}html body.team-workspace #captainControls .r47-round-actions{flex-wrap:wrap;}#roundValidationStatus{flex:1 1 100%;}#roundValidationStatus:empty{display:none;}}
