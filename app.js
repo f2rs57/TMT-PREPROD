@@ -450,7 +450,7 @@ function renderRoundAlert(){
  const latest=registeredRounds(true).at(-1)||0;
  if(latest<=seenRound())return;
  host.dataset.round=String(latest);
- $('newRoundAlertText').textContent=TMTI18n.t('Nouvelle ronde disponible : {n}').replace('{n}',String(latest));
+ $('newRoundAlertText').textContent=TMTI18n.t('Nouvelle ronde disponible : Ronde n°{n}').replace('{n}',String(latest));
  host.hidden=false;
 }
 $('nextRound').onclick=()=>{const n=nextWorkspaceRound();if(n===null)return;const existing=registeredRounds().includes(n);const message=existing?'Passer à la ronde {n} déjà enregistrée ? Les données précédentes restent conservées.':'Passer à la ronde {n} ? Le formulaire de la nouvelle ronde sera réinitialisé. Les rencontres, scénarios, estimations et appariements précédents restent conservés.';if(!confirm(TMTI18n.t(message).replace('{n}',String(n))))return;context.r=String(n);context.away='';show();};
@@ -843,7 +843,7 @@ function renderTeamOverview(w){
    const active=assigned.length>0,confirmedAbsent=(captain&&online&&!localDemo)||adminPreviewRequested;
    const access=el('div',null,'r48-roster-access'),status=el('small',null,active?'r35-assigned r49-access-status':'muted r49-access-status');
    status.textContent=TMTI18n.t(active?'Accès activé':confirmedAbsent?'Accès non activé':'Accès non confirmé');
-   if(active&&w?.role==='player'&&p.id===w.player_id){const own=el('span',' · '+TMTI18n.t('Mon profil'),'r55-own-label');status.append(own);}
+   if(active&&['player','captain'].includes(w?.role)&&p.id===w.player_id){const own=el('span',' · '+TMTI18n.t('Mon profil'),'r55-own-label');status.append(own);}
    access.append(status);
    if(captain&&revocable.length&&p.id!==w?.player_id&&!isCaptain(p)){
     const revoke=el('button',TMTI18n.t('Révoquer'),'r48-revoke-member');revoke.type='button';revoke.disabled=(!!localDemo&&!adminPreviewRequested)||(!online&&!adminPreviewRequested);

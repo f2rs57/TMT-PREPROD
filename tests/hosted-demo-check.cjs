@@ -174,7 +174,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     assert.deepEqual(await p.locator('#workspaceTabs [role=tab]:visible').evaluateAll(nodes=>nodes.map(n=>n.id)),ids);
     assert.equal(await p.locator('#teamRoster .r35-roster-row').count(),6);
     assert.equal(await p.locator('#teamRoster .r49-access-status').count(),6,'uniform textual access status for all roster cards');
-    assert.equal(await p.locator('#teamRoster .r55-own-label').count(),captain?0:1,'own player access marked');
+    assert.equal(await p.locator('#teamRoster .r55-own-label').count(),1,'own profile marked for either role');
     assert.equal(await p.locator('#teamRoster .r49-access-mark').count(),0,'no access pictogram');
     assert.equal(await p.locator('#teamOverviewTitle').textContent(),'Alpha');
     assert(!(await p.locator('#workspaceRoundSlot').isVisible()),'round selector must be absent on team');
@@ -236,7 +236,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
      tables.t9a_matchups.push({id:id(501),tournament_id:t,round_number:2,own_team_id:own,opponent_team_id:away});
      await p.evaluate(()=>reload({quiet:true}));
      await p.locator('#newRoundAlert').waitFor({state:'visible'});
-     assert.match(await p.locator('#newRoundAlertText').textContent(),/2/);
+     assert.equal(await p.locator('#newRoundAlertText').textContent(),'New round available: Round no. 2');
      assert.equal(await p.locator('#round').inputValue(),'1','notification never changes current round');
      await p.locator('#openNewRound').click();
      assert.equal(await p.locator('#round').inputValue(),'2');
