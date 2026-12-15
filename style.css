@@ -766,3 +766,11 @@ html body>.r02-tooltip #exportPending[hidden],#exportPendingFallback[hidden],#ex
 /* r07 — language dice: 90% opacity, unchanged geometry and menu behaviour. */
 html body #tmtLangToggle,html body #tmtLangMenu .tmt-language-choice{opacity:.9!important}
 html body #tmtLangToggle>svg,html body #tmtLangMenu .tmt-language-choice>svg{opacity:1!important}
+
+/* R28 — two independent states in one fixed-width R02 footprint. */
+html body main>header #profileName>.r02-status{flex:0 0 22px!important;width:22px!important;min-width:22px!important;max-width:22px!important;}
+html body main>header #profileName>.r02-status .r02-glyph{position:absolute;left:0;top:0;width:16px;height:16px;}
+html body main>header #profileName>.r02-status .r02-cache-lock{position:absolute;right:0;bottom:0;width:14px;height:14px;border-radius:0;background:transparent;visibility:hidden;display:grid;place-items:center;pointer-events:none;}
+html body main>header #profileName>.r02-status .r02-cache-lock svg{width:13px;height:13px;filter:none;}
+html body main>header #profileName>.r02-status[data-local-cache=true] .r02-cache-lock{visibility:visible;}
+html body main>header #profileName>.r02-status[data-chain-visible=false] .r02-glyph{visibility:hidden;}

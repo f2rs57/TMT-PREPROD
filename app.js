@@ -155,7 +155,7 @@ function off01State({demo,network,backend,flushing,pending,conflict,failed,check
 }
 const off01Labels={local:'Démo locale — aucune synchronisation serveur',offline:'Hors connexion au serveur',error:'Échec ou conflit de synchronisation',sync:'Synchronisation en cours ou en attente',ready:'Connecté et synchronisé'};
 const r02Reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let r02Node=null,r02Mount=null,r02Tip=null,r02Text=null,r02Indicator=null,r02Raf=0,r02Pinned=false,r02CloseTimer=0;
+let r02Node=null,r02Mount=null,r02Lock=null,r02Tip=null,r02Text=null,r02Indicator=null,r02Raf=0,r02Pinned=false,r02CloseTimer=0;
 function cancelR02Close(){clearTimeout(r02CloseTimer);r02CloseTimer=0;}
 function hideR02Tip(){cancelR02Close();r02Pinned=false;if(r02Tip)r02Tip.hidden=true;r02Node?.setAttribute('aria-expanded','false');}
 function scheduleR02Close(){cancelR02Close();r02CloseTimer=setTimeout(()=>{if(!r02Pinned&&!r02Node?.matches(':hover')&&!r02Tip?.matches(':hover')&&document.activeElement!==r02Node&&!r02Tip?.contains(document.activeElement))hideR02Tip();},250);}
@@ -195,7 +195,10 @@ window.visualViewport?.addEventListener('scroll',positionR02Tip);
 function createR02Node(){
  const b=el('button',null,'r02-status');b.type='button';b.id='r02Status';
  const mount=el('span',null,'r02-glyph'),tip=el('div',null,'r02-tooltip'),text=el('span');tip.id='r02StatusTooltip';tip.setAttribute('role','group');tip.hidden=true;text.id='r02StatusText';tip.append(text);tip.setAttribute('aria-labelledby',text.id);
- b.append(mount);b.setAttribute('aria-describedby',text.id);b.setAttribute('aria-controls',tip.id);b.setAttribute('aria-expanded','false');
+ const lock=el('span',null,'r02-cache-lock');lock.setAttribute('aria-hidden','true');
+ lock.innerHTML=R02SVGs.local;
+ lock.querySelector('svg').setAttribute('viewBox','11 7 34 43');
+ b.append(mount,lock);b.setAttribute('aria-describedby',text.id);b.setAttribute('aria-controls',tip.id);b.setAttribute('aria-expanded','false');
  b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')showR02Tip();});
  b.addEventListener('pointerleave',scheduleR02Close);
  tip.addEventListener('pointerenter',cancelR02Close);tip.addEventListener('pointerleave',scheduleR02Close);
@@ -206,7 +209,7 @@ function createR02Node(){
  b.addEventListener('keydown',e=>{escape(e);if(e.key==='Tab'&&!e.shiftKey&&!tip.hidden&&!$('exportPending').hidden){e.preventDefault();$('exportPending').focus();}});
  tip.addEventListener('keydown',e=>{escape(e);if(e.key==='Tab'&&e.shiftKey&&document.activeElement===$('exportPending')){e.preventDefault();b.focus();}});
  document.addEventListener('pointerdown',e=>{if(!b.contains(e.target)&&!tip.contains(e.target))hideR02Tip();});
- r02Node=b;r02Mount=mount;r02Tip=tip;r02Text=text;return b;
+ r02Node=b;r02Mount=mount;r02Lock=lock;r02Tip=tip;r02Text=text;return b;
 }
 function mountR02(){
  const host=$('profileName');if(!host||$('profileIdentity').hidden||!session)return;
@@ -224,17 +227,34 @@ function paintR02(now){
  r02Node.style.setProperty('--r02-glow',frame.shape==='local'?'transparent':frame.color+'66');
  if(!r02Reduced.matches&&(r02Indicator.transition||['sync','offline'].includes(r02Indicator.state)))r02Raf=requestAnimationFrame(paintR02);
 }
+// The lock describes local data availability/use, not encryption or guaranteed durability.
+function r02LocalSnapshot(){
+ if(!session?.user?.id||!data)return false;
+ try{
+  const snapshot=read(cacheKey(),null);
+  if(!snapshot||snapshot.admin!==data.admin||!Array.isArray(snapshot.players)||!Array.isArray(snapshot.estimates)||!Array.isArray(snapshot.members)||!Array.isArray(snapshot.tournaments)||!Array.isArray(snapshot.teams))return false;
+  if(data.admin)return true;
+  return !!snapshot.members.some(m=>m.user_id===session.user.id&&m.team_id===context.team)&&snapshot.tournaments.some(t=>t.id===context.t)&&snapshot.teams.some(t=>t.id===context.team&&t.tournament_id===context.t);
+ }catch{return false;}
+}
+const r02CacheLabels=[
+ 'Données locales du cache utilisées.','Using locally cached data.','Lokal zwischengespeicherte Daten werden verwendet.','Dati locali in cache in uso.','Usando datos de la caché local.','Używane są dane z pamięci lokalnej.'
+];
 function refreshOff01(){
  window.TMTGuide?.refresh();
  const refresh=$('refresh');if(refresh){refresh.querySelector('.off01-network')?.remove();refresh.removeAttribute('title');refresh.setAttribute('aria-label',TMTI18n.t('Actualiser'));}
  if(!session||$('profileIdentity').hidden){cancelAnimationFrame(r02Raf);r02Raf=0;r02Indicator=null;hideR02Tip();updateR02Export(null);return;}
  mountR02();if(!r02Node?.isConnected)return;
  const state=off01State({demo:!!localDemo,network:navigator.onLine,backend:online,flushing,pending:Object.keys(queue).length+pendingContext()>0,conflict:conflicts.size+ctxConflicts.size>0,failed:off01Failed||off01QueueReadFailed||recoveryBlocked||ctxBlocked||ctxFailed,checking:off01Checking||recoveryStarting||ctxFlushing});
- const label=TMTI18n.t(off01Labels[state]);
+ const glyph=localDemo?(navigator.onLine?'local':'offline'):state;
+ const localBacked=(!!localDemo||!navigator.onLine||!online)&&r02LocalSnapshot();
+ const cacheLabel=localBacked?r02CacheLabels[Math.max(0,['fr','en','de','it','es','pl'].indexOf(TMTI18n.lang))]:'';
+ const label=localDemo&&!navigator.onLine?TMTI18n.t(off01Labels.offline)+' · '+TMTI18n.t(off01Labels.local):TMTI18n.t(off01Labels[state]);
  const count=Object.keys(queue).length+pendingContext();
  const pendingLabel=count>0&&['offline','sync','error'].includes(state)?TMTI18n.t(count===1?'1 saisie en attente de synchronisation.':'{n} saisies en attente de synchronisation.').replace('{n}',new Intl.NumberFormat(TMTI18n.locale).format(count)):'';
- r02Node.dataset.state=state;r02Node.setAttribute('aria-label',label);r02Text.textContent=[label,pendingLabel,recoveryBlocked?recoveryMessage():''].filter(Boolean).join('\n');updateR02Export(state);positionR02Tip();
- const now=performance.now();if(!r02Indicator)r02Indicator=new R02Motion.Indicator(state,now);else r02Indicator.set(state,now,r02Reduced.matches);
+ r02Node.dataset.state=state;r02Node.dataset.localCache=String(localBacked);r02Node.dataset.chainVisible=String(glyph!=='local');
+ r02Node.setAttribute('aria-label',[label,cacheLabel].filter(Boolean).join(' '));r02Text.textContent=[label,cacheLabel,pendingLabel,recoveryBlocked?recoveryMessage():''].filter(Boolean).join('\n');updateR02Export(state);positionR02Tip();
+ const now=performance.now();if(!r02Indicator)r02Indicator=new R02Motion.Indicator(glyph,now);else r02Indicator.set(glyph,now,r02Reduced.matches);
  cancelAnimationFrame(r02Raf);paintR02(now);
 }
 r02Reduced.addEventListener('change',()=>refreshOff01());
@@ -912,7 +932,7 @@ $('import').onclick=()=>action(async()=>{if(importing||$('import').disabled)retu
 window.addEventListener('storage',e=>{if(localDemo){if(e.key===localDemoPrefix()+cacheKey()&&e.newValue){try{data=JSON.parse(e.newValue);show();}catch{}}return;}if(dynamicDemo){if(demoPersistent&&e.key===demoNamespace()+'demo-denied'&&e.newValue!==null){data=null;demoUnavailable=true;show();$('login').hidden=true;$('app').hidden=true;$('demoUnavailableText').textContent=TMTI18n.t('Accès refusé.');$('demoUnavailableExit').textContent=TMTI18n.t('Quitter la démo');$('demoUnavailableExit').onclick=()=>location.replace(location.pathname+location.search);$('demoUnavailable').hidden=false;}return;}if(e.key===sessionKey){const s=read(sessionKey,null);if(!s||s.user.id!==session?.user?.id){location.reload();return}session=s}if(session&&e.key)off02Schedule(e.key);if(session&&(e.key===cacheKey()||e.key===queueKey())){data=read(cacheKey(),data);refreshQueue();if(matrixMode||inWorkspace()||window.PairingUI?.isOpen()||e.key===queueKey())show();if(!matrixMode&&e.key===queueKey()){renderConflict();void flush();}}});
 window.addEventListener('hashchange',()=>{const next=new URLSearchParams(location.hash.slice(1));if(retiredLocalDemo||dynamicDemo||next.has('sandbox')||next.has('offline-demo')||localDemo||inviteToken||teamToken||next.get('local')==='1'||next.has('invite')||next.has('join'))location.reload();});
 window.addEventListener('beforeunload',e=>{if(roundDrafts.size){e.preventDefault();e.returnValue='';}});
-window.addEventListener('online',()=>reload());window.addEventListener('offline',()=>{if(localDemo)return;online=false;status();renderConflict();window.PairingUI?.syncStatus()});
+window.addEventListener('online',()=>reload());window.addEventListener('offline',()=>{if(localDemo){refreshOff01();return;}online=false;status();renderConflict();window.PairingUI?.syncStatus()});
 if('serviceWorker' in navigator&&prodHost())navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
 function showRetiredDemo(){demoUnavailable=true;show();for(const id of ['login','app','join','demoBanner','refresh','logout','chooseProfile'])$(id).hidden=true;$('demoUnavailableText').textContent=['Ce lien de démonstration a été remplacé. Reviens à l’accueil pour choisir ETC ou Inter-Régions. Les anciennes données locales sont conservées.','This demo link has been replaced. Return home to choose ETC or Inter-Régions. Existing local data is preserved.','Dieser Demo-Link wurde ersetzt. Kehre zur Startseite zurück und wähle ETC oder Inter-Régions. Alte lokale Daten bleiben erhalten.','Questo link demo è stato sostituito. Torna alla home e scegli ETC o Inter-Régions. I vecchi dati locali sono conservati.','Este enlace de demostración ha sido sustituido. Vuelve al inicio y elige ETC o Inter-Régions. Se conservan los datos locales anteriores.','Ten link demonstracyjny został zastąpiony. Wróć na stronę główną i wybierz ETC lub Inter-Régions. Dotychczasowe dane lokalne są zachowane.'][Math.max(0,['fr','en','de','it','es','pl'].indexOf(TMTI18n.lang))];$('demoUnavailableExit').textContent=TMTI18n.t('Quitter la démo');$('demoUnavailableExit').onclick=()=>location.replace(location.pathname+location.search);$('demoUnavailable').hidden=false;}
 // MIG: explicit-token snapshot, no mutable global session during authorization.
