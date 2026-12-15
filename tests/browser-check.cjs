@@ -122,12 +122,15 @@ async function checkPwa(browser){
     assert.notEqual(changed,original);body=Buffer.from(changed);
    }
    if(['strategy-preview.html','pairing-preview.html'].includes(rel)){
-    // Only the local HTTP fixture changes the allowed asset origin in the real
-    // preview CSP. All other restrictions (no network, workers, forms, etc.) remain.
+    // Adapt the exact hosted asset base to this root-mounted loopback fixture.
+    // Preserve all other CSP directives; never change the published preview CSP.
     const original=body.toString('utf8');
     const changed=original.replace(/(<meta http-equiv="Content-Security-Policy" content=")([^"]+)(")/,(_m,a,csp,b)=>{
-     assert(csp.includes('https://f2rs57.github.io'));
-     return a+csp.replaceAll('https://f2rs57.github.io',origin)+b;
+     const hostedBase=HOME;
+     assert.equal(csp.split(hostedBase).length-1,4,'Expected four scoped preview asset sources');
+     const localCsp=csp.replaceAll(hostedBase,origin+'/');
+     assert.equal(localCsp.replaceAll(origin+'/',hostedBase),csp,'Only the asset base may change');
+     return a+localCsp+b;
     });
     assert.notEqual(changed,original);body=Buffer.from(changed);
    }
@@ -139,6 +142,7 @@ async function checkPwa(browser){
  origin='http://127.0.0.1:'+server.address().port;
  const ctx=await browser.newContext({serviceWorkers:'allow',viewport:{width:390,height:844},locale:'en-GB',proxy:{server:origin,bypass:'127.0.0.1'}});
  const errors=[],unexpected=[];
+ ctx.on('page',p=>p.on('console',m=>{if(/Content Security Policy/i.test(m.text()))errors.push(m.text());}));
  try{
   // No Playwright request routing in the PWA suite: it can bypass the active worker.
   // The loopback server also acts as a deny-all proxy for non-local traffic.
