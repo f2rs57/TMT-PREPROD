@@ -48,6 +48,9 @@ async function check(browser,width,height){
   assert.equal(await page.locator('.a27-cache-icon svg').count(),1);
   assert.match(await page.locator('#publicDemo .a27-card').first().innerText(),/Fictional data/);
   assert.equal(await page.locator('#publicDemo .a30-flow-step').count(),5);
+  await page.locator('.a57-demo-jump').click();
+  await page.waitForFunction(()=>{const e=document.getElementById('publicDemoLaunch'),r=e.getBoundingClientRect();return document.activeElement===e&&r.top<innerHeight&&r.bottom>0;});
+  assert.equal(await page.locator('#publicDemo .a27-card input:checked').count(),0,'shortcut must not select or launch a demo');
   assert.equal(await page.locator('#publicDemo .a30-preview').count(),5);
   assert(await page.locator('#tmtPublicAdminAccess').isVisible());
   const layout=await page.locator('#publicDemo .a30-preview').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};}));
@@ -251,6 +254,10 @@ async function checkPwa(browser){
   const pair=await ctx.newPage();pair.on('pageerror',e=>errors.push(String(e)));await pair.setViewportSize({width:1440,height:1000});const pp=await pair.goto(origin+'/pairing-preview.html',{waitUntil:'domcontentloaded'});
   assert(pp?.fromServiceWorker(),'Offline pairing preview must come from the service worker');
   await pair.locator('.p-matrix').waitFor({state:'visible',timeout:15000});
+  const boardBox=await pair.locator('#pairingDialog .p-active-board').boundingBox(),exitBox=await pair.locator('#pairingDialog .p-active-board > .p-focus-exit').boundingBox();
+  assert(boardBox&&exitBox,'fullscreen preview exit must be rendered');
+  const topGap=exitBox.y-boardBox.y,rightGap=boardBox.x+boardBox.width-exitBox.x-exitBox.width;
+  assert(Math.abs(topGap-rightGap)<=2&&topGap>=7,'fullscreen exit inset '+JSON.stringify({topGap,rightGap}));
   const rescue=await ctx.newPage();rescue.on('pageerror',e=>errors.push(String(e)));
   const rescueResponse=await rescue.goto(origin+'/secours.html',{waitUntil:'domcontentloaded'});
   assert(rescueResponse?.fromServiceWorker(),'Offline recovery page must be cached');

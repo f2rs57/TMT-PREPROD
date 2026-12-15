@@ -404,3 +404,8 @@ button.r32-tour-button>.r32-tour-label{min-width:0;overflow-wrap:anywhere;line-h
 /* R55 — equal top and right offsets for the guide close control. */
 html body .a28-tip .a28-cross{top:8px!important;right:8px!important;width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;padding:0!important;margin:0!important;display:grid;place-items:center;line-height:1!important;box-sizing:border-box;}
 html body .a28-tip.a28-mobile-dock .a28-cross{top:5px!important;right:5px!important;}
+
+/* R57 — public hero shortcut to the existing demo selector. */
+#publicDemo .a57-demo-jump{display:block;margin:14px auto 0;min-width:160px;min-height:44px!important;}
+#publicDemoLaunch{scroll-margin-block:12px;}
+#publicDemoLaunch:focus{outline:none;}

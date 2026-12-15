@@ -195,7 +195,7 @@ function pvStrategy(){
  shell.append(fallback,frame);
  const ready=e=>{if(e.source!==frame.contentWindow||e.data?.type!=='TMT_STRATEGY_PREVIEW_READY')return;shell.dataset.ready='true';window.removeEventListener('message',ready);};
  window.addEventListener('message',ready);setTimeout(()=>window.removeEventListener('message',ready),30000);
- stagePreviewFrame(frame,'./strategy-preview.html?v=0.17.26-preprod-20261215-r56&lang='+encodeURIComponent(TMTI18n.lang));
+ stagePreviewFrame(frame,'./strategy-preview.html?v=0.17.27-preprod-20261215-r57&lang='+encodeURIComponent(TMTI18n.lang));
  return shell;
 }
 function pvPairing(){
@@ -203,7 +203,7 @@ function pvPairing(){
  const frame=pv('iframe','a35-real-pairing');
  frame.title=ht('pairing')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
- stagePreviewFrame(frame,'./pairing-preview.html?v=0.17.26-preprod-20261215-r56&lang='+encodeURIComponent(TMTI18n.lang),true);
+ stagePreviewFrame(frame,'./pairing-preview.html?v=0.17.27-preprod-20261215-r57&lang='+encodeURIComponent(TMTI18n.lang),true);
  return frame;
 }
 let previewDialog=null,previewZoomStage=null,previewHeading=null,previewFocus=null;
@@ -259,6 +259,10 @@ function buildPresentation(){
   row.append(icon,make('span','a40-hero-copy',ht(key)));features.append(row);
  }
  hero.append(features,make('small','',ht('noAccount')));
+ const jump=make('button','primary a57-demo-jump',ht('test'));jump.type='button';jump.setAttribute('aria-controls','publicDemoLaunch');jump.onclick=()=>{
+  const box=document.getElementById('publicDemoLaunch');if(!box)return;
+  box.focus({preventScroll:true});box.scrollIntoView({block:'center',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ };hero.append(jump);
  const how=make('h3','a30-heading',ht('how')),flow=make('div','a30-flow');
  const icons=[
   "<path d=\"M12 2.8C9.4 5 6.7 5.7 3.8 6.1v5.5c0 4.8 2.8 7.8 8.2 9.6 5.4-1.8 8.2-4.8 8.2-9.6V6.1c-2.9-.4-5.6-1.1-8.2-3.3Z\"/><path d=\"M12 7c-2.5 2.2-2.5 4.1-.6 6.3-2.7-3.8-6.2-2.1-4.3.8.6-.9 1.8-1 3 .3h3.8c1.2-1.3 2.4-1.2 3-.3 1.9-2.9-1.6-4.6-4.3-.8C14.5 11.1 14.5 9.2 12 7ZM10.4 15.7h3.2L12 18Z\" fill=\"currentColor\" stroke=\"none\"/>",
@@ -276,7 +280,7 @@ function buildPresentation(){
  wrap.append(hero,how,flow,notice,heading,gallery);return wrap;
 }
 const catalog=q('#publicDemo');const title=make('h2','',t('choose'));title.id='publicDemoTitle';const intro=make('p','muted',t('intro'));const grid=make('div','a27-cards');grid.setAttribute('role','radiogroup');grid.setAttribute('aria-labelledby',title.id);const status=make('p','muted a27-status',t('choose'));status.setAttribute('role','status');const actions=make('div','a27-actions');const restart=b('tour',()=>start(0));const launch=b('launch',async()=>{if(cacheState!=='ready'||!['offline:6','offline:8'].includes(selected)||launching)return;const chosen=selected,guided=idx===1;launching=true;launch.disabled=true;try{const ready=await offlineShellReady();if(ready!=='ready'||selected!==chosen||!lastHome){if(lastHome)applyReadiness(ready==='ready'?'unavailable':ready);return;}const u=new URL(homeURL(false)),p={'offline-demo':chosen.slice(8)};if(guided)p.tour='1';u.hash=new URLSearchParams(p).toString();u.searchParams.set('offline-entry',p['offline-demo']);location.assign(u.href);}finally{launching=false;launch.disabled=cacheState!=='ready'||!selected;}},'primary');launch.textContent=ht('test');launch.disabled=true;restart.disabled=true;actions.append(restart,launch,status);
-const demoBox=make('div','a30-demo-box');demoBox.append(title,intro,grid,actions);
+const demoBox=make('div','a30-demo-box');demoBox.id='publicDemoLaunch';demoBox.tabIndex=-1;demoBox.setAttribute('role','region');demoBox.setAttribute('aria-labelledby',title.id);demoBox.append(title,intro,grid,actions);
 const adminLink=homeLink(ht('adminAccess'),homeURL(true),'a30-admin-link');
 adminLink.id='tmtPublicAdminAccess';adminLink.hidden=true;
 adminLink.title=ht('adminAccess');adminLink.setAttribute('aria-label',ht('adminAccess'));
@@ -322,7 +326,7 @@ async function offlineShellReady(){
  return new Promise(resolve=>{
   const c=new MessageChannel(),finish=state=>{clearTimeout(timer);c.port1.close();resolve(state);};
   const timer=setTimeout(()=>finish('unavailable'),2500);
-  c.port1.onmessage=e=>finish(e.data?.ready===true&&e.data.release==='0.17.26-preprod-20261215-r56'?'ready':'unavailable');
+  c.port1.onmessage=e=>finish(e.data?.ready===true&&e.data.release==='0.17.27-preprod-20261215-r57'?'ready':'unavailable');
   try{sw.postMessage({type:'TMT_OFFLINE_READY'},[c.port2]);}catch{finish('unavailable');}
  });
 }
