@@ -87,6 +87,9 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
   const restart=page.locator('.a28-restart');await restart.waitFor({state:'visible',timeout:20000});
   assert(!(await page.locator('.a28-tip').isVisible()),'restored session unexpectedly launched the guide');
   await restart.click();await step(3);assert.equal(signups,0);
+  await page.waitForFunction(()=>{const l=document.querySelector('.a28-layer');return l.classList.contains('a58-enter')&&getComputedStyle(l).visibility==='visible'&&l.querySelectorAll('svg>g>rect').length>0;});
+  // The animated overlay retains real, viewport-clipped geometry.
+  const overlayBounds=await page.locator('.a28-layer').evaluate(l=>{const s=l.querySelector(':scope>svg'),v=s.viewBox.baseVal;return [...s.querySelectorAll(':scope>g>rect')].every(r=>+r.getAttribute('x')>=-.5&&+r.getAttribute('y')>=-.5&&+r.getAttribute('x')+ +r.getAttribute('width')<=v.width+.5&&+r.getAttribute('y')+ +r.getAttribute('height')<=v.height+.5);});assert(overlayBounds,'spotlight must remain within its real viewport');
   // R52: live targets follow the responsive round layout.
   const roundTarget=()=>page.evaluate(()=>{const t=TMPTour.roundTargets();return {key:t.key,valid:t.els.every(e=>e.parts?e.parts.some(p=>p?.getClientRects().length):e?.getClientRects().length),fallback:t.fallback.map(e=>e?.id)};});
   let rt=await roundTarget();assert(rt.valid);assert.match(rt.key,/wide/);assert(rt.fallback.includes('validateRound'));
