@@ -195,7 +195,7 @@ function pvStrategy(){
  shell.append(fallback,frame);
  const ready=e=>{if(e.source!==frame.contentWindow||e.data?.type!=='TMT_STRATEGY_PREVIEW_READY')return;shell.dataset.ready='true';window.removeEventListener('message',ready);};
  window.addEventListener('message',ready);setTimeout(()=>window.removeEventListener('message',ready),30000);
- stagePreviewFrame(frame,'./strategy-preview.html?v=0.17.3-preprod-20261215-r34&lang='+encodeURIComponent(TMTI18n.lang));
+ stagePreviewFrame(frame,'./strategy-preview.html?v=0.17.4-preprod-20261215-r35&lang='+encodeURIComponent(TMTI18n.lang));
  return shell;
 }
 function pvPairing(){
@@ -203,7 +203,7 @@ function pvPairing(){
  const frame=pv('iframe','a35-real-pairing');
  frame.title=ht('pairing')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
- stagePreviewFrame(frame,'./pairing-preview.html?v=0.17.3-preprod-20261215-r34&lang='+encodeURIComponent(TMTI18n.lang),true);
+ stagePreviewFrame(frame,'./pairing-preview.html?v=0.17.4-preprod-20261215-r35&lang='+encodeURIComponent(TMTI18n.lang),true);
  return frame;
 }
 let previewDialog=null,previewZoomStage=null,previewHeading=null,previewFocus=null;
@@ -322,7 +322,7 @@ async function offlineShellReady(){
  return new Promise(resolve=>{
   const c=new MessageChannel(),finish=state=>{clearTimeout(timer);c.port1.close();resolve(state);};
   const timer=setTimeout(()=>finish('unavailable'),2500);
-  c.port1.onmessage=e=>finish(e.data?.ready===true&&e.data.release==='0.17.3-preprod-20261215-r34'?'ready':'unavailable');
+  c.port1.onmessage=e=>finish(e.data?.ready===true&&e.data.release==='0.17.4-preprod-20261215-r35'?'ready':'unavailable');
   try{sw.postMessage({type:'TMT_OFFLINE_READY'},[c.port2]);}catch{finish('unavailable');}
  });
 }
@@ -423,7 +423,7 @@ function supplementTarget(kind){
 }
 const group=(key,primary,others=[],fallback=[])=>({key,primary,els:[primary,...others],fallback});
 const region=(...parts)=>({parts});
-function roundMatchRegion(){return region($('captainControls')?.querySelector(':scope > h3'),$('captainMatchForm'));}
+function roundMatchRegion(){return region($('captainControls')?.querySelector(':scope > h2'),$('captainMatchForm'));}
 function roundMatchTarget(){const form=$('captainMatchForm');return {key:'round-match',primary:form,els:[roundMatchRegion()],fallback:[form]};}
 function focusButton(){return [...$('pairingDialog').querySelectorAll('.p-focus')].find(visible);}
 function focused(){return document.body.classList.contains('workspace-focused');}
@@ -521,7 +521,7 @@ function go(i){
  if(i!==18&&$('a16Guide')?.open)$('a16Guide').close();
  stop(false,boardGuideStep(i)&&focused());idx=i;flashMode=false;targetFn=()=>getTarget(idx);
  if((i>=2&&i<=17||i===19)&&!(i>=3&&i<=6&&$('estimateDialog')?.open)){
-  const tab=i>=3&&i<=6?'estimates':i>=8?'pairing':'summary';
+  const tab=i===2?'round':i>=3&&i<=6?'estimates':i>=8?'pairing':'summary';
   if(document.body.dataset.workspaceView!==tab)selectWorkspaceTab(tab);
  }
  if(i===8)document.body.classList.add('a28-strategy-step');

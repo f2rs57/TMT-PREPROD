@@ -1,10 +1,18 @@
 # TMT — Team Matchup Tool | PREPROD
 
-**Beta 0.17.3 — r34** · environnement de recette, distinct de la production.
+**Beta 0.17.4 — R35 (candidat PREPROD)** · environnement de recette, distinct de la production.
 
 [Ouvrir PREPROD](https://f2rs57.github.io/TMT-PREPROD/) · [Ouvrir PROD](https://t9a.tmt-pairing.com/)
 
 Outil communautaire de préparation des tournois par équipes de The 9th Age : listes d'armée, matrices d'estimations, appariements, recommandations stratégiques et synchronisation des équipes.
+
+## R35 — navigation équipe / ronde
+
+- Capitaine : Équipe, Ronde, Estimations, Matrice, Appariement si autorisé.
+- Joueur : Équipe, Ronde (lecture), Estimations, Matrice.
+- Gestion des accès existante intégrée à Équipe, sans nouveau droit ni renouvellement automatique. Un ancien lien partagé n’est pas récupéré par une nouvelle API.
+- Guide et cache PWA adaptés. Qualification navigateur R35 à vérifier dans Actions avant promotion.
+- Référence de retour : PREPROD R34, commit `a5eee51581bb4879fe5bf60b9ad2144eb198c07c`. Aucun changement SQL.
 
 ## État de la recette — 14 décembre 2026
 

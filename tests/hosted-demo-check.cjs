@@ -15,8 +15,8 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
  // Shape-valid mock JWT. All HTTP is intercepted; no real authentication or signing.
  const expires=Math.floor(Date.now()/1000)+3600;
  const jwt=[{alg:'HS256',typ:'JWT'},{sub:account,iss:API+'/auth/v1',exp:expires,role:'authenticated',is_anonymous:true}].map(x=>Buffer.from(JSON.stringify(x)).toString('base64url')).join('.')+'.synthetic-signature';
- let offline=false,signups=0;const writes=[],unexpected=[],errors=[];
- await ctx.route('**/*',async route=>{
+ let offline=false,signups=0;const writes=[],unexpected=[],errors=[],linkOps=[];
+ const routeHandler=async route=>{
   const req=route.request(),u=new URL(req.url()),method=req.method(),headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS,PATCH'};
   const json=(value,status=200)=>route.fulfill({json:value,status,headers});
   if(u.origin===API){
@@ -27,6 +27,8 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
    const endpoint=u.pathname.replace(/^\/rest\/v1\//,'');
    if(endpoint==='rpc/tmt_open_count_v162')return json(null);
    if(endpoint==='rpc/t9a_is_admin')return json(false);
+   if(endpoint==='rpc/t9a_create_shared_link'){const b=req.postDataJSON();assert.equal(b.p_team,own);assert.equal(b.p_captain,ours[0].id);linkOps.push('create');return json([{token:'b'.repeat(64)}]);}
+   if(endpoint==='rpc/t9a_revoke_shared_link'){assert.equal(req.postDataJSON().p_team,own);linkOps.push('revoke');return json(null);}
    if(endpoint==='rpc/tmt_demo_open_v14'){assert.equal(req.postDataJSON().p_token,token);return json({tournament_id:t,team_id:own,away_id:away});}
    if(endpoint==='rpc/tmt_demo_catalog_v171')return json([{name:'Synthetic demo',team_size:6,token}]);
    if(endpoint==='rpc/tmt_player_estimate_v16'||endpoint==='rpc/tmt_captain_estimate_v16'){
@@ -50,7 +52,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
    return route.fulfill({path:file,headers});
   }
   unexpected.push(u.origin+u.pathname);return route.abort();
- });
+ };await ctx.route('**/*',routeHandler);
  const page=await ctx.newPage();page.on('pageerror',e=>errors.push(String(e)));
  const step=async n=>{await page.waitForFunction(n=>{const e=document.querySelector('.a28-kicker');const m=e?.textContent.match(/(\d+)\s*\/\s*20/);return !!e?.getClientRects().length&&!e.closest('.a28-tip')?.hidden&&Number(m?.[1])===n;},n,{timeout:15000});};
  const next=()=>page.locator('.a28-foot button.primary').click();
@@ -72,6 +74,10 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
   await page.locator('#app').waitFor({state:'visible',timeout:20000});
   await page.locator('#demoUnavailable').waitFor({state:'hidden',timeout:20000});
   // Reopening an existing session must not implicitly start the one-shot guide.
+  await page.locator('#teamRoster .r35-roster-row').first().waitFor({state:'visible',timeout:20000});
+  assert.equal(await page.locator('#teamRoster .r35-roster-row').count(),6);
+  assert.equal(await page.locator('#tabTeam').getAttribute('aria-selected'),'true');
+  assert(!(await page.locator('#invites').isVisible()),'demo must not expose real invitations');
   const restart=page.locator('.a28-restart');await restart.waitFor({state:'visible',timeout:20000});
   assert(!(await page.locator('.a28-tip').isVisible()),'restored session unexpectedly launched the guide');
   await restart.click();await step(3);assert.equal(signups,0);
@@ -139,6 +145,60 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
   assert.deepEqual(await board.locator('.p-result').allTextContents(),resultRows,'pairing result changed after reload');
   assert.equal(writes.length,3,'pairing must not issue extra estimate writes');
   console.log('PASS guide steps 9–20: two six-player cycles, confirmations, all six unique matchups, guide completion, durable pairing and session after reload');
+  // R35: normal tournament, separate fresh contexts, synthetic server only.
+  // Never reuse a real account or an actual team link.
+  tables.t9a_tournaments[0].demo_number=null;tables.t9a_tournaments[0].tmt_dynamic_demo=false;
+  async function normalWorkspace(role,viewport){
+   tables.t9a_members=[{id:id(6),team_id:own,user_id:account,player_id:ours[role==='captain'?0:1].id,role}];
+   const state={access_token:jwt,refresh_token:'synthetic-refresh',expires_at:expires,user:{id:account,is_anonymous:true}};
+   const normal=await browser.newContext({viewport,locale:'en-GB',serviceWorkers:'allow',reducedMotion:'reduce',storageState:{cookies:[],origins:[{origin:new URL(HOME).origin,localStorage:[{name:'tmt-preprod:testabc:v1:session',value:JSON.stringify(state)}]}]}});
+   try{
+    await normal.addInitScript(()=>{if(window===window.top){const d=Object.getOwnPropertyDescriptor(Navigator.prototype,'serviceWorker');if(d?.configurable)delete Navigator.prototype.serviceWorker;}});
+    await normal.route('**/*',routeHandler);
+    const p=await normal.newPage();p.on('pageerror',e=>errors.push(String(e)));p.on('dialog',d=>d.accept());
+    await p.goto(HOME,{waitUntil:'domcontentloaded'});
+    await p.locator('#teamRoster .r35-roster-row').first().waitFor({state:'visible',timeout:20000});
+    const captain=role==='captain',ids=['tabTeam','tabRound','tabEstimates','tabSummary',...(captain?['tabPairing']:[])];
+    assert.deepEqual(await p.locator('#workspaceTabs [role=tab]:visible').evaluateAll(nodes=>nodes.map(n=>n.id)),ids);
+    assert.equal(await p.locator('#teamRoster .r35-roster-row').count(),6);
+    assert.equal(await p.locator('#teamOverviewTitle').textContent(),'Alpha');
+    assert(!(await p.locator('#workspaceRoundSlot').isVisible()),'round selector must be absent on team');
+    assert(await p.locator('#a16GuideButton').isVisible(),'preparation guide must remain accessible');
+    assert.equal(await p.locator('#invites').isVisible(),captain,'team access must be captain-only');
+    await p.locator('#teamRoster .r35-army-list').first().click();await p.locator('#listDialog[open]').waitFor();
+    assert.match(await p.locator('#listText').textContent(),/Synthetic test army/);await p.locator('#closeList').click();
+    if(captain){
+     await p.locator('#inviteTeam').click();await p.locator('#inviteResult').waitFor({state:'visible'});
+     assert.equal(new URL(await p.locator('#inviteLink').inputValue()).hash,'#join='+'b'.repeat(64));
+    }
+    await p.locator('#tabTeam').focus();await p.keyboard.press('ArrowRight');
+    await p.locator('#captainControls').waitFor({state:'visible'});
+    assert(await p.locator('#workspaceRoundSlot').isVisible());
+    assert.equal(await p.locator('#opponent').isDisabled(),!captain);
+    assert.equal(await p.locator('#deploy').isDisabled(),!captain);
+    assert.equal(await p.locator('#primary').isDisabled(),!captain);
+    assert.equal(await p.locator('#createMatch').isVisible(),captain);
+    assert.equal(await p.locator('#saveRound').isVisible(),captain);
+    assert(!(await p.locator('#matrixSection').isVisible()));
+    await p.locator('#tabEstimates').click();await p.locator('#entrySection').waitFor({state:'visible'});
+    if(!captain)assert(!(await p.locator('#captainSupplement').isVisible()));
+    await p.locator('#tabSummary').click();await p.locator('#matrixSection').waitFor({state:'visible'});
+    assert.equal(await p.locator('#matrix tbody tr').count(),6);assert(!(await p.locator('#captainControls').isVisible()));
+    if(!captain){assert.equal(await p.locator('#matrix .tmt-missing-estimate').count(),0);assert(!(await p.locator('#tabPairing').isVisible()));}
+    await p.locator('#tabTeam').click();await p.locator('#teamPanel').waitFor({state:'visible'});
+    if(captain){
+     assert(await p.locator('#inviteResult').isVisible(),'existing generated link must remain available across tabs');
+     await p.locator('#revokeTeam').click();await p.locator('#inviteResult').waitFor({state:'hidden'});
+    }
+    else assert(!(await p.locator('#invites').isVisible()));
+    const nav=await p.locator('#workspaceTabs').evaluate(n=>({client:n.clientWidth,scroll:n.scrollWidth}));
+    assert(nav.scroll<=nav.client+2,'tabs overflow at '+viewport.width+': '+JSON.stringify(nav));
+    console.log('PASS R35',role,viewport.width,'team roster, army lists, permissions, round, estimates, matrix, navigation');
+   }finally{await normal.close();}
+  }
+  await normalWorkspace('captain',{width:390,height:844});await normalWorkspace('player',{width:320,height:640});
+  assert.deepEqual(linkOps,['create','revoke'],'only the captain may manage the synthetic link');
+  assert.equal(writes.length,3,'navigation must not create estimate writes');
   assert.deepEqual(errors,[],'browser errors');assert.deepEqual(unexpected,[],'unexpected requests');
   console.log('PASS hosted demo steps 3–8: personal offline estimate, acknowledged replay, delegated estimate, explosive flag and matrix (synthetic REST)');
  }catch(e){console.error({error:String(e),errors,unexpected,writes,signups,url:page.url(),notice:await page.locator('#notice').textContent().catch(()=>null),demoUnavailable:await page.locator('#demoUnavailableText').textContent().catch(()=>null),step:await page.locator('.a28-kicker').textContent().catch(()=>null),guideState:await page.evaluate(()=>({view:document.body.dataset.workspaceView,triggerHidden:document.getElementById('a16GuideButton')?.hidden,triggerRects:document.getElementById('a16GuideButton')?.getClientRects().length,dialogs:[...document.querySelectorAll('dialog[open]')].map(e=>e.id)})).catch(()=>null)});await page.screenshot({path:'browser-failure-demo.png',fullPage:true}).catch(()=>{});throw e;}finally{await ctx.close();await browser.close();}
