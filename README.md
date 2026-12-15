@@ -1,10 +1,15 @@
 # TMT — Team Matchup Tool | PREPROD
 
-**Beta 0.17.12 — R42 (candidat PREPROD)** · environnement de recette, distinct de la production.
+**Beta 0.17.13 — R43 (candidat PREPROD)** · environnement de recette, distinct de la production.
 
 [Ouvrir PREPROD](https://f2rs57.github.io/TMT-PREPROD/) · [Ouvrir PROD](https://t9a.tmt-pairing.com/)
 
 Outil communautaire de préparation des tournois par équipes de The 9th Age : listes d'armée, matrices d'estimations, appariements, recommandations stratégiques et synchronisation des équipes.
+
+## R43 — axe commun des onglets et roster deux colonnes
+- Panneaux Équipe et Ronde sur les mêmes limites latérales que le bandeau d'onglets ; largeur maximale 1120 px.
+- Roster : deux colonnes à 6/8 joueurs, une sur téléphone ; alignement interne, hauteurs et étoile conservés.
+- Matrice, estimations, appariement et mode focus inchangés. Retour R42 : `5be41bf33296b0c7dbdb35c1e82e2234a224fb62`.
 
 ## R42 — hiérarchie du cache, import et hauteurs mobiles
 - Total du cache seul en gras ; détails en poids normal, valeurs alignées à droite.
