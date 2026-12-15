@@ -88,3 +88,9 @@ html body>.r02-tooltip .r39-status-legend[hidden]{display:none!important;}
 .r39-legend-symbol{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;}
 .r39-legend-symbol svg{display:block;width:24px;height:24px;}
 .r39-status-legend small{display:block;color:var(--muted,#756b5a);font-size:11px;line-height:1.35;}
+
+/* R40: measured cache information in the existing symbol legend. */
+.r40-cache-size{border-top:1px solid var(--line,#d6c6a9);margin:7px 0;padding-top:7px;min-width:0;}
+.r40-cache-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:3px 0;}
+.r40-cache-row strong{font-variant-numeric:tabular-nums;white-space:nowrap;}
+.r40-cache-size small{margin-top:5px;}

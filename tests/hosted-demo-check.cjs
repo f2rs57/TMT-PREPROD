@@ -240,10 +240,24 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
    assert(Math.max(...headerGeometry.centers)-Math.min(...headerGeometry.centers)<=2,'header axis '+JSON.stringify(headerGeometry));
    assert(Math.abs(headerGeometry.y0-headerGeometry.y1)<=.1,'status glyph moved '+JSON.stringify(headerGeometry));
    // Clicking the connection status exposes the five existing symbols without changing state.
+   // Seed only synthetic Cache Storage entries. No network or real user data.
+   const expectedCache=await adminPage.evaluate(async()=>{
+    const root=new URL('./',location.href);
+    const own=await caches.open('tmt-preprod-shell-v-r40-test'),foreign=await caches.open('tmt-prod-yvgkebxvexsudifoaeqq-shell-v-r40-test');
+    await own.put(new URL('test-cache.bin',root),new Response(new Uint8Array(1234)));
+    await own.put(new URL('/outside-cache.bin',root),new Response(new Uint8Array(777)));
+    await foreign.put(new URL('test-cache.bin',root),new Response(new Uint8Array(999)));
+    return new TextEncoder().encode(localStorage.getItem(cacheKey())).byteLength;
+   });
    await adminPage.locator('#r02Status').click();
    await adminPage.locator('#r02Legend').waitFor({state:'visible'});
    assert.equal(await adminPage.locator('#r02Legend li svg').count(),5);
    assert.match(await adminPage.locator('#r02Legend').textContent(),/Symbol legend/);
+   await adminPage.locator('#r02CacheSize[data-total-bytes]').waitFor();
+   assert.equal(await adminPage.locator('#r02CacheSize').getAttribute('data-asset-bytes'),'1234');
+   assert.equal(await adminPage.locator('#r02CacheSize').getAttribute('data-data-bytes'),String(expectedCache));
+   assert.equal(await adminPage.locator('#r02CacheSize').getAttribute('data-total-bytes'),String(expectedCache+1234));
+   await adminPage.evaluate(async()=>{await caches.delete('tmt-preprod-shell-v-r40-test');await caches.delete('tmt-prod-yvgkebxvexsudifoaeqq-shell-v-r40-test');});
    await adminPage.keyboard.press('Escape');
    assert(!(await adminPage.locator('#r02Legend').isVisible()));
    // A hidden retained login field cannot block an authenticated update.
@@ -253,20 +267,20 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
    await adminPage.locator('#previewTournament option[value="'+t+'"]').waitFor({state:'attached'});
    await adminPage.locator('#previewTournament').selectOption(t);await adminPage.locator('#previewTeam').selectOption(own);
    const options=await adminPage.locator('#previewPlayer option').allTextContents();
-   assert(options.some(s=>s.includes('★')&&s.includes('A0')&&s.includes('Captain')));assert(options.some(s=>s.includes('A1')&&s.includes('Player')));
+   assert.deepEqual(options.slice(1),ours.map(p=>p.nickname));
    const sizes=await adminPage.evaluate(()=>['#previewTournament','#previewTeam','#previewPlayer','#previewRole','#previewLaunch'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return {h:r.height,b:r.bottom};}));
    assert(Math.max(...sizes.map(x=>x.h))-Math.min(...sizes.map(x=>x.h))<=1,'profile control heights '+JSON.stringify(sizes));
    assert(Math.max(...sizes.map(x=>x.b))-Math.min(...sizes.map(x=>x.b))<=2,'profile control axes '+JSON.stringify(sizes));
    const sourceSession=await adminPage.evaluate(()=>localStorage.getItem(TMTPreprod.prefix+'session'));
    const originalEstimates=JSON.stringify(estimates);
-   for(const [role,index,hosted] of [['captain',0,false],['player',1,false],['captain',1,true],['player',0,true]]){
+   const demoId=id(500);
+   tables.t9a_tournaments.push({id:demoId,name:'Synthetic hosted copy',round_count:1,demo_number:99,tmt_dynamic_demo:true});
+   await adminPage.locator('#refresh').click();
+   await adminPage.waitForFunction(id=>data.tournaments.some(t=>t.id===id),demoId);
+   assert.equal(await adminPage.locator('#previewTournament option[value="'+demoId+'"]').count(),0);
+   assert.equal(await adminPage.locator('#previewTournament option[value="'+t+'"]').count(),1);
+   for(const [role,index] of [['captain',0],['player',1],['captain',1],['player',0]]){
     const player=ours[index];
-    if(hosted&&tables.t9a_tournaments[0].demo_number===null){
-     tables.t9a_tournaments[0].demo_number=1;
-     await adminPage.locator('#refresh').click();
-     await adminPage.locator('#previewTournament option[value="'+t+'"]').filter({hasText:'Hosted demo #1'}).waitFor({state:'attached'});
-     await adminPage.locator('#previewTournament').selectOption(t);await adminPage.locator('#previewTeam').selectOption(own);
-    }
     await adminPage.locator('#previewPlayer').selectOption(player.id);
     assert.equal(await adminPage.locator('#previewRole').inputValue(),index===0?'captain':'player','default follows registered role');
     await adminPage.locator('#previewRole').selectOption(role);
@@ -303,7 +317,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
    const missing=await adminCtx.newPage();await missing.goto(HOME+'#admin-preview=12345678-1234-1234-1234-123456789abc');
    await missing.locator('#demoUnavailable').waitFor({state:'visible'});assert.match(await missing.locator('#demoUnavailableText').textContent(),/Preview unavailable/);await missing.close();
    assert.deepEqual(previewRequests,[]);
-   console.log('PASS R38 source and hosted demo role overrides, matched form geometry; PASS R36 admin profile selector: captain/player, separate tabs, local edits/reload, no server requests, unchanged admin session, absent seed rejected');
+   console.log('PASS R40 source-only selector, role overrides and cache scope/size; matched form geometry; PASS R36 admin profile selector: captain/player, separate tabs, local edits/reload, no server requests, unchanged admin session, absent seed rejected');
   }finally{await adminCtx.close();}
   assert.deepEqual(linkOps,['create','revoke'],'only the captain may manage the synthetic link');
   assert.equal(writes.length,3,'navigation must not create estimate writes');
