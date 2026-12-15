@@ -168,7 +168,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     assert.equal(await p.locator('#invites').isVisible(),captain,'team access must be captain-only');
     const cardGeometry=await p.evaluate(()=>{const cards=[...document.querySelectorAll('#teamRoster .r35-roster-row')],roster=$('teamRoster').getBoundingClientRect(),inv=$('invites').getBoundingClientRect();return {widths:cards.map(c=>c.getBoundingClientRect().width),heights:cards.map(c=>c.getBoundingClientRect().height),offsets:cards.map(c=>c.querySelector('.tmt-player-name').getBoundingClientRect().left-c.getBoundingClientRect().left),roster:roster.width,inv:inv.width};});
     assert(Math.max(...cardGeometry.widths)-Math.min(...cardGeometry.widths)<=1,'roster widths');
-    assert(Math.max(...cardGeometry.heights)-Math.min(...cardGeometry.heights)<=1,'roster heights');
+    assert(Math.max(...cardGeometry.heights)-Math.min(...cardGeometry.heights)<=1,'roster heights '+JSON.stringify(cardGeometry));
     assert(Math.max(...cardGeometry.offsets)-Math.min(...cardGeometry.offsets)<=1,'captain star must not shift nickname');
     if(captain)assert(Math.abs(cardGeometry.roster-cardGeometry.inv)<=2,'team access width');
     await p.locator('#teamRoster .r35-army-list').first().click();await p.locator('#listDialog[open]').waitFor();
@@ -262,12 +262,23 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
    assert.equal(await adminPage.locator('#r02CacheSize').getAttribute('data-asset-bytes'),'1234');
    assert.equal(await adminPage.locator('#r02CacheSize').getAttribute('data-data-bytes'),String(expectedCache));
    assert.equal(await adminPage.locator('#r02CacheSize').getAttribute('data-total-bytes'),String(expectedCache+1234));
+   const weights=await adminPage.locator('#r02CacheSize .r40-cache-row').evaluateAll(rows=>rows.map(r=>[...r.children].map(c=>Number(getComputedStyle(c).fontWeight))));
+   assert.deepEqual(weights,[[700,700],[400,400],[400,400]],'only cache total should be bold');
    await adminPage.evaluate(async()=>{await caches.delete('tmt-preprod-shell-v-r40-test');await caches.delete('tmt-prod-yvgkebxvexsudifoaeqq-shell-v-r40-test');});
    await adminPage.keyboard.press('Escape');
    assert(!(await adminPage.locator('#r02Legend').isVisible()));
    // A hidden retained login field cannot block an authenticated update.
    assert(await adminPage.evaluate(()=>{const e=$('email');e.value='test@example.invalid';const ok=releaseCanReload();e.value='';return ok;}));
    await adminPage.locator('#refresh').click();await adminPage.locator('#notice').filter({hasText:'Data refreshed.'}).waitFor();
+   await adminPage.locator('#adminTabTournaments').click();
+   await adminPage.locator('#importTournamentPanel summary').click();
+   const importGeometry=await adminPage.evaluate(()=>['#tname','#nround','#teamSize','#importTournamentContent .upload-control'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return {h:r.height,b:r.bottom,w:r.width,x:r.left};}));
+   assert(importGeometry.every(x=>x.w>0&&x.h>0),'visible import fields');
+   assert(Math.max(...importGeometry.map(x=>x.h))-Math.min(...importGeometry.map(x=>x.h))<=1,'import heights '+JSON.stringify(importGeometry));
+   const [a,b,c,d]=importGeometry;
+   assert(Math.abs(a.b-b.b)<=2&&Math.abs(c.b-d.b)<=2&&c.b>a.b,'import row baselines '+JSON.stringify(importGeometry));
+   assert(Math.abs(a.x-c.x)<=2&&Math.abs(b.x-d.x)<=2&&b.x>a.x,'import two columns '+JSON.stringify(importGeometry));
+   await adminPage.locator('#importTournamentPanel summary').click();
    await adminPage.locator('#adminTabDemos').click();
    await adminPage.locator('#previewTournament option[value="'+t+'"]').waitFor({state:'attached'});
    await adminPage.locator('#previewTournament').selectOption(t);await adminPage.locator('#previewTeam').selectOption(own);

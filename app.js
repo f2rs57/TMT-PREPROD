@@ -253,8 +253,8 @@ async function r02RefreshCacheSize(){
  host.textContent=TMTI18n.t('Calcul de la taille du cache…');delete host.dataset.totalBytes;
  const v=await r02MeasureCache();
  if(seq!==r02MeasureSeq||!r02Pinned)return;
- const row=(key,bytes)=>{const e=el('div',null,'r40-cache-row');e.append(el('span',TMTI18n.t(key)),el('strong',r02CacheSizeText(bytes)));return e;};
- host.replaceChildren(row('Taille du cache (estimée)',v.total),row('Ressources de l’application',v.assetBytes),row('Données du profil',v.dataBytes));
+ const row=(key,bytes,total=false)=>{const e=el('div',null,'r40-cache-row'+(total?' r42-cache-total':''));e.append(el(total?'strong':'span',TMTI18n.t(key)),el(total?'strong':'span',r02CacheSizeText(bytes),'r42-cache-value'));return e;};
+ host.replaceChildren(row('Taille du cache (estimée)',v.total,true),row('Ressources de l’application',v.assetBytes),row('Données du profil',v.dataBytes));
  if(v.total!==null)host.dataset.totalBytes=String(v.total);
  if(v.assetBytes!==null)host.dataset.assetBytes=String(v.assetBytes);
  else delete host.dataset.assetBytes;
