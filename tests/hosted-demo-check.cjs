@@ -183,6 +183,8 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     assert(Math.max(...cardGeometry.widths)-Math.min(...cardGeometry.widths)<=1,'roster widths');
     assert(Math.max(...cardGeometry.heights)-Math.min(...cardGeometry.heights)<=1,'roster heights '+JSON.stringify(cardGeometry));
     assert(Math.max(...cardGeometry.offsets)-Math.min(...cardGeometry.offsets)<=1,'captain star must not shift nickname');
+    const cardContent=await p.locator('#teamRoster .r35-roster-row').evaluateAll(cards=>cards.map(c=>{const r=s=>c.querySelector(s).getBoundingClientRect();const button=r('.r35-army-list'),points=r('.r35-roster-detail'),foot=r('.r48-roster-access'),icon=r('.r54-roster-emblem'),name=r('.tmt-player-name');return {gap:foot.top-button.bottom,right:Math.abs(points.right-button.right),iconBefore:icon.right<=name.left,overflow:c.scrollWidth-c.clientWidth};}));
+    assert(cardContent.every(c=>c.gap>=10&&c.right<=1&&c.iconBefore&&c.overflow<=1),'roster design B geometry '+JSON.stringify(cardContent));
     if(captain)assert(Math.abs(cardGeometry.roster-cardGeometry.inv)<=2,'team access width');
     await p.locator('#teamRoster .r35-army-list').first().click();await p.locator('#listDialog[open]').waitFor();
     assert.match(await p.locator('#listText').textContent(),/Synthetic test army/);await p.locator('#closeList').click();

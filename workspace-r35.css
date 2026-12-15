@@ -305,3 +305,25 @@ html body.team-workspace #playerRoundReadout .r49-scenarios-group::before{conten
  html body.team-workspace.captain-workspace #captainControls>.scenario-panel::before,
  html body.team-workspace #playerRoundReadout .r49-scenarios-group::before{inset-block: -10px auto;inset-inline:0;width:auto;height:1px;}
 }
+
+/* R54 — approved roster design B, with one identity block and one action column. */
+html body.team-workspace #teamRoster .r35-roster-row{
+ padding:14px;grid-template-columns:minmax(0,1fr) max-content;grid-template-rows:minmax(58px,1fr) auto;gap:12px 10px;align-items:center;
+}
+html body.team-workspace #teamRoster .r54-roster-identity{
+ display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:15px;align-items:center;align-self:stretch;grid-column:1;grid-row:1;padding:0;min-width:0;
+}
+html body.team-workspace #teamRoster .r54-roster-emblem{display:grid;place-items:center;min-width:0;}
+html body.team-workspace #teamRoster .r54-roster-emblem .faction-icon{width:36px!important;height:36px!important;object-fit:contain;max-width:100%;}
+html body.team-workspace #teamRoster .r54-identity-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-width:0;}
+html body.team-workspace #teamRoster .r54-identity-copy .tmt-player-name{font-size:15px;line-height:1.2;overflow-wrap:anywhere;max-width:100%;}
+html body.team-workspace #teamRoster .r54-faction-name{font-size:12px;line-height:1.3;color:var(--muted);overflow-wrap:anywhere;max-width:100%;}
+html body.team-workspace #teamRoster .r54-roster-actions{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;align-self:center;gap:7px;grid-column:2;grid-row:1;min-width:0;}
+html body.team-workspace #teamRoster .r54-roster-actions .r35-roster-detail{align-self:flex-end;}
+html body.team-workspace #teamRoster .r54-roster-actions .r35-army-list{align-self:flex-end;}
+html body.team-workspace #teamRoster .r48-roster-access{grid-row:2;padding:8px 0 0;min-height:32px;align-self:stretch;}
+@media(max-width:400px){
+ html body.team-workspace #teamRoster .r35-roster-row{padding:10px;column-gap:8px;}
+ html body.team-workspace #teamRoster .r54-roster-identity{grid-template-columns:30px minmax(0,1fr);column-gap:13px;}
+ html body.team-workspace #teamRoster .r54-roster-emblem .faction-icon{width:30px!important;height:30px!important;}
+}

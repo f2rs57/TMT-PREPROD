@@ -824,7 +824,10 @@ function renderTeamOverview(w){
  $('teamOverviewMeta').textContent=[tour()?.name||'',players.length+' '+TMTI18n.t('joueurs'),(tour()?.round_count??0)+' '+TMTI18n.t('rondes')].filter(Boolean).join(' · ');
  const host=$('teamRoster');host.dataset.count=String(players.length);host.replaceChildren();
  for(const p of players){
-  const row=el('div',null,'r35-roster-row'),identity=listIdentity(p,isCaptain(p)?TMTI18n.t('Capitaine'):TMTI18n.t('Joueur'));
+  // R54: roster-specific identity, preserving the original faction emblem and captain marker.
+  const row=el('div',null,'r35-roster-row'),identity=el('div',null,'list-identity r54-roster-identity'),copy=el('div',null,'r54-identity-copy'),emblemSlot=el('div',null,'r54-roster-emblem');
+  emblemSlot.append(iconFor(p));copy.append(playerNameNode(p,'strong'),el('span',factionLabel(p.faction),'r54-faction-name'));
+  identity.append(emblemSlot,copy);identity.setAttribute('aria-label',(p.nickname||p.name)+' · '+TMTI18n.t(isCaptain(p)?'Capitaine':'Joueur'));
   if(p.id===w?.player_id)row.classList.add('r35-own-player');
   const detail=el('div',null,'r35-roster-detail');detail.append(el('small',(p.army_points??'—')+' pts'));
   // R48: assignment and individual revocation belong to the same roster card.
@@ -834,7 +837,8 @@ function renderTeamOverview(w){
   const b=el('button',TMTI18n.t('Liste d’armée'),'r35-army-list');b.type='button';b.disabled=!String(p.army_list||'').trim();
   b.setAttribute('aria-label',TMTI18n.t('Liste d’armée')+' · '+(p.nickname||p.name));
   b.onclick=()=>{$('listTitle').textContent=p.name+' · '+factionLabel(p.faction)+' · '+(p.army_points??'—')+' pts';$('listText').textContent=p.army_list;$('listDialog').showModal();};
-  row.append(identity,detail,b);
+  const actions=el('div',null,'r54-roster-actions');actions.append(detail,b);
+  row.append(identity,actions);
   if(accessVisible){
    const active=assigned.length>0,confirmedAbsent=(captain&&online&&!localDemo)||adminPreviewRequested;
    const access=el('div',null,'r48-roster-access'),status=el('small',null,active?'r35-assigned r49-access-status':'muted r49-access-status');
