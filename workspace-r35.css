@@ -142,3 +142,12 @@ html body.team-workspace:not(.workspace-focused) :is(#teamPanel,#captainControls
 #teamRoster.r35-roster,#teamRoster.r35-roster[data-count="8"]{grid-template-columns:repeat(3,minmax(0,1fr));}
 @media(max-width:1100px){#teamRoster.r35-roster,#teamRoster.r35-roster[data-count="8"]{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:650px){#teamRoster.r35-roster,#teamRoster.r35-roster[data-count="8"]{grid-template-columns:minmax(0,1fr);}}
+
+/* R45: contextual round navigation, and a non-modal player notification. */
+html body #nextRound[hidden],html body #newRoundAlert[hidden]{display:none!important;}
+.r45-round-heading{align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;}
+.r45-round-heading h2{margin:0;}
+.r45-round-alert{box-sizing:border-box;width:100%;max-width:1120px;margin:0 auto 12px;border:1px solid var(--border,#cbb995);border-radius:7px;background:var(--raised,#f8f5ec);padding:8px 10px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.r45-round-alert>span{flex:1 1 175px;font-weight:600;}
+@media(min-width:851px){body.team-workspace .r45-round-alert{width:calc(100% - 96px);}}
+#teamRoster .r35-roster-row .captain-star{top:50%;transform:translateY(-50%);margin:0;}

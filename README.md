@@ -1,10 +1,15 @@
 # TMT — Team Matchup Tool | PREPROD
 
-**Beta 0.17.14 — R44 (candidat PREPROD)** · environnement de recette, distinct de la production.
+**Beta 0.17.15 — R45 (candidat PREPROD)** · environnement de recette, distinct de la production.
 
 [Ouvrir PREPROD](https://f2rs57.github.io/TMT-PREPROD/) · [Ouvrir PROD](https://t9a.tmt-pairing.com/)
 
 Outil communautaire de préparation des tournois par équipes de The 9th Age : listes d'armée, matrices d'estimations, appariements, recommandations stratégiques et synchronisation des équipes.
+
+## R45 — progression des rondes et étoile du capitaine
+- Titre numéroté, prochaine ronde ouverte par le capitaine après enregistrement de la rencontre actuelle ; navigation limitée aux rencontres enregistrées et ronde de configuration active non sélectionnable.
+- Notification interne joueur à la synchronisation d'une nouvelle rencontre ; ouverture volontaire, acquittement local par compte/tournoi/équipe. Pas de notification push, pas de modification SQL.
+- Étoile centrée verticalement sur le pseudonyme, sans déplacement horizontal. Retour R44 : `79d1042fc42e30b036a238ae2aaad735c16247ad`.
 
 ## R44 — roster trois colonnes
 - Trois médaillons de largeur égale sur grand écran dans les limites du bandeau des onglets ; deux sur tablette et un sur téléphone. Axe R43 conservé.

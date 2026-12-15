@@ -190,14 +190,30 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
      assert.equal(await p.locator('#playerRoundDeploy').textContent(),'Frontline Clash');
      assert.equal(await p.locator('#playerRoundPrimary').textContent(),'Secure Targets');
      assert(!(await p.locator('#playerRoundPending').isVisible()));
-     // Simulate a second, not-yet-configured round in the isolated local browser snapshot.
-     await p.evaluate(()=>{tour().round_count=2;data.rounds.push({tournament_id:context.t,round_number:2,deployment:null,primary_objective:null});show();});
-     await p.locator('#round').selectOption('2');
-     assert.equal(await p.locator('#playerRoundOpponent').textContent(),'Not set');
+     // Server fixture allocates a round, but does not publish an encounter yet.
+     tables.t9a_tournaments[0].round_count=2;
+     tables.t9a_rounds.push({tournament_id:t,round_number:2,deployment:null,primary_objective:null});
+     await p.evaluate(()=>reload());
+     assert.equal(await p.locator('#round option[value="2"]').count(),0);
+     assert(!(await p.locator('#nextRound').isVisible()));
+     assert(!(await p.locator('#newRoundAlert').isVisible()));
+     tables.t9a_matchups.push({id:id(501),tournament_id:t,round_number:2,own_team_id:own,opponent_team_id:away});
+     await p.evaluate(()=>reload({quiet:true}));
+     await p.locator('#newRoundAlert').waitFor({state:'visible'});
+     assert.match(await p.locator('#newRoundAlertText').textContent(),/2/);
+     assert.equal(await p.locator('#round').inputValue(),'1','notification never changes current round');
+     await p.locator('#openNewRound').click();
+     assert.equal(await p.locator('#round').inputValue(),'2');
+     assert.equal(await p.locator('#playerRoundOpponent').textContent(),'Beta');
      assert.equal(await p.locator('#playerRoundDeploy').textContent(),'Not set');
      assert.equal(await p.locator('#playerRoundPrimary').textContent(),'Not set');
      assert(await p.locator('#playerRoundPending').isVisible());
+     assert(!(await p.locator('#newRoundAlert').isVisible()));
      await p.locator('#round').selectOption('1');
+     await p.evaluate(()=>reload());
+     assert(!(await p.locator('#newRoundAlert').isVisible()),'acknowledged round does not repeat');
+     tables.t9a_tournaments[0].round_count=1;tables.t9a_rounds.pop();tables.t9a_matchups.pop();
+     await p.evaluate(()=>reload());
      assert.equal(await p.locator('#playerRoundOpponent').textContent(),'Beta');
     }
     assert.equal(await p.locator('#createMatch').isVisible(),captain);
@@ -307,6 +323,8 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     assert(teamAxis.nav.every((x,i)=>Math.abs(x-teamAxis.panel[i])<=2),'team panel axis '+JSON.stringify(teamAxis));
     assert(teamAxis.nav.every((x,i)=>Math.abs(x-teamAxis.roster[i])<=2),'roster axis '+JSON.stringify(teamAxis));
     assert.equal(teamAxis.columns,3,'three roster columns on desktop');
+    const starAxes=await p.locator('#teamRoster .captain-star').evaluateAll(nodes=>nodes.map(n=>{const a=n.getBoundingClientRect(),b=n.parentElement.getBoundingClientRect();return Math.abs((a.top+a.bottom-b.top-b.bottom)/2);}));
+    assert(starAxes.every(d=>d<=1),'captain star vertical axis '+JSON.stringify(starAxes));
     const info=await p.evaluate(()=>({role:who().role,player:who().player_id,admin:data.admin,local:!!localDemo,opener:!!window.opener,previewKeys:Object.keys(localStorage).filter(k=>k.includes('admin-preview')),seed:sessionStorage.getItem(adminPreviewSeedKey(adminPreviewId))}));
     assert.equal(info.role,role);assert.equal(info.player,player.id);assert.equal(await p.evaluate(()=>isCaptain(roster(context.team).find(x=>x.id===who().player_id))),role==='captain');assert.equal(info.admin,false);assert.equal(info.local,true);assert.equal(info.opener,false);assert.deepEqual(info.previewKeys,[]);
     assert(!info.seed.includes(jwt)&&!info.seed.includes('synthetic-refresh'),'preview seed includes session credentials');
@@ -321,7 +339,21 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     assert.equal(await p.locator('#playerRoundReadout').isVisible(),role==='player');
     assert.equal(await p.locator('#deploy').isVisible(),role==='captain');
     if(role==='player')assert.equal(await p.locator('#playerRoundOpponent').textContent(),'Beta');
-    if(role==='captain'){await p.locator('#deploy').selectOption('Bottleneck');await p.locator('#saveRound').click();await p.waitForFunction(()=>round().deployment==='Bottleneck');}
+    if(role==='captain'){
+     await p.evaluate(()=>{tour().round_count=3;data.rounds.push({tournament_id:context.t,round_number:2,deployment:null,primary_objective:null},{tournament_id:context.t,round_number:3,deployment:null,primary_objective:null});show();});
+     assert.equal(await p.locator('#round option[value="2"]').count(),0);
+     await p.locator('#nextRound').click();
+     assert.equal(await p.locator('#round').inputValue(),'2');
+     assert.match(await p.locator('#roundEncounterTitle').textContent(),/2/);
+     assert.equal(await p.locator('#round option[value="3"]').count(),0);
+     assert(await p.locator('#nextRound').isDisabled());
+     await p.locator('#opponent').selectOption(away);
+     await p.locator('#createMatch').click();
+     await p.waitForFunction(()=>!!match());
+     assert(!(await p.locator('#round option[value="2"]').isDisabled()));
+     await p.locator('#round').selectOption('1');
+     await p.locator('#deploy').selectOption('Bottleneck');await p.locator('#saveRound').click();await p.waitForFunction(()=>round().deployment==='Bottleneck');
+    }
     await p.locator('#tabEstimates').click();
     const cell=p.locator('.foe[data-tmt-estimate-player="'+player.id+'"][data-tmt-estimate-opponent="'+theirs[0].id+'"]');
     await cell.click();await p.locator('#estimateDialog[open]').waitFor();await p.locator('#scores button').filter({hasText:/^0-3$/}).click();
