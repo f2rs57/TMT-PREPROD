@@ -229,17 +229,28 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
    await adminPage.locator('#previewTournament option[value="'+t+'"]').waitFor({state:'attached'});
    await adminPage.locator('#previewTournament').selectOption(t);await adminPage.locator('#previewTeam').selectOption(own);
    const options=await adminPage.locator('#previewPlayer option').allTextContents();
-   assert(options.some(s=>s.includes('A0')&&s.includes('Captain')));assert(options.some(s=>s.includes('A1')&&s.includes('Player')));
+   assert(options.some(s=>s.includes('★')&&s.includes('A0')&&s.includes('Captain')));assert(options.some(s=>s.includes('A1')&&s.includes('Player')));
+   const sizes=await adminPage.evaluate(()=>['#previewTournament','#previewTeam','#previewPlayer','#previewRole','#previewLaunch'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return {h:r.height,b:r.bottom};}));
+   assert(Math.max(...sizes.map(x=>x.h))-Math.min(...sizes.map(x=>x.h))<=1,'profile control heights '+JSON.stringify(sizes));
+   assert(Math.max(...sizes.map(x=>x.b))-Math.min(...sizes.map(x=>x.b))<=2,'profile control axes '+JSON.stringify(sizes));
    const sourceSession=await adminPage.evaluate(()=>localStorage.getItem(TMTPreprod.prefix+'session'));
    const originalEstimates=JSON.stringify(estimates);
-   for(const role of ['captain','player']){
-    const player=ours[role==='captain'?0:1];
+   for(const [role,index,hosted] of [['captain',0,false],['player',1,false],['captain',1,true],['player',0,true]]){
+    const player=ours[index];
+    if(hosted&&tables.t9a_tournaments[0].demo_number===null){
+     tables.t9a_tournaments[0].demo_number=1;
+     await adminPage.locator('#refresh').click();
+     await adminPage.locator('#previewTournament option[value="'+t+'"]').filter({hasText:'Hosted demo #1'}).waitFor({state:'attached'});
+     await adminPage.locator('#previewTournament').selectOption(t);await adminPage.locator('#previewTeam').selectOption(own);
+    }
     await adminPage.locator('#previewPlayer').selectOption(player.id);
+    assert.equal(await adminPage.locator('#previewRole').inputValue(),index===0?'captain':'player','default follows registered role');
+    await adminPage.locator('#previewRole').selectOption(role);
     const opened=adminCtx.waitForEvent('page');await adminPage.locator('#previewLaunch').click();const p=await opened;p.on('pageerror',e=>errors.push(String(e)));
     await p.waitForURL(/#admin-preview=/);await p.locator('#teamRoster .r35-roster-row').first().waitFor({state:'visible',timeout:20000});
     assert.equal(await p.locator('#teamOverviewTitle').textContent(),'Alpha');
     const info=await p.evaluate(()=>({role:who().role,player:who().player_id,admin:data.admin,local:!!localDemo,opener:!!window.opener,previewKeys:Object.keys(localStorage).filter(k=>k.includes('admin-preview')),seed:sessionStorage.getItem(adminPreviewSeedKey(adminPreviewId))}));
-    assert.equal(info.role,role);assert.equal(info.player,player.id);assert.equal(info.admin,false);assert.equal(info.local,true);assert.equal(info.opener,false);assert.deepEqual(info.previewKeys,[]);
+    assert.equal(info.role,role);assert.equal(info.player,player.id);assert.equal(await p.evaluate(()=>isCaptain(roster(context.team).find(x=>x.id===who().player_id))),role==='captain');assert.equal(info.admin,false);assert.equal(info.local,true);assert.equal(info.opener,false);assert.deepEqual(info.previewKeys,[]);
     assert(!info.seed.includes(jwt)&&!info.seed.includes('synthetic-refresh'),'preview seed includes session credentials');
     assert.deepEqual(await p.locator('#workspaceTabs [role=tab]:visible').evaluateAll(nodes=>nodes.map(n=>n.id)),['tabTeam','tabRound','tabEstimates','tabSummary',...(role==='captain'?['tabPairing']:[])]);
     assert.equal(await p.locator('#invites').isVisible(),role==='captain');
@@ -265,7 +276,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
    const missing=await adminCtx.newPage();await missing.goto(HOME+'#admin-preview=12345678-1234-1234-1234-123456789abc');
    await missing.locator('#demoUnavailable').waitFor({state:'visible'});assert.match(await missing.locator('#demoUnavailableText').textContent(),/Preview unavailable/);await missing.close();
    assert.deepEqual(previewRequests,[]);
-   console.log('PASS R36 admin profile selector: captain/player, separate tabs, local edits/reload, no server requests, unchanged admin session, absent seed rejected');
+   console.log('PASS R38 source and hosted demo role overrides, matched form geometry; PASS R36 admin profile selector: captain/player, separate tabs, local edits/reload, no server requests, unchanged admin session, absent seed rejected');
   }finally{await adminCtx.close();}
   assert.deepEqual(linkOps,['create','revoke'],'only the captain may manage the synthetic link');
   assert.equal(writes.length,3,'navigation must not create estimate writes');
