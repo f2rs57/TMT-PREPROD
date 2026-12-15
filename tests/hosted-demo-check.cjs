@@ -87,6 +87,12 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
   const restart=page.locator('.a28-restart');await restart.waitFor({state:'visible',timeout:20000});
   assert(!(await page.locator('.a28-tip').isVisible()),'restored session unexpectedly launched the guide');
   await restart.click();await step(3);assert.equal(signups,0);
+  // R52: live targets follow the responsive round layout.
+  const roundTarget=()=>page.evaluate(()=>{const t=TMPTour.roundTargets();return {key:t.key,valid:t.els.every(e=>e.parts?e.parts.some(p=>p?.getClientRects().length):e?.getClientRects().length),fallback:t.fallback.map(e=>e?.id)};});
+  let rt=await roundTarget();assert(rt.valid);assert.match(rt.key,/wide/);assert(rt.fallback.includes('validateRound'));
+  await page.setViewportSize({width:390,height:844});rt=await roundTarget();assert(rt.valid);assert.match(rt.key,/compact/);
+  await page.setViewportSize({width:320,height:640});rt=await roundTarget();assert(rt.valid);assert.match(rt.key,/compact/);
+  await page.setViewportSize({width:1440,height:900});rt=await roundTarget();assert(rt.valid);assert.match(rt.key,/wide/);
   await next();await step(4);
   await cell(ours[0],theirs[0]).click();await page.locator('#estimateDialog[open]').waitFor();await next();await step(5);
   offline=true;await ctx.setOffline(true);

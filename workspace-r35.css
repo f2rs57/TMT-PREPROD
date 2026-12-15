@@ -248,8 +248,6 @@ html body.team-workspace #playerRoundPending{margin:14px 0 0!important;}
 @media(max-width:600px){html body.team-workspace #playerRoundReadout .r49-round-grid{grid-template-columns:minmax(0,1fr);gap:12px;}}
 html body.team-workspace #r35TeamAccessHost #r48LinkStatus{order:2;align-self:flex-start;text-align:left;display:flex;align-items:center;gap:6px;margin:0 0 5px;font-weight:600;}
 html body.team-workspace #r35TeamAccessHost #r48LinkStatus[hidden]{display:none!important;}
-html body.team-workspace #r35TeamAccessHost #r48LinkStatus::before{content:'';box-sizing:border-box;width:12px;height:12px;border:1px solid currentColor;border-radius:50%;display:inline-grid;place-items:center;font-size:9px;}
-html body.team-workspace #r35TeamAccessHost #r48LinkStatus.r48-link-active::before{content:'✓';}
 
 /* R49: matching headings and three equal field columns for both round roles. */
 html body.team-workspace:not(.captain-workspace) #captainControls>.r45-round-heading{display:none!important;}
@@ -273,3 +271,21 @@ html body.team-workspace.captain-workspace #captainControls .r47-round-actions{g
  html body.team-workspace.captain-workspace #captainControls>.r45-round-heading,html body.team-workspace.captain-workspace #captainMatchForm,html body.team-workspace.captain-workspace #captainControls>.scenario-panel{grid-column:1;grid-row:auto;}
 }
 @media(max-width:480px){html body.team-workspace #playerRoundReadout .r39-round-scenarios{grid-template-columns:minmax(0,1fr);}}
+
+/* R52: equal content axes in the roster, with plain text access states. */
+html body.team-workspace #teamRoster .r35-roster-row{box-sizing:border-box;padding:12px;gap:4px 10px;grid-template-rows:minmax(22px,auto) minmax(32px,1fr) 32px;align-items:center;}
+html body.team-workspace #teamRoster .r35-roster-row .list-identity{align-self:center;gap:6px;padding-inline-start:13px;}
+html body.team-workspace #teamRoster .r35-roster-detail{align-items:flex-end;justify-content:center;justify-self:stretch;min-height:0;margin:0;padding:0;text-align:right;}
+html body.team-workspace #teamRoster .r35-roster-detail small{font-size:12px!important;line-height:1.3!important;margin:0;padding:0;}
+html body.team-workspace #teamRoster .r35-army-list{justify-self:end;margin:0!important;}
+html body.team-workspace #teamRoster .r48-roster-access{align-self:stretch;align-items:center;min-height:32px;margin:0;padding:4px 0 0;gap:8px;}
+html body.team-workspace #teamRoster .r49-access-status,
+html body.team-workspace #teamRoster .r48-revoke-member{font-size:12px!important;line-height:16px!important;display:flex;align-items:center;min-height:24px!important;height:24px!important;margin:0!important;padding:0!important;box-sizing:border-box;}
+html body.team-workspace #teamRoster .r49-access-status{white-space:normal;}
+html body.team-workspace #teamRoster .r48-revoke-member{justify-content:flex-end;align-self:center;flex:none;}
+html body.team-workspace #r35TeamAccessHost .r48-access-heading{justify-content:flex-start;align-items:center;gap:12px;flex-wrap:wrap;}
+html body.team-workspace #r35TeamAccessHost #r48LinkStatus{font-size:14px!important;font-weight:700;line-height:1.3;align-self:center;display:inline-block;margin:0;order:0;}
+html body.team-workspace #r35TeamAccessHost #r48LinkStatus.r48-link-active{color:#16703b;}
+html body.team-workspace #r35TeamAccessHost #r48LinkStatus[hidden]{display:none!important;}
+html body.team-workspace #r35TeamAccessHost #demoLinksNotice{font-size:11px!important;line-height:1.3;margin:0 0 6px!important;}
+html body.team-workspace #r35TeamAccessHost #inviteResult>small:empty{display:none!important;}

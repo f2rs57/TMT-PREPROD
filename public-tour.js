@@ -7,7 +7,7 @@ const words={
 const steps=[
 [["Choisis le tournoi à tester","Choose the tournament to try","Wähle das Turnier zum Testen","Scegli il torneo da provare","Elige el torneo que quieres probar","Wybierz turniej do przetestowania"],["ETC : 8 joueurs par équipe. Inter-Régions : 6 joueurs par équipe.","ETC: 8 players per team. Inter-Régions: 6 players per team.","ETC: 8 Spieler pro Team. Inter-Régions: 6 Spieler pro Team.","ETC: 8 giocatori per squadra. Inter-Régions: 6 giocatori per squadra.","ETC: 8 jugadores por equipo. Inter-Régions: 6 jugadores por equipo.","ETC: 8 graczy w drużynie. Inter-Régions: 6 graczy w drużynie."]],
 [['Lance ta session','Launch your session','Starte deine Sitzung','Avvia la sessione','Inicia tu sesión','Rozpocznij sesję'],['Ta session est indépendante : tes modifications n’affectent pas le modèle ni les autres visiteurs.','Your session is independent: changes do not affect the template or other visitors.','Deine Sitzung ist unabhängig: Änderungen betreffen weder Vorlage noch andere Besucher.','La sessione è indipendente: le modifiche non toccano il modello né gli altri visitatori.','Tu sesión es independiente: los cambios no afectan al modelo ni a otros visitantes.','Twoja sesja jest niezależna: zmiany nie wpływają na szablon ani innych odwiedzających.']],
-[['Prépare la ronde','Prepare the round','Runde vorbereiten','Prepara il turno','Prepara la ronda','Przygotuj rundę'],['Identifie l’équipe adverse, le déploiement et l’objectif primaire. Enregistre si nécessaire.','Identify the opposing team, deployment and primary objective. Save if needed.','Prüfe Gegnerteam, Aufstellung und Primärziel. Speichere bei Bedarf.','Identifica squadra avversaria, schieramento e obiettivo primario. Salva se necessario.','Identifica rival, despliegue y objetivo primario. Guarda si hace falta.','Sprawdź przeciwnika, rozstawienie i cel główny. Zapisz w razie potrzeby.']],
+[['Prépare la ronde','Prepare the round','Runde vorbereiten','Prepara il turno','Prepara la ronda','Przygotuj rundę'],['Identifie l’équipe adverse, le déploiement et l’objectif principal. Clique sur « Valider la ronde » si nécessaire.','Identify the opposing team, deployment and primary objective. Click Validate round if needed.','Prüfe Gegnerteam, Aufstellung und Primärziel. Bestätige bei Bedarf die Runde.','Identifica squadra avversaria, schieramento e obiettivo primario. Convalida il turno se necessario.','Identifica rival, despliegue y objetivo primario. Valida la ronda si hace falta.','Sprawdź przeciwnika, rozstawienie i cel główny. Zatwierdź rundę w razie potrzeby.']],
 [["Consulte les listes","Read the army lists","Armeelisten lesen","Consulta le liste","Consulta las listas","Przejrzyj rozpiski"],["Clique sur un adversaire dont l’estimation est manquante pour consulter sa liste d’armée.","Select an opponent with a missing estimate to read their army list.","Wähle einen Gegner ohne Einschätzung, um seine Armeeliste zu lesen.","Seleziona un avversario senza stima per leggere la sua lista.","Selecciona un rival sin estimación para consultar su lista.","Wybierz przeciwnika bez oceny, aby przeczytać jego rozpiskę."]],
 [["Renseigne les estimations","Enter estimates","Einschätzungen eingeben","Inserisci le stime","Introduce estimaciones","Wprowadź oceny"],["Clique sur un bouton de score pour enregistrer ta fourchette de points. Coche ±5 si le matchup est explosif.","Click a score button to save your estimated points range. Tick ±5 for an explosive matchup.","Klicke auf eine Punktschaltfläche, um deine Spanne zu speichern. Markiere ±5 bei einem explosiven Matchup.","Clicca un pulsante di punteggio per salvare la stima. Seleziona ±5 per un incontro esplosivo.","Pulsa un botón de puntuación para guardar tu estimación. Marca ±5 si el cruce es explosivo.","Kliknij przycisk wyniku, aby zapisać przedział punktów. Zaznacz ±5 przy ryzykownym starciu."]],
 [["Complète une estimation oubliée","Complete a missing teammate estimate","Fehlende Einschätzung ergänzen","Completa una stima mancante","Completa una estimación olvidada","Uzupełnij brakującą ocenę"],["Un coéquipier a oublié une estimation. Clique sur « Modifier les estimations », sélectionne ce joueur, puis le matchup manquant. Compare les listes et clique sur un score pour l’enregistrer.","A teammate missed an estimate. Open Edit estimates, select that player and the missing matchup. Compare army lists and click a score to save.","Ein Mitspieler hat eine Einschätzung vergessen. Öffne Einschätzungen bearbeiten, wähle den Spieler und das fehlende Matchup. Vergleiche die Listen und speichere einen Punktebereich.","Un compagno ha dimenticato una stima. Apri Modifica stime, seleziona il giocatore e l’incontro mancante. Confronta le liste e salva un punteggio.","Un compañero olvidó una estimación. Abre Modificar estimaciones, selecciona al jugador y el cruce pendiente. Compara las listas y pulsa una puntuación para guardar.","Członek drużyny zapomniał o ocenie. Otwórz Edytuj oceny, wybierz gracza i brakujące starcie. Porównaj rozpiski i zapisz wynik."]],
@@ -195,7 +195,7 @@ function pvStrategy(){
  shell.append(fallback,frame);
  const ready=e=>{if(e.source!==frame.contentWindow||e.data?.type!=='TMT_STRATEGY_PREVIEW_READY')return;shell.dataset.ready='true';window.removeEventListener('message',ready);};
  window.addEventListener('message',ready);setTimeout(()=>window.removeEventListener('message',ready),30000);
- stagePreviewFrame(frame,'./strategy-preview.html?v=0.17.21-preprod-20261215-r51&lang='+encodeURIComponent(TMTI18n.lang));
+ stagePreviewFrame(frame,'./strategy-preview.html?v=0.17.22-preprod-20261215-r52&lang='+encodeURIComponent(TMTI18n.lang));
  return shell;
 }
 function pvPairing(){
@@ -203,7 +203,7 @@ function pvPairing(){
  const frame=pv('iframe','a35-real-pairing');
  frame.title=ht('pairing')+' · '+ht('htmlPreview');
  frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('loading','lazy');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');
- stagePreviewFrame(frame,'./pairing-preview.html?v=0.17.21-preprod-20261215-r51&lang='+encodeURIComponent(TMTI18n.lang),true);
+ stagePreviewFrame(frame,'./pairing-preview.html?v=0.17.22-preprod-20261215-r52&lang='+encodeURIComponent(TMTI18n.lang),true);
  return frame;
 }
 let previewDialog=null,previewZoomStage=null,previewHeading=null,previewFocus=null;
@@ -322,7 +322,7 @@ async function offlineShellReady(){
  return new Promise(resolve=>{
   const c=new MessageChannel(),finish=state=>{clearTimeout(timer);c.port1.close();resolve(state);};
   const timer=setTimeout(()=>finish('unavailable'),2500);
-  c.port1.onmessage=e=>finish(e.data?.ready===true&&e.data.release==='0.17.21-preprod-20261215-r51'?'ready':'unavailable');
+  c.port1.onmessage=e=>finish(e.data?.ready===true&&e.data.release==='0.17.22-preprod-20261215-r52'?'ready':'unavailable');
   try{sw.postMessage({type:'TMT_OFFLINE_READY'},[c.port2]);}catch{finish('unavailable');}
  });
 }
@@ -423,8 +423,22 @@ function supplementTarget(kind){
 }
 const group=(key,primary,others=[],fallback=[])=>({key,primary,els:[primary,...others],fallback});
 const region=(...parts)=>({parts});
-function roundMatchRegion(){return region($('roundEncounterTitle'),$('captainMatchForm'));}
-function roundMatchTarget(){const form=$('captainMatchForm');return {key:'round-match',primary:form,els:[roundMatchRegion()],fallback:[form]};}
+// R52: target the actual responsive round grid and shared validation.
+function roundTargets(part='all'){
+ if(visible($('playerRoundReadout'))){
+  const readout=$('playerRoundReadout'),groups=[...readout.querySelectorAll('.r49-round-group')],target=part==='match'?groups[0]:part==='scenario'?groups[1]:readout;
+  return group('round-player-'+part,target,[],groups);
+ }
+ const opponent=$('opponent'),deploy=$('deploy'),objective=$('primary'),validate=$('validateRound');
+ const match=region($('roundEncounterTitle'),opponent?.closest('label')),scenario=deploy?.closest('.scenario-panel'),fields=[opponent,deploy,objective];
+ const pending=fields.find(e=>visible(e)&&!e.disabled&&!e.value);
+ const primary=part==='match'?opponent:part==='scenario'?(fields.slice(1).find(e=>visible(e)&&!e.disabled&&!e.value)||deploy):pending||(!validate?.disabled&&visible(validate)?validate:opponent);
+ const action=visible(validate)?[validate]:[];
+ const els=part==='match'?[match,...action]:part==='scenario'?[scenario,...action]:[match,scenario,...action];
+ const compact=matchMedia('(max-width:760px)').matches;
+ return {key:'round-'+part+'-'+(compact?'compact':'wide')+'-'+(primary?.id||'none'),primary:primary||$('captainControls'),els,fallback:[primary,...fields,...action].filter(Boolean)};
+}
+function roundMatchTarget(){return roundTargets('match');}
 function focusButton(){return [...$('pairingDialog').querySelectorAll('.p-focus')].find(visible);}
 function focused(){return document.body.classList.contains('workspace-focused');}
 function poolOverview(){const d=$('pairingDialog'),own=d.querySelector('.p-pool.own'),away=d.querySelector('.p-pool.away');return group('pools',away||own,[own],[away,own]);}
@@ -444,7 +458,7 @@ const phonePortrait=()=>matchMedia('(max-width:700px) and (orientation:portrait)
 function getTarget(i){switch(i){
  case 0:return group('tournament',grid,[launch],[grid.querySelector('.a27-card')]);
  case 1:return group('launch',launch);
- case 2:return group('round',$('deploy')?.closest('.scenario-panel'),[roundMatchRegion()],[$('deploy')?.closest('label'),$('opponent')?.closest('label')]);
+ case 2:return roundTargets();
  case 3:return $('estimateDialog')?.open?(sameCell(dialogCell(),getExamples()?.personal)?group('army',$('estimateDialog').querySelector('.estimate-away'),[],[$('army')?.querySelector(':first-child'),$('estimateDialog').querySelector('.list-title')]):group('wrong-estimate',$('estimateBack'))):group('missing-army',missing());
  case 4:return $('estimateDialog')?.open?(sameCell(dialogCell(),getExamples()?.personal)?{key:'score',primary:$('scores'),els:[region($('a14Risk')?.closest('label'),$('scores'))],fallback:[$('scores')?.querySelector('button')]}:group('wrong-estimate',$('estimateBack'))):group('missing-score',missing());
  case 5:return supplementTarget('delegated');
@@ -551,7 +565,7 @@ function advance(){
 }
 function start(i){if(i===0&&!grid.children.length)return;go(i);}
 function flash(get){stop(false);flashMode=true;targetFn=typeof get==='function'?get:()=>get;tip.hidden=true;layer.style.visibility='hidden';layer.classList.remove('a28-fade');scrollTarget();fadeTimer=setTimeout(()=>layer.classList.add('a28-fade'),3500);flashTimer=setTimeout(()=>stop(false),5000);}
-window.TMPTour={flash,start,stop,pairingTargets,roundMatchTarget};
+window.TMPTour={flash,start,stop,pairingTargets,roundMatchTarget,roundTargets};
 document.addEventListener('tmt:estimate-saved',e=>{
  const ex=getExamples(),d=e.detail;if(!ex||!d||d.matchId!==ex.matchId)return;
  let to=null;const from=idx;
