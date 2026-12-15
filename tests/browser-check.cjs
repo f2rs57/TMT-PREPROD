@@ -213,7 +213,7 @@ async function checkPwa(browser){
   assert(await controlled.locator('.a28-foot button.primary').isDisabled());
   await controlled.locator('#publicDemo input[value="offline:6"]').check();
   await controlled.locator('.a28-foot button.primary').click();
-  assert.match(await controlled.locator('.a28-kicker').innerText(),/2\s*\/\s*19/);
+  assert.match(await controlled.locator('.a28-kicker').innerText(),/2\s*\/\s*20/);
   await controlled.keyboard.press('Escape');
   assert(!(await controlled.locator('.a28-tip').isVisible()));
   console.log('PASS unified catalogue and real cache ready/unavailable/retry; guide steps 1–2');
