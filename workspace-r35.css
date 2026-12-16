@@ -568,3 +568,9 @@ html body main>header #profileName>.r02-status[data-local-cache=false] .r02-cach
  }
  html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileName{display:flex!important;align-items:center!important;}
 }
+
+@media(min-width:851px){
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileRole{
+  height:16px!important;line-height:16px!important;
+ }
+}
