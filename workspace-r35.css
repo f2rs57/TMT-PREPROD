@@ -433,11 +433,11 @@ html body main>header #profileName>#r02Status[data-chain-visible=true] .r02-cach
   gap:0!important;padding:0!important;box-sizing:border-box;
  }
  html body:not(.invite-mode) main>header:not([data-lang-compact]) .header-account #profileIdentity :is(#profileName,#profileRole){
-  place-self:center end!important;height:20px!important;min-height:0!important;
-  margin:0!important;line-height:20px!important;grid-column:1!important;
+  place-self:center end!important;height:var(--identity-line,20px)!important;min-height:0!important;
+  margin:0 var(--identity-inset,0) 0 0!important;line-height:var(--identity-line,20px)!important;grid-column:1!important;
  }
  html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileName{grid-row:1!important;}
- html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileRole{grid-row:2!important;padding-right:6px!important;box-sizing:border-box;}
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileRole{grid-row:2!important;--identity-line:16px;--identity-inset:5.5px;box-sizing:border-box;}
 }
 @media(max-width:850px){
  html body:is(.team-workspace,.admin-workspace) main>header .header-account{align-items:center!important;}
