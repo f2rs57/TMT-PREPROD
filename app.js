@@ -157,7 +157,7 @@ const cacheKey=()=>prefix+'cache:'+session?.user?.id,queueKey=()=>prefix+'queue:
 function storeSession(s){session=s;write(sessionKey,s)}
 function loadLocal(){data=read(cacheKey(),null);queue=read(queueKey(),{});context=read(contextKey(),{});if(matrixMode)for(const k of ['t','team','r','away'])if(params.has(k))context[k]=params.get(k);void off02Checkpoint(session?.user?.id)}
 function saveContext(){if(!matrixMode)write(contextKey(),context)}
-function status(){renderDemoBanner();updateFormButtons();conflictStatus();renderIdentity();$('demoPause').hidden=!(dynamicDemo&&session&&data&&!demoUnavailable);refreshOff01();}
+function status(){renderDemoBanner();updateFormButtons();conflictStatus();renderIdentity();syncBackupMfaButton();$('demoPause').hidden=!(dynamicDemo&&session&&data&&!demoUnavailable);refreshOff01();}
 function setProfileIcon(label=TMTI18n.t("Compte")){const b=$('accountToggle');b.innerHTML="<svg class=\"tmt-profile-icon\" viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><g fill=\"currentColor\" fill-rule=\"evenodd\"><path d=\"M23 3 Q9 4 11 20 L15 29 L26 33 L33 28 L31 23 L39 17 L35 10 Q31 3 23 3Z M17 18 L33 12 L35 16 L19 22Z\"/><path d=\"M16 32 L23 37 L30 33 L40 35 L46 43 L39 45 H9 L2 43 L8 35Z\"/></g></svg>";b.setAttribute("aria-label",label+TMTI18n.t(" — menu profil"));b.title=label;}
 // OFF01: read-only indicator for existing personal-estimate queue; no new write paths.
 let off01Failed=false, off01Checking=false;
@@ -464,6 +464,16 @@ const TMTAdminMfa=(()=>{
  es:['En el mismo teléfono: copia la clave, abre la aplicación y añade una cuenta con clave de configuración (TOTP).','Copiar clave','Clave copiada. Pégala en la aplicación y borra el portapapeles.','Copia no disponible: selecciona y copia la clave manualmente.'],
  pl:['Na tym samym telefonie: skopiuj klucz, otwórz aplikację i dodaj konto za pomocą klucza konfiguracji (TOTP).','Kopiuj klucz','Skopiowano klucz. Wklej go w aplikacji, a następnie wyczyść schowek.','Kopiowanie niedostępne: zaznacz i skopiuj klucz ręcznie.']};
  const m=()=>mobileWords[TMTI18n.lang]||mobileWords.en;
+ const backupWords={
+  fr:['MFA de secours','Confirmer le facteur actuel','Authentificateur de secours','Configure une nouvelle clé sur un appareil indépendant. Conserve ton authentificateur actuel.','Configurer le secours','Deux facteurs TOTP sont déjà vérifiés. Utilise le sélecteur lors de la connexion.','Facteur de secours vérifié. Teste-le dans une nouvelle fenêtre privée.','Principal','Secours','Utilise un autre appareil. Ne partage jamais la clé ni le QR code.'],
+  en:['Backup MFA','Confirm current factor','Backup authenticator','Set up a new key on a separate device. Keep your current authenticator.','Set up backup','Two TOTP factors are already verified. Use the selector at sign-in.','Backup factor verified. Test it in a new private window.','Primary','Backup','Use a separate device. Never share the key or QR code.'],
+  de:['Backup-MFA','Aktuellen Faktor bestätigen','Backup-Authenticator','Richte einen neuen Schlüssel auf einem separaten Gerät ein. Behalte deinen aktuellen Authenticator.','Backup einrichten','Zwei TOTP-Faktoren sind bereits bestätigt. Wähle den Faktor bei der Anmeldung.','Backup-Faktor bestätigt. Teste ihn in einem neuen privaten Fenster.','Primär','Backup','Nutze ein separates Gerät. Teile niemals Schlüssel oder QR-Code.'],
+  it:['MFA di riserva','Conferma fattore attuale','Autenticatore di riserva','Configura una nuova chiave su un dispositivo separato. Conserva l’autenticatore attuale.','Configura riserva','Due fattori TOTP sono già verificati. Usa il selettore all’accesso.','Fattore di riserva verificato. Provalo in una nuova finestra privata.','Principale','Riserva','Usa un dispositivo separato. Non condividere mai la chiave o il QR.'],
+  es:['MFA de respaldo','Confirmar factor actual','Autenticador de respaldo','Configura una clave nueva en otro dispositivo. Conserva el autenticador actual.','Configurar respaldo','Ya hay dos factores TOTP verificados. Usa el selector al iniciar sesión.','Factor de respaldo verificado. Pruébalo en una nueva ventana privada.','Principal','Respaldo','Usa otro dispositivo. Nunca compartas la clave ni el QR.'],
+  pl:['Zapasowe MFA','Potwierdź obecny składnik','Zapasowy uwierzytelniacz','Skonfiguruj nowy klucz na osobnym urządzeniu. Zachowaj obecny uwierzytelniacz.','Skonfiguruj zapasowy','Dwa składniki TOTP są już zweryfikowane. Wybierz składnik przy logowaniu.','Zapasowy składnik zweryfikowany. Przetestuj go w nowym oknie prywatnym.','Główny','Zapasowy','Użyj osobnego urządzenia. Nigdy nie udostępniaj klucza ani kodu QR.']};
+ const b=()=>backupWords[TMTI18n.lang]||backupWords.en;
+ const primaryPrefix='TMT PREPROD ',backupPrefix='TMT PREPROD secours ';
+ const pendingPrefix=mode=>mode==='backup'?backupPrefix:primaryPrefix;
  function qrImage(value){
   if(typeof value!=='string'||value.length>2000000)return null;
   try{
@@ -488,27 +498,36 @@ const TMTAdminMfa=(()=>{
  function claims(t){try{const p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(p.padEnd(Math.ceil(p.length/4)*4,'=')));}catch{return {};}}
  const isAal2=(t,id,fresh=true)=>{const c=claims(t);return c.aal==='aal2'&&c.sub===id&&c.iss===BASE+'/auth/v1'&&Number.isFinite(c.exp)&&(!fresh||c.exp>Date.now()/1000);};
  const call=(j,path,body)=>request('/auth/v1/'+path,{method:body===undefined?'GET':'POST',body,token:j.access_token});
- async function prepare(j){
+ async function prepare(j,mode='login'){
   if(localDemo||!prodHost()||!navigator.onLine||!j?.access_token||!uuid(j?.user?.id))throw fail();
-  if(j.user.is_anonymous===true)return {skip:true};
+  if(j.user.is_anonymous===true){if(mode==='login')return {skip:true};throw fail();}
   const admin=await request('/rest/v1/rpc/t9a_is_admin',{method:'POST',body:{},token:j.access_token});
-  if(admin===false)return {skip:true};
+  if(admin===false&&mode==='login')return {skip:true};
   if(admin!==true)throw fail();
   const user=await call(j,'user');if(user?.id!==j.user.id||user.is_anonymous===true)throw fail();
-  if(isAal2(j.access_token,user.id))return {skip:true};
+  const aal2=isAal2(j.access_token,user.id);
+  if(mode==='login'&&aal2)return {skip:true};
+  if(mode!=='login'&&!aal2)throw fail();
   if(user.factors!=null&&!Array.isArray(user.factors))throw fail();
   const all=user.factors||[],verified=all.filter(f=>f.status==='verified');
   const factors=verified.filter(f=>f.factor_type==='totp'&&uuid(f.id));
   if(verified.length&&!factors.length)throw fail();
-  return {skip:false,factors,pending:all.filter(f=>f.status==='unverified'&&f.factor_type==='totp'&&uuid(f.id)&&typeof f.friendly_name==='string'&&f.friendly_name.startsWith('TMT PREPROD ')).map(f=>f.id)};
+  if(mode!=='login'){
+   if(factors.length>=2)throw Error(b()[5]);
+   if(factors.length!==1||verified.length!==1)throw fail();
+   if(mode==='reauth')return {skip:false,factors,pending:[]};
+   if(mode==='backup')return {skip:false,factors:[],keep:factors[0].id,pending:all.filter(f=>f.status==='unverified'&&f.factor_type==='totp'&&uuid(f.id)&&typeof f.friendly_name==='string'&&f.friendly_name.startsWith(backupPrefix)).map(f=>f.id)};
+   throw fail();
+  }
+  return {skip:false,factors,pending:all.filter(f=>f.status==='unverified'&&f.factor_type==='totp'&&uuid(f.id)&&typeof f.friendly_name==='string'&&f.friendly_name.startsWith(primaryPrefix)).map(f=>f.id)};
  }
- async function replacePending(j,ids){
+ async function replacePending(j,ids,mode='login'){
   if(!ids.length)return;
   const user=await call(j,'user');if(user?.id!==j.user.id||!Array.isArray(user.factors))throw fail();
-  for(const id of ids){const f=user.factors.find(x=>x.id===id);if(!f)continue;if(f.status!=='unverified'||f.factor_type!=='totp'||!f.friendly_name?.startsWith('TMT PREPROD '))throw fail();await request('/auth/v1/factors/'+id,{method:'DELETE',token:j.access_token});}
+  for(const id of ids){const f=user.factors.find(x=>x.id===id);if(!f)continue;if(f.status!=='unverified'||f.factor_type!=='totp'||!f.friendly_name?.startsWith(pendingPrefix(mode)))throw fail();await request('/auth/v1/factors/'+id,{method:'DELETE',token:j.access_token});}
  }
- async function enroll(j){
-  const f=await call(j,'factors',{factor_type:'totp',friendly_name:'TMT PREPROD '+new Date().toISOString(),issuer:'TMT PREPROD'});
+ async function enroll(j,mode='login'){
+  const f=await call(j,'factors',{factor_type:'totp',friendly_name:pendingPrefix(mode)+new Date().toISOString(),issuer:mode==='backup'?'TMT PREPROD secours':'TMT PREPROD'});
   if(!uuid(f?.id)||typeof f?.totp?.secret!=='string'||!/^[A-Z2-7]{16,128}={0,6}$/i.test(f.totp.secret))throw fail();
   return f;
  }
@@ -522,8 +541,9 @@ const TMTAdminMfa=(()=>{
   if(user?.id!==j.user.id||user.is_anonymous===true||!Array.isArray(user.factors)||!user.factors.some(f=>f.id===id&&f.status==='verified'&&f.factor_type==='totp'))throw fail();
   return {...v,user};
  }
- async function complete(j){
-  const p=await prepare(j);if(p.skip)return j;
+ async function complete(j,mode='login'){
+  const p=await prepare(j,mode);if(p.skip)return j;
+  const backup=mode==='backup',reauth=mode==='reauth';
   const l=w(),help=h(),prior=document.activeElement,dialog=document.createElement('dialog'),title=document.createElement('h2'),description=document.createElement('p'),setup=document.createElement('button'),form=document.createElement('form'),label=document.createElement('label'),code=document.createElement('input'),submit=document.createElement('button'),cancel=document.createElement('button'),status=document.createElement('p'),factorLabel=document.createElement('label'),factor=document.createElement('select'),qr=document.createElement('img'),secret=document.createElement('p'),manual=document.createElement('button'),copy=document.createElement('button'),copyRow=document.createElement('div'),mobileHelp=document.createElement('p'),scan=document.createElement('div'),warning=document.createElement('p'),row=document.createElement('div'),actions=document.createElement('div'),pending=document.createElement('p');
   dialog.id='tmtAdminMfa';dialog.setAttribute('aria-labelledby','tmtAdminMfaTitle');
   // Same viewport-offset compensation as TMT's guide and pairing popovers.
@@ -540,12 +560,12 @@ const TMTAdminMfa=(()=>{
   function schedulePlace(){if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;place();});}
   const focusControl=control=>{try{control.focus({preventScroll:true});}catch{control.focus();}place();schedulePlace();};
   const observer=new ResizeObserver(schedulePlace);
-  title.id='tmtAdminMfaTitle';title.textContent=l[0];description.className='mfa-description';description.textContent=p.factors.length?help[6]:help[0];setup.type='button';setup.className='primary';setup.textContent=p.pending.length?help[3]:l[7];setup.hidden=!!p.factors.length;
+  title.id='tmtAdminMfaTitle';title.textContent=backup?b()[2]:reauth?b()[1]:l[0];description.className='mfa-description';description.textContent=backup?b()[3]:p.factors.length?help[6]:help[0];setup.type='button';setup.className='primary';setup.textContent=p.pending.length?help[3]:backup?b()[4]:l[7];setup.hidden=!!p.factors.length;
   pending.className='mfa-pending';pending.textContent=help[4];pending.hidden=!!p.factors.length||!p.pending.length;
   factorLabel.textContent=l[8];factor.id='tmtMfaFactor';factorLabel.htmlFor=factor.id;factorLabel.hidden=factor.hidden=p.factors.length<2;
-  for(const [i,f] of p.factors.entries()){const o=document.createElement('option');o.value=f.id;o.textContent=f.friendly_name||('TOTP '+(i+1));factor.append(o);}
+  for(const [i,f] of p.factors.entries()){const o=document.createElement('option');o.value=f.id;const name=f.friendly_name||'';o.textContent=name.startsWith(backupPrefix)?b()[8]+' · '+name.slice(backupPrefix.length):name.startsWith(primaryPrefix)?b()[7]+' · '+name.slice(primaryPrefix.length):name||('TOTP '+(i+1));factor.append(o);}
   scan.className='mfa-scan';scan.hidden=true;qr.hidden=true;qr.alt=l[2];manual.type='button';manual.className='mfa-manual';manual.textContent=help[1];manual.setAttribute('aria-expanded','false');secret.hidden=true;secret.className='mfa-secret';secret.id='tmtMfaManualKey';manual.setAttribute('aria-controls',secret.id);
-  warning.className='mfa-warning';warning.textContent=help[7];mobileHelp.className='mfa-mobile-help';mobileHelp.textContent=m()[0];copy.type='button';copy.className='mfa-copy';copy.textContent=m()[1];copyRow.className='mfa-copy-row';copyRow.append(copy,manual);scan.append(qr,mobileHelp,copyRow,secret,warning);
+  warning.className='mfa-warning';warning.textContent=help[7];mobileHelp.className='mfa-mobile-help';mobileHelp.textContent=backup?b()[9]:m()[0];copy.type='button';copy.className='mfa-copy';copy.textContent=m()[1];copyRow.className='mfa-copy-row';copyRow.append(copy,manual);scan.append(qr,mobileHelp,copyRow,secret,warning);
   label.textContent=l[3];code.id='tmtMfaCode';label.htmlFor=code.id;code.type='text';code.inputMode='numeric';code.autocomplete='one-time-code';code.maxLength=6;code.pattern='[0-9]{6}';code.required=true;
   submit.type='submit';submit.className='primary';submit.textContent=l[4];cancel.type='button';cancel.textContent=l[5];status.className='mfa-status';status.setAttribute('role','status');form.hidden=!p.factors.length;
   row.className='mfa-code-row';row.append(code,submit);form.append(label,row);actions.className='mfa-actions';actions.append(cancel);dialog.append(title,description,pending,setup,scan,factorLabel,factor,form,status,actions);document.body.append(dialog);
@@ -559,20 +579,51 @@ const TMTAdminMfa=(()=>{
    dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy)finish(null,cancelled());});
    dialog.addEventListener('close',()=>finish(null,cancelled()));
    setup.onclick=async()=>{if(busy||done||enrolled)return;locked(true);status.textContent='';try{
-    await replacePending(j,p.pending);enrolled=await enroll(j);if(done)return;setup.hidden=true;pending.hidden=true;description.textContent=help[0];scan.hidden=false;
+    await replacePending(j,p.pending,mode);enrolled=await enroll(j,mode);if(done)return;setup.hidden=true;pending.hidden=true;description.textContent=backup?b()[3]:help[0];scan.hidden=false;
     const image=qrImage(enrolled.totp.qr_code);
     qr.onerror=()=>{qr.hidden=true;qr.removeAttribute('src');status.textContent=help[5];};
     if(image){qr.src=image;qr.hidden=false;}else status.textContent=help[5];
     form.hidden=false;locked(false);focusControl(code);
    }catch{status.textContent=l[6];locked(false);setup.disabled=true;}};
-   form.onsubmit=async e=>{e.preventDefault();if(busy||done||!form.reportValidity())return;const value=code.value;locked(true);status.textContent='';try{const v=await verify(j,enrolled?.id||factor.value,value);finish(v,null);}catch{code.value='';status.textContent=l[6];locked(false);focusControl(code);}};
+   form.onsubmit=async e=>{e.preventDefault();if(busy||done||!form.reportValidity())return;const value=code.value;locked(true);status.textContent='';try{const v=await verify(j,enrolled?.id||factor.value,value);
+    if(backup&&(!enrolled||enrolled.id===p.keep||!v.user.factors.some(f=>f.id===p.keep&&f.status==='verified'&&f.factor_type==='totp')))throw fail();
+    finish(v,null);}catch{code.value='';status.textContent=l[6];locked(false);focusControl(code);}};
    try{dialog.showModal();focusControl(p.factors.length?code:setup);observer.observe(dialog);window.addEventListener('resize',schedulePlace);window.addEventListener('scroll',schedulePlace,{passive:true});viewport?.addEventListener('resize',schedulePlace);viewport?.addEventListener('scroll',schedulePlace);}catch{finish(null,fail());}
   });}finally{observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener('resize',schedulePlace);window.removeEventListener('scroll',schedulePlace);viewport?.removeEventListener('resize',schedulePlace);viewport?.removeEventListener('scroll',schedulePlace);code.value='';secret.textContent='';qr.removeAttribute('src');if(dialog.open)dialog.close();dialog.remove();if(prior?.isConnected)try{prior.focus()}catch{}}
  }
- return Object.freeze({complete,prepare,enroll,verify,isAal2});
+ return Object.freeze({complete,prepare,enroll,verify,isAal2,backupLabel:()=>b()[0],backupSuccess:()=>b()[6]});
 })();
 // R74: only a local UX gate until separate server-side enforcement is qualified.
-let mfaAdminAccount=null;
+let mfaAdminAccount=null,mfaBackupBusy=false;
+function backupMfaAvailable(){return !!(session&&data?.admin&&!matrixMode&&!localDemo&&!dynamicDemo&&!teamToken&&!inviteToken&&session.user?.is_anonymous!==true);}
+function syncBackupMfaButton(){
+ const control=$('adminBackupMfa');control.textContent=TMTAdminMfa.backupLabel();control.hidden=!backupMfaAvailable();
+ control.disabled=mfaBackupBusy||!navigator.onLine||!navigator.locks||!session||!TMTAdminMfa.isAal2(session.access_token,session.user.id,false);control.setAttribute('aria-busy',String(mfaBackupBusy));
+}
+$('adminBackupMfa').onclick=()=>action(async()=>{
+ if(mfaBackupBusy||!backupMfaAvailable()||!navigator.onLine||!navigator.locks)return;
+ const account=session.user.id;mfaBackupBusy=true;syncBackupMfaButton();
+ try{
+  // Resolve any refresh before taking the same per-account refresh lock.
+  await token();
+  await navigator.locks.request(prefix+'refresh',async()=>{
+   let saved=read(sessionKey,null);
+   const current=()=>backupMfaAvailable()&&session?.user?.id===account&&read(sessionKey,null)?.access_token===saved?.access_token;
+   const check=()=>{if(!current()||!TMTAdminMfa.isAal2(saved?.access_token||'',account))throw Error(TMTI18n.t('Session expirée : reconnecte-toi.'));};
+   const persist=v=>{
+    if(!current()||!TMTAdminMfa.isAal2(v?.access_token||'',account)||v.user?.id!==account||typeof v.refresh_token!=='string'||!v.refresh_token)throw Error(TMTI18n.t('Session expirée : reconnecte-toi.'));
+    const fresh={...v,expires_at:v.expires_at||Math.floor(Date.now()/1000)+(v.expires_in||3600)};
+    storeSession(fresh);saved=fresh;
+   };
+   check();
+   // Require a fresh code from the existing factor before creating another one.
+   persist(await TMTAdminMfa.complete(saved,'reauth'));
+   check();
+   persist(await TMTAdminMfa.complete(saved,'backup'));
+  });
+  notify(TMTAdminMfa.backupSuccess());
+ }finally{mfaBackupBusy=false;syncBackupMfaButton();if($('adminBackupMfa').getClientRects().length)$('adminBackupMfa').focus();else if($('accountToggle').getClientRects().length)$('accountToggle').focus();}
+});
 function adminAssuranceRequired(s){return !!s&&(mfaAdminAccount===s.user?.id||data?.admin===true);}
 function reauthAdmin(){
  // Preserve all persistent account data. Never remove the old session or queue here.
