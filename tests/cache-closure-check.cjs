@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const scope='https://f2rs57.github.io/TMT-PREPROD/';
+const scope='https://f2rs57.github.io/TMT-Preproduction/';
 const ctx={URL,importScripts(){},self:{location:{href:scope+'sw.js'},addEventListener(){}}};
 vm.runInNewContext(read('sw.js')+'\nself.audit={FILES:[...FILES],VERSION};',ctx);
 const files=ctx.self.audit.FILES,urls=new Set(files.map(x=>new URL(x,scope).href));

@@ -2,7 +2,7 @@
  * No requests to PREPROD or PROD. Exercises the 22-step guide (steps 3–22) and offline queue replay. */
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const ROOT=path.resolve(__dirname,'..'),HOME='https://f2rs57.github.io/TMT-PREPROD/',API='https://testabc.supabase.co';
+const ROOT=path.resolve(__dirname,'..'),HOME='https://f2rs57.github.io/TMT-Preproduction/',API='https://testabc.supabase.co';
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),token='a'.repeat(64),account=id(1),t=id(2),own=id(3),away=id(4),m=id(5);
 const player=(side,i)=>({id:id((side===own?10:20)+i),team_id:side,name:(side===own?'A':'B')+i,nickname:(side===own?'A':'B')+i,faction:'Dread Elves',army_list:'4000 - Synthetic test army',army_points:4000,display_order:i});
 const ours=Array.from({length:6},(_,i)=>player(own,i)),theirs=Array.from({length:6},(_,i)=>player(away,i));

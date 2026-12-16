@@ -2,7 +2,7 @@
 
 **Beta 0.17.17 — R47 (candidat PREPROD)** · environnement de recette, distinct de la production.
 
-[Ouvrir PREPROD](https://f2rs57.github.io/TMT-PREPROD/) · [Ouvrir PROD](https://t9a.tmt-pairing.com/)
+[Ouvrir PREPROD](https://f2rs57.github.io/TMT-Preproduction/) · [Ouvrir PROD](https://t9a.tmt-pairing.com/)
 
 Outil communautaire de préparation des tournois par équipes de The 9th Age : listes d'armée, matrices d'estimations, appariements, recommandations stratégiques et synchronisation des équipes.
 

@@ -2,7 +2,7 @@
  * All HTTP requests intercepted; no real backend, account or data. */
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const ROOT=path.resolve(__dirname,'..'),HOME='https://f2rs57.github.io/TMT-PREPROD/',API='https://testabc.supabase.co';
+const ROOT=path.resolve(__dirname,'..'),HOME='https://f2rs57.github.io/TMT-Preproduction/',API='https://testabc.supabase.co';
 const near=(a,b,tol=1.5)=>assert(Math.abs(a-b)<=tol,JSON.stringify({a,b,tol}));
 async function check(browser,width,height){
  const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:'allow',locale:'en-GB',reducedMotion:'reduce'});
@@ -12,10 +12,12 @@ async function check(browser,width,height){
  const unexpected=[],errors=[],requests=[];
  await ctx.route('**/*',async route=>{
   const u=new URL(route.request().url()),headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'};
+  // No external CAPTCHA service or live Auth in browser fixtures.
+  if(u.href==='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit')return route.fulfill({contentType:'application/javascript',body:"window.turnstile={ready:f=>f(),render:(host,opts)=>{queueMicrotask(()=>opts.callback('synthetic-browser-captcha'));return 'synthetic-widget'},remove:()=>{}};"});
   if(u.origin===API){
    requests.push([route.request().method(),u.pathname]);
    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
-   if(u.pathname==='/auth/v1/token')return route.fulfill({status:400,json:{code:'invalid_credentials',message:'Invalid login credentials'},headers});
+   if(u.pathname==='/auth/v1/token'){assert.equal(route.request().postDataJSON()?.gotrue_meta_security?.captcha_token,'synthetic-browser-captcha');return route.fulfill({status:400,json:{code:'invalid_credentials',message:'Invalid login credentials'},headers});}
    if(u.pathname==='/rest/v1/rpc/tmt_support_count_v163')return route.fulfill({json:true,headers});
    if(u.pathname==='/rest/v1/rpc/tmt_open_count_v162'){
     const body=route.request().postDataJSON();if(route.request().method()!=='POST'||!['home','demo','tournament'].includes(body?.p_category)){unexpected.push('invalid open-count request');return route.fulfill({status:400,json:{message:'Invalid test request'},headers});}
