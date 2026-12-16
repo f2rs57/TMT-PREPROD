@@ -448,6 +448,33 @@ const TMTAdminMfa=(()=>{
  es:['Autenticación de dos factores','Configura una aplicación de autenticación','Escanea el QR o introduce la clave en la aplicación.','Código de 6 dígitos','Verificar','Cancelar','Verificación fallida. Comprueba el código o vuelve a iniciar sesión.','Configurar','Seleccionar un factor','Verificación cancelada.'],
  pl:['Uwierzytelnianie dwuskładnikowe','Skonfiguruj aplikację uwierzytelniającą','Zeskanuj kod QR lub wpisz klucz w aplikacji.','Kod 6-cyfrowy','Zweryfikuj','Anuluj','Weryfikacja nieudana. Sprawdź kod lub zaloguj się ponownie.','Skonfiguruj','Wybierz składnik','Weryfikacja anulowana.']};
  const w=()=>words[TMTI18n.lang]||words.en;
+ const extra={
+ fr:['Sur ton téléphone, installe Microsoft Authenticator ou Google Authenticator. Ajoute un compte puis scanne ce QR code.','Afficher la clé manuelle','Masquer la clé','Remplacer la configuration inachevée','Une configuration non vérifiée existe. Remplace-la pour créer une nouvelle clé.','QR code indisponible : utilise la clé manuelle.','Ouvre ton application et saisis le code temporaire.','Ne partage jamais le QR code ni la clé.'],
+ en:['On your phone, install Microsoft Authenticator or Google Authenticator. Add an account and scan this QR code.','Show manual key','Hide key','Replace unfinished setup','An unverified setup exists. Replace it to generate a new key.','QR code unavailable: use the manual key.','Open your app and enter the temporary code.','Never share the QR code or key.'],
+ de:['Installiere Microsoft Authenticator oder Google Authenticator auf deinem Telefon. Füge ein Konto hinzu und scanne den QR-Code.','Schlüssel anzeigen','Schlüssel ausblenden','Unvollständige Einrichtung ersetzen','Eine unbestätigte Einrichtung ist vorhanden. Ersetze sie durch einen neuen Schlüssel.','QR-Code nicht verfügbar: Schlüssel manuell eingeben.','Öffne die App und gib den temporären Code ein.','QR-Code und Schlüssel niemals teilen.'],
+ it:['Installa Microsoft Authenticator o Google Authenticator sul telefono. Aggiungi un account e scansiona il QR.','Mostra chiave manuale','Nascondi chiave','Sostituisci configurazione incompleta','Esiste una configurazione non verificata. Sostituiscila per generare una nuova chiave.','QR non disponibile: usa la chiave manuale.','Apri l’app e inserisci il codice temporaneo.','Non condividere mai QR o chiave.'],
+ es:['Instala Microsoft Authenticator o Google Authenticator en tu teléfono. Añade una cuenta y escanea el QR.','Mostrar clave manual','Ocultar clave','Sustituir configuración incompleta','Hay una configuración sin verificar. Sustitúyela para generar una nueva clave.','QR no disponible: usa la clave manual.','Abre la app e introduce el código temporal.','Nunca compartas el QR ni la clave.'],
+ pl:['Zainstaluj Microsoft Authenticator lub Google Authenticator na telefonie. Dodaj konto i zeskanuj kod QR.','Pokaż klucz ręczny','Ukryj klucz','Zastąp niedokończoną konfigurację','Istnieje niezweryfikowana konfiguracja. Zastąp ją nowym kluczem.','Kod QR niedostępny: użyj klucza ręcznego.','Otwórz aplikację i wpisz kod tymczasowy.','Nigdy nie udostępniaj kodu QR ani klucza.']};
+ const h=()=>extra[TMTI18n.lang]||extra.en;
+ function qrImage(value){
+  if(typeof value!=='string'||value.length>2000000)return null;
+  try{
+   let raw=value.trim();
+   if(/^data:image\/svg\+xml(?:;charset=[a-z0-9-]+)?(?:;base64)?,/i.test(raw)){
+    const comma=raw.indexOf(','),header=raw.slice(0,comma),payload=raw.slice(comma+1);
+    raw=/;base64$/i.test(header)?atob(payload):/^\s*</.test(payload)?payload:decodeURIComponent(payload);
+   }
+   if(/<!DOCTYPE|<!ENTITY/i.test(raw))return null;
+   const doc=new DOMParser().parseFromString(raw,'image/svg+xml'),root=doc.documentElement;
+   if(root.localName!=='svg'||root.namespaceURI!=='http://www.w3.org/2000/svg'||doc.querySelector('parsererror'))return null;
+   const allowed=new Set(['svg','g','rect','path','circle','line','polygon','polyline','title','desc','defs','clipPath']);
+   for(const node of [root,...root.querySelectorAll('*')]){
+    if(node.namespaceURI!==root.namespaceURI||!allowed.has(node.localName))return null;
+    for(const attr of node.attributes)if(/^on/i.test(attr.localName)||/^(href|src)$/i.test(attr.localName)||/url\s*\(\s*[^#]/i.test(attr.value)||/javascript:/i.test(attr.value))return null;
+   }
+   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(root));
+  }catch{return null;}
+ }
  const fail=()=>Error(w()[6]),cancelled=()=>Error(w()[9]);
  const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(x);
  function claims(t){try{const p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(p.padEnd(Math.ceil(p.length/4)*4,'=')));}catch{return {};}}
@@ -465,7 +492,12 @@ const TMTAdminMfa=(()=>{
   const all=user.factors||[],verified=all.filter(f=>f.status==='verified');
   const factors=verified.filter(f=>f.factor_type==='totp'&&uuid(f.id));
   if(verified.length&&!factors.length)throw fail();
-  return {skip:false,factors,unverified:all.filter(f=>f.status==='unverified').length};
+  return {skip:false,factors,pending:all.filter(f=>f.status==='unverified'&&f.factor_type==='totp'&&uuid(f.id)&&typeof f.friendly_name==='string'&&f.friendly_name.startsWith('TMT PREPROD ')).map(f=>f.id)};
+ }
+ async function replacePending(j,ids){
+  if(!ids.length)return;
+  const user=await call(j,'user');if(user?.id!==j.user.id||!Array.isArray(user.factors))throw fail();
+  for(const id of ids){const f=user.factors.find(x=>x.id===id);if(!f)continue;if(f.status!=='unverified'||f.factor_type!=='totp'||!f.friendly_name?.startsWith('TMT PREPROD '))throw fail();await request('/auth/v1/factors/'+id,{method:'DELETE',token:j.access_token});}
  }
  async function enroll(j){
   const f=await call(j,'factors',{factor_type:'totp',friendly_name:'TMT PREPROD '+new Date().toISOString(),issuer:'TMT PREPROD'});
@@ -484,25 +516,30 @@ const TMTAdminMfa=(()=>{
  }
  async function complete(j){
   const p=await prepare(j);if(p.skip)return j;
-  const l=w(),prior=document.activeElement,dialog=document.createElement('dialog'),title=document.createElement('h2'),description=document.createElement('p'),setup=document.createElement('button'),form=document.createElement('form'),label=document.createElement('label'),code=document.createElement('input'),submit=document.createElement('button'),cancel=document.createElement('button'),status=document.createElement('p'),factorLabel=document.createElement('label'),factor=document.createElement('select'),qr=document.createElement('img'),secret=document.createElement('p');
-  dialog.id='tmtAdminMfa';dialog.setAttribute('aria-labelledby','tmtAdminMfaTitle');dialog.style.width='min(380px,calc(100vw - 24px))';dialog.style.maxWidth='calc(100vw - 24px)';dialog.style.boxSizing='border-box';
-  title.id='tmtAdminMfaTitle';title.textContent=l[0];description.textContent=p.factors.length?l[3]:l[1];setup.type='button';setup.textContent=l[7];setup.hidden=!!p.factors.length;
+  const l=w(),help=h(),prior=document.activeElement,dialog=document.createElement('dialog'),title=document.createElement('h2'),description=document.createElement('p'),setup=document.createElement('button'),form=document.createElement('form'),label=document.createElement('label'),code=document.createElement('input'),submit=document.createElement('button'),cancel=document.createElement('button'),status=document.createElement('p'),factorLabel=document.createElement('label'),factor=document.createElement('select'),qr=document.createElement('img'),secret=document.createElement('p'),manual=document.createElement('button'),scan=document.createElement('div'),warning=document.createElement('p'),row=document.createElement('div'),actions=document.createElement('div'),pending=document.createElement('p');
+  dialog.id='tmtAdminMfa';dialog.setAttribute('aria-labelledby','tmtAdminMfaTitle');
+  title.id='tmtAdminMfaTitle';title.textContent=l[0];description.className='mfa-description';description.textContent=p.factors.length?help[6]:help[0];setup.type='button';setup.className='primary';setup.textContent=p.pending.length?help[3]:l[7];setup.hidden=!!p.factors.length;
+  pending.className='mfa-pending';pending.textContent=help[4];pending.hidden=!!p.factors.length||!p.pending.length;
   factorLabel.textContent=l[8];factor.id='tmtMfaFactor';factorLabel.htmlFor=factor.id;factorLabel.hidden=factor.hidden=p.factors.length<2;
   for(const [i,f] of p.factors.entries()){const o=document.createElement('option');o.value=f.id;o.textContent=f.friendly_name||('TOTP '+(i+1));factor.append(o);}
-  qr.hidden=true;qr.alt=l[2];qr.style.width='min(200px,100%)';secret.hidden=true;secret.style.overflowWrap='anywhere';secret.style.userSelect='all';
+  scan.className='mfa-scan';scan.hidden=true;qr.hidden=true;qr.alt=l[2];manual.type='button';manual.className='mfa-manual';manual.textContent=help[1];manual.setAttribute('aria-expanded','false');secret.hidden=true;secret.className='mfa-secret';secret.id='tmtMfaManualKey';manual.setAttribute('aria-controls',secret.id);
+  warning.className='mfa-warning';warning.textContent=help[7];scan.append(qr,manual,secret,warning);
   label.textContent=l[3];code.id='tmtMfaCode';label.htmlFor=code.id;code.type='text';code.inputMode='numeric';code.autocomplete='one-time-code';code.maxLength=6;code.pattern='[0-9]{6}';code.required=true;
-  submit.type='submit';submit.textContent=l[4];cancel.type='button';cancel.textContent=l[5];status.setAttribute('role','status');form.hidden=!p.factors.length;
-  form.append(label,code,submit);dialog.append(title,description,setup,qr,secret,factorLabel,factor,form,status,cancel);document.body.append(dialog);
+  submit.type='submit';submit.className='primary';submit.textContent=l[4];cancel.type='button';cancel.textContent=l[5];status.className='mfa-status';status.setAttribute('role','status');form.hidden=!p.factors.length;
+  row.className='mfa-code-row';row.append(code,submit);form.append(label,row);actions.className='mfa-actions';actions.append(cancel);dialog.append(title,description,pending,setup,scan,factorLabel,factor,form,status,actions);document.body.append(dialog);
   try{return await new Promise((resolve,reject)=>{
    let busy=false,done=false,enrolled=null;
-   const locked=v=>{busy=v;setup.disabled=submit.disabled=cancel.disabled=factor.disabled=code.disabled=v;};
+   const locked=v=>{busy=v;setup.disabled=submit.disabled=cancel.disabled=factor.disabled=code.disabled=manual.disabled=v;};
    const finish=(value,error)=>{if(done)return;done=true;code.value='';secret.textContent='';qr.removeAttribute('src');error?reject(error):resolve(value);};
+   manual.onclick=()=>{if(!enrolled||busy)return;const open=secret.hidden;secret.textContent=open?enrolled.totp.secret:'';secret.hidden=!open;manual.textContent=open?help[2]:help[1];manual.setAttribute('aria-expanded',String(open));};
    cancel.onclick=()=>{if(!busy)finish(null,cancelled());};
    dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy)finish(null,cancelled());});
    dialog.addEventListener('close',()=>finish(null,cancelled()));
    setup.onclick=async()=>{if(busy||done||enrolled)return;locked(true);status.textContent='';try{
-    enrolled=await enroll(j);if(done)return;setup.hidden=true;description.textContent=l[2];secret.textContent=enrolled.totp.secret;secret.hidden=false;
-    const svg=enrolled.totp.qr_code;if(typeof svg==='string'&&svg.length<100000&&/^\s*<svg[\s>]/i.test(svg)){qr.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);qr.hidden=false;}
+    await replacePending(j,p.pending);enrolled=await enroll(j);if(done)return;setup.hidden=true;pending.hidden=true;description.textContent=help[0];scan.hidden=false;
+    const image=qrImage(enrolled.totp.qr_code);
+    qr.onerror=()=>{qr.hidden=true;qr.removeAttribute('src');status.textContent=help[5];};
+    if(image){qr.src=image;qr.hidden=false;}else status.textContent=help[5];
     form.hidden=false;locked(false);code.focus();
    }catch{status.textContent=l[6];locked(false);setup.disabled=true;}};
    form.onsubmit=async e=>{e.preventDefault();if(busy||done||!form.reportValidity())return;const value=code.value;locked(true);status.textContent='';try{const v=await verify(j,enrolled?.id||factor.value,value);finish(v,null);}catch{code.value='';status.textContent=l[6];locked(false);code.focus();}};
