@@ -1,0 +1,33 @@
+name: R73 published Pages diagnostic
+on:
+  push:
+    branches: [diagnostic/r73-pages-rename]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          node <<'NODE'
+          const vm=require('node:vm'),crypto=require('node:crypto'),fs=require('node:fs');
+          const origin='https://f2rs57.github.io',root=origin+'/TMT-Preproduction/';
+          const sha=s=>crypto.createHash('sha256').update(s).digest('hex');
+          async function get(url){const r=await fetch(url,{headers:{'cache-control':'no-cache'},signal:AbortSignal.timeout(20000)});return {status:r.status,url:r.url,body:await r.text()}}
+          (async()=>{
+            const page=await get(root+'?utm_source=chatgpt.com'),rel=await get(root+'release.json?diagnostic=r73');
+            const configSrc=page.body.match(/<script[^>]+src="([^"]*preprod-config\.js[^"]*)"/i)?.[1];
+            console.log(JSON.stringify({pageStatus:page.status,finalURL:page.url,releaseStatus:rel.status,release:rel.status===200?JSON.parse(rel.body).release:null,configSrc}));
+            if(!configSrc)throw Error('Missing configuration script');
+            const conf=await get(new URL(configSrc,page.url));
+            const self={};vm.runInNewContext(conf.body,{self,URL,atob});
+            const c=self.TMTPreprod,p=new URL(page.url);
+            console.log(JSON.stringify({configStatus:conf.status,configExact:sha(conf.body)===sha(fs.readFileSync('preprod-config.js','utf8')),valid:c.valid,originOK:c.origin===p.origin,pathOK:c.pathOK(p.pathname),path:p.pathname,projectOK:c.base==='https://extzlmrdendohfsyutbl.supabase.co'}));
+            const appSrc=page.body.match(/<script[^>]+src="([^"]*\/?app\.js\?[^"]*)"/i)?.[1];
+            if(appSrc){const a=await get(new URL(appSrc,page.url));console.log(JSON.stringify({appStatus:a.status,appExact:sha(a.body)===sha(fs.readFileSync('app.js','utf8'))}));}
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
