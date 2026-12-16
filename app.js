@@ -372,7 +372,70 @@ async function request(path,{method='GET',body,token,prefer,auth=false}={}){
  const e=new Error(msg);e.status=r.status;e.code=code;e.resource=resource;e.demoLinkUnavailable=resource==='rest/rpc/tmt_demo_open_v14'&&code==='42501'&&raw==='Démonstration indisponible';e.demoRetired=resource==='rest/rpc/tmt_demo_open_v14'&&code==='PT409'&&raw==='New sessions are no longer available for this demo';throw e;
  }return j;
 }
-async function auth(path,body){return request('/auth/v1/'+path,{method:'POST',body})}
+// R73: lazy, PREPROD-only Turnstile. Never store or log challenge tokens.
+const TMTAuthCaptcha=(()=>{
+ const sitekey='0x4AAAAAAGzAXePKzXdRKTc1';
+ const labels={
+ fr:['Vérification de sécurité','Vérification anti-robots en cours…','Annuler','Vérification annulée. Réessaie pour te connecter.','Vérification indisponible ou expirée. Réessaie.'],
+ en:['Security check','Checking that you are not a bot…','Cancel','Verification cancelled. Try again to sign in.','Verification unavailable or expired. Try again.'],
+ de:['Sicherheitsprüfung','Bot-Prüfung läuft…','Abbrechen','Prüfung abgebrochen. Versuche es erneut.','Prüfung nicht verfügbar oder abgelaufen. Versuche es erneut.'],
+ it:['Verifica di sicurezza','Verifica anti-bot in corso…','Annulla','Verifica annullata. Riprova ad accedere.','Verifica non disponibile o scaduta. Riprova.'],
+ es:['Verificación de seguridad','Verificación antirobots en curso…','Cancelar','Verificación cancelada. Inténtalo de nuevo.','Verificación no disponible o caducada. Inténtalo de nuevo.'],
+ pl:['Weryfikacja bezpieczeństwa','Trwa weryfikacja antybotowa…','Anuluj','Weryfikacja anulowana. Spróbuj ponownie.','Weryfikacja niedostępna lub wygasła. Spróbuj ponownie.']};
+ let loading=null,active=false;
+ const words=()=>labels[TMTI18n.lang]||labels.en;
+ const failure=(cancel=false)=>Object.assign(Error(words()[cancel?3:4]),{code:cancel?'tmt_captcha_cancelled':'tmt_captcha_unavailable'});
+ function load(){
+  if(window.turnstile?.render)return Promise.resolve(window.turnstile);
+  if(loading)return loading;
+  loading=new Promise((resolve,reject)=>{
+   const script=document.createElement('script');let done=false;
+   const finish=(ok)=>{if(done)return;done=true;clearTimeout(timer);script.onload=script.onerror=null;if(ok&&window.turnstile?.render)resolve(window.turnstile);else{script.remove();reject(failure());}};
+   const timer=setTimeout(()=>finish(false),15000);
+   script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.referrerPolicy='no-referrer';
+   script.onload=()=>{try{if(window.turnstile?.ready)window.turnstile.ready(()=>finish(true));else finish(true);}catch{finish(false);}};
+   script.onerror=()=>finish(false);document.head.append(script);
+  }).finally(()=>{loading=null;});
+  return loading;
+ }
+ async function verify(action){
+  if(localDemo||!prodHost()||!navigator.onLine||active)throw failure();
+  active=true;
+  const w=words(),prior=document.activeElement,dialog=document.createElement('dialog'),title=document.createElement('h2'),status=document.createElement('p'),host=document.createElement('div'),cancel=document.createElement('button');
+  dialog.id='tmtAuthCaptcha';dialog.setAttribute('aria-labelledby','tmtAuthCaptchaTitle');dialog.style.width='min(360px, calc(100vw - 24px))';dialog.style.maxWidth='calc(100vw - 24px)';dialog.style.boxSizing='border-box';
+  title.id='tmtAuthCaptchaTitle';title.textContent=w[0];status.textContent=w[1];status.setAttribute('role','status');
+  host.style.width='100%';host.style.minWidth='0';cancel.type='button';cancel.textContent=w[2];
+  dialog.append(title,status,host,cancel);document.body.append(dialog);
+  try{
+   return await new Promise((resolve,reject)=>{
+    let settled=false,api=null,widget=null,timer;
+    const finish=(value,error)=>{if(settled)return;settled=true;clearTimeout(timer);if(widget!==null)try{api.remove(widget)}catch{};if(error)reject(error);else resolve(value);};
+    cancel.onclick=()=>finish(null,failure(true));dialog.addEventListener('cancel',e=>{e.preventDefault();finish(null,failure(true));});
+    dialog.addEventListener('close',()=>finish(null,failure(true)));
+    timer=setTimeout(()=>finish(null,failure()),120000);
+    try{dialog.showModal();cancel.focus();}catch{finish(null,failure());return;}
+    load().then(t=>{
+     if(settled)return;api=t;
+     try{
+      widget=api.render(host,{sitekey,action,theme:'auto',size:'flexible',appearance:'interaction-only',retry:'never','refresh-expired':'never','refresh-timeout':'never',language:'auto',
+       callback:value=>{if(typeof value!=='string'||!value||value.length>2048)finish(null,failure());else finish(value);},
+       'error-callback':()=>{finish(null,failure());return true;},'expired-callback':()=>finish(null,failure()),'timeout-callback':()=>finish(null,failure()),'unsupported-callback':()=>finish(null,failure())});
+      if(settled&&widget!==null)try{api.remove(widget)}catch{}
+     }catch{finish(null,failure());}
+    },()=>finish(null,failure()));
+   });
+  }finally{if(dialog.open)dialog.close();dialog.remove();active=false;if(prior?.isConnected)try{prior.focus()}catch{}}
+ }
+ return Object.freeze({verify});
+})();
+async function auth(path,body,preparedCaptcha=null){
+ if(path==='signup'||path==='token?grant_type=password'){
+  const captcha=preparedCaptcha??await TMTAuthCaptcha.verify(path==='signup'?'signup':'login');
+  if(typeof captcha!=='string'||!captcha||captcha.length>2048)throw Error('Security verification missing');
+  body={...body,gotrue_meta_security:{captcha_token:captcha}};
+ }
+ return request('/auth/v1/'+path,{method:'POST',body});
+}
 async function acceptSession(j){if(!j?.access_token||!j?.user?.id)throw Error(TMTI18n.t("Session non reçue"));storeSession({...j,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)});if(!dynamicDemo)await initRecovery();loadLocal()}
 async function token(){if(localDemo)throw Error(TMTI18n.t("Mode démonstration : aucun jeton serveur."));if(!session)throw Error(TMTI18n.t("Connexion requise"));const refresh=async()=>{const saved=read(sessionKey,null);if(!saved||saved.user.id!==session.user.id)throw Error(TMTI18n.t("Session modifiée dans un autre onglet"));session=saved;if(session.expires_at>Date.now()/1000+60)return session.access_token;const j=await auth('token?grant_type=refresh_token',{refresh_token:session.refresh_token});if(j.user.id!==session.user.id)throw Error(TMTI18n.t("Identité inattendue"));storeSession({...j,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)});return session.access_token};return navigator.locks?navigator.locks.request(prefix+'refresh',refresh):refresh()}
 async function api(path,method='GET',body,prefer){return request('/rest/v1/'+path,{method,body,prefer,token:await token()})}
@@ -1395,9 +1458,12 @@ async function enterFreshHostedDemo(){
   if(allowed!==true)return false;
   if(residue())throw Object.assign(Error(recoveryMessage()),{status:409});
   // A crash or uncertain Auth response is not a reason to create a second anonymous account.
+  const captcha=await TMTAuthCaptcha.verify('signup');
+  // The challenge can take time: recheck storage before starting the irreversible request.
+  if(residue())throw Object.assign(Error(recoveryMessage()),{status:409});
   const marker=ns+'demo-signup-pending';
   localStorage.setItem(marker,'true');
-  const j=await auth('signup',{data:{}});
+  const j=await auth('signup',{data:{}},captcha);
   if(!j?.access_token||typeof j.refresh_token!=='string'||!j.refresh_token||j.user?.is_anonymous!==true||!TMTMigration.projectSession(j,BASE))throw Object.assign(Error(recoveryMessage()),{status:409});
   if(localStorage.getItem(ns+sessionKey)!==null)throw Object.assign(Error(recoveryMessage()),{status:409});
   const fresh={...j,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)};
