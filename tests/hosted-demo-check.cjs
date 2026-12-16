@@ -178,6 +178,12 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     const p=await normal.newPage();p.on('pageerror',e=>errors.push(String(e)));p.on('dialog',d=>d.accept());
     await p.goto(HOME,{waitUntil:'domcontentloaded'});
     await p.locator('#teamRoster .r35-roster-row').first().waitFor({state:'visible',timeout:20000});
+    // Real mobile team profile: opening the existing account menu exposes the same diagonal overlay.
+    await p.locator('#accountToggle').click();
+    const mobileStatus=p.locator('#r02Status[data-local-cache=true][data-chain-visible=true]');await mobileStatus.waitFor({state:'visible'});
+    const mobileGeom=await mobileStatus.evaluate(icon=>{const g=icon.querySelector('.r02-glyph'),l=icon.querySelector('.r02-cache-lock'),r=el=>el.getBoundingClientRect(),center=el=>{const b=r(el);return [b.x+b.width/2,b.y+b.height/2];};const a=center(g),b=center(l);return {dx:b[0]-a[0],dy:b[1]-a[1],g:getComputedStyle(g).visibility,l:getComputedStyle(l).visibility,z:+getComputedStyle(l).zIndex>+getComputedStyle(g).zIndex};});
+    assert(Math.abs(mobileGeom.dx-7)<=.1&&Math.abs(mobileGeom.dy-7)<=.1&&mobileGeom.g==='visible'&&mobileGeom.l==='visible'&&mobileGeom.z,JSON.stringify(mobileGeom));console.log('PASS R80 mobile cache symbol',role,viewport.width,mobileGeom);
+    await p.locator('#accountToggle').click();
     const captain=role==='captain',ids=['tabTeam','tabRound','tabEstimates','tabSummary',...(captain?['tabPairing']:[])];
     assert.deepEqual(await p.locator('#workspaceTabs [role=tab]:visible').evaluateAll(nodes=>nodes.map(n=>n.id)),ids);
     assert.equal(await p.locator('#teamRoster .r35-roster-row').count(),6);
@@ -328,6 +334,30 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
    assert(near(headerGeometry.overlay,headerGeometry.solo.map(v=>v+7)),'45 degree overlay '+JSON.stringify(headerGeometry));
    assert(headerGeometry.pseudoAxis<=1,'nickname and glyph center '+JSON.stringify(headerGeometry));
    assert(Math.abs(headerGeometry.actionGap-headerGeometry.languageGap)<=2,'equal horizontal control gaps '+JSON.stringify(headerGeometry));
+   // R80: actual snapshot and actual browser connectivity determine the visible symbols.
+   // The geometry check above deliberately drives each CSS state; these do not modify data attributes.
+   const inspectR02=async p=>p.locator('#r02Status').evaluate(icon=>{
+    const g=icon.querySelector('.r02-glyph'),l=icon.querySelector('.r02-cache-lock'),r=el=>el.getBoundingClientRect(),center=el=>{const b=r(el);return [b.x+b.width/2,b.y+b.height/2];};
+    return {chain:icon.dataset.chainVisible,cache:icon.dataset.localCache,gVisible:getComputedStyle(g).visibility,lVisible:getComputedStyle(l).visibility,gZ:+getComputedStyle(g).zIndex,lZ:+getComputedStyle(l).zIndex,slot:center(icon),glyph:center(g),lock:center(l),pseudo:center(document.querySelector('#profileName .r02-pseudo')),label:icon.getAttribute('aria-label')};
+   });
+   await adminPage.locator('#r02Status[data-state=ready][data-local-cache=true][data-chain-visible=true]').waitFor({state:'visible'});
+   const connectedCache=await inspectR02(adminPage);
+   assert(connectedCache.gVisible==='visible'&&connectedCache.lVisible==='visible'&&connectedCache.lZ>connectedCache.gZ,JSON.stringify(connectedCache));
+   assert(near(connectedCache.glyph,connectedCache.slot)&&near(connectedCache.lock,connectedCache.slot.map(v=>v+7)),JSON.stringify(connectedCache));
+   assert.match(connectedCache.label,/cache.*available/i);
+   // Probe no-cache state using only the isolated fake account storage and restore exactly.
+   const absent=await adminPage.evaluate(()=>{const key=cacheKey(),raw=localStorage.getItem(key);if(!raw)throw Error('Missing fixture cache');try{localStorage.removeItem(key);refreshOff01();const icon=$('r02Status');return {chain:icon.dataset.chainVisible,cache:icon.dataset.localCache,lock:getComputedStyle(icon.querySelector('.r02-cache-lock')).visibility};}finally{localStorage.setItem(key,raw);refreshOff01();}});
+   assert.deepEqual(absent,{chain:'true',cache:'false',lock:'hidden'});
+   await adminCtx.setOffline(true);
+   await adminPage.locator('#r02Status[data-local-cache=true][data-chain-visible=false]').waitFor({state:'visible'});
+   const disconnectedCache=await inspectR02(adminPage);
+   assert(disconnectedCache.gVisible==='hidden'&&disconnectedCache.lVisible==='visible'&&near(disconnectedCache.lock,disconnectedCache.slot)&&near(disconnectedCache.slot,connectedCache.slot)&&near(disconnectedCache.pseudo,connectedCache.pseudo),JSON.stringify(disconnectedCache));
+   assert.match(disconnectedCache.label,/cached data/i);
+   await adminCtx.setOffline(false);
+   await adminPage.locator('#r02Status[data-state=ready][data-local-cache=true][data-chain-visible=true]').waitFor({state:'visible'});
+   const reconnectedCache=await inspectR02(adminPage);
+   assert(reconnectedCache.gVisible==='visible'&&reconnectedCache.lVisible==='visible'&&near(reconnectedCache.lock,connectedCache.lock)&&near(reconnectedCache.glyph,connectedCache.glyph),JSON.stringify(reconnectedCache));
+   console.log('PASS R80 actual cached-connected, no-cache, cached-offline, reconnected states',JSON.stringify({connectedCache,absent,disconnectedCache,reconnectedCache}));
    // Clicking the connection status exposes the five existing symbols without changing state.
    // Seed only synthetic Cache Storage entries. No network or real user data.
    const expectedCache=await adminPage.evaluate(async()=>{
