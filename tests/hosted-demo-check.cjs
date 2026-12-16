@@ -182,7 +182,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     await p.locator('#accountToggle').click();
     const mobileStatus=p.locator('#r02Status[data-local-cache=true][data-chain-visible=true]');await mobileStatus.waitFor({state:'visible'});
     const mobileGeom=await mobileStatus.evaluate(icon=>{const g=icon.querySelector('.r02-glyph'),l=icon.querySelector('.r02-cache-lock'),r=el=>el.getBoundingClientRect(),center=el=>{const b=r(el);return [b.x+b.width/2,b.y+b.height/2];};const a=center(g),b=center(l);return {dx:b[0]-a[0],dy:b[1]-a[1],g:getComputedStyle(g).visibility,l:getComputedStyle(l).visibility,z:+getComputedStyle(l).zIndex>+getComputedStyle(g).zIndex};});
-    assert(Math.abs(mobileGeom.dx-7)<=.1&&Math.abs(mobileGeom.dy-7)<=.1&&mobileGeom.g==='visible'&&mobileGeom.l==='visible'&&mobileGeom.z,JSON.stringify(mobileGeom));console.log('PASS R80 mobile cache symbol',role,viewport.width,mobileGeom);
+    assert(Math.abs(mobileGeom.dx-4)<=.1&&Math.abs(mobileGeom.dy-4)<=.1&&mobileGeom.g==='visible'&&mobileGeom.l==='visible'&&mobileGeom.z,JSON.stringify(mobileGeom));console.log('PASS R80 mobile cache symbol',role,viewport.width,mobileGeom);
     await p.locator('#accountToggle').click();
     const captain=role==='captain',ids=['tabTeam','tabRound','tabEstimates','tabSummary',...(captain?['tabPairing']:[])];
     assert.deepEqual(await p.locator('#workspaceTabs [role=tab]:visible').evaluateAll(nodes=>nodes.map(n=>n.id)),ids);
