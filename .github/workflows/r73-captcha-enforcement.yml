@@ -23,5 +23,12 @@ jobs:
             const j=await r.json();const code=j.error_code??j.code;console.log(JSON.stringify({status:r.status,code,captchaMessage:/captcha protection: request disallowed/i.test(j.msg??j.message??'')}));
             if(r.status!==400||code!=='captcha_failed')throw Error('Mandatory CAPTCHA not demonstrated');
             console.log('PASS: password authentication without token rejected before credential validation');
+            for(const [label,body] of [['anonymous signup without token',{data:{}}],['anonymous signup with invalid token',{data:{},gotrue_meta_security:{captcha_token:'invalid-captcha-enforcement-fixture'}}]]){
+              const reply=await fetch(c.base+'/auth/v1/signup',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
+              const data=await reply.json(),blocked=reply.status===400&&(data.error_code??data.code)==='captcha_failed';
+              console.log(JSON.stringify({scenario:label,status:reply.status,blocked}));
+              if(!blocked)throw Error('Mandatory anonymous CAPTCHA not demonstrated; stop without further requests');
+              console.log('PASS: '+label+' rejected by CAPTCHA');
+            }
           })().catch(e=>{console.error(e.message);process.exitCode=1});
           NODE
