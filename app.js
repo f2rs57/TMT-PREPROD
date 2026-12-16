@@ -435,7 +435,8 @@ async function auth(path,body,preparedCaptcha=null){
   if(typeof captcha!=='string'||!captcha||captcha.length>2048)throw Error('Security verification missing');
   body={...body,gotrue_meta_security:{captcha_token:captcha}};
  }
- return request('/auth/v1/'+path,{method:'POST',body});
+ try{return await request('/auth/v1/'+path,{method:'POST',body});}
+ catch(e){if(e?.status===400&&e.code==='captcha_failed'&&(path==='signup'||path==='token?grant_type=password'))e.message=({fr:'Vérification anti-robots refusée. Réessaie.',en:'Bot verification rejected. Try again.',de:'Bot-Prüfung abgelehnt. Versuche es erneut.',it:'Verifica anti-bot rifiutata. Riprova.',es:'Verificación antirobots rechazada. Inténtalo de nuevo.',pl:'Weryfikacja antybotowa odrzucona. Spróbuj ponownie.'}[TMTI18n.lang]||'Bot verification rejected. Try again.');throw e;}
 }
 async function acceptSession(j){if(!j?.access_token||!j?.user?.id)throw Error(TMTI18n.t("Session non reçue"));storeSession({...j,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)});if(!dynamicDemo)await initRecovery();loadLocal()}
 async function token(){if(localDemo)throw Error(TMTI18n.t("Mode démonstration : aucun jeton serveur."));if(!session)throw Error(TMTI18n.t("Connexion requise"));const refresh=async()=>{const saved=read(sessionKey,null);if(!saved||saved.user.id!==session.user.id)throw Error(TMTI18n.t("Session modifiée dans un autre onglet"));session=saved;if(session.expires_at>Date.now()/1000+60)return session.access_token;const j=await auth('token?grant_type=refresh_token',{refresh_token:session.refresh_token});if(j.user.id!==session.user.id)throw Error(TMTI18n.t("Identité inattendue"));storeSession({...j,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)});return session.access_token};return navigator.locks?navigator.locks.request(prefix+'refresh',refresh):refresh()}
@@ -1464,7 +1465,17 @@ async function enterFreshHostedDemo(){
   if(residue())throw Object.assign(Error(recoveryMessage()),{status:409});
   const marker=ns+'demo-signup-pending';
   localStorage.setItem(marker,'true');
-  const j=await auth('signup',{data:{}},captcha);
+  let j;
+  try{j=await auth('signup',{data:{}},captcha);}
+  catch(e){
+   // Only the documented pre-signup HTTP 400 captcha_failed is definitive.
+   // Preserve the marker for timeouts, 5xx, unknown failures or concurrent state.
+   if(e?.status===400&&e.code==='captcha_failed'&&e.resource==='auth/signup'&&localStorage.getItem(marker)==='true'&&!session&&localStorage.getItem(ns+sessionKey)===null){
+    localStorage.removeItem(marker);
+    if(localStorage.getItem(marker)!==null)throw Object.assign(Error(recoveryMessage()),{status:409});
+   }
+   throw e;
+  }
   if(!j?.access_token||typeof j.refresh_token!=='string'||!j.refresh_token||j.user?.is_anonymous!==true||!TMTMigration.projectSession(j,BASE))throw Object.assign(Error(recoveryMessage()),{status:409});
   if(localStorage.getItem(ns+sessionKey)!==null)throw Object.assign(Error(recoveryMessage()),{status:409});
   const fresh={...j,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)};
@@ -1504,7 +1515,7 @@ async function startDynamicDemo(){
   if(!data)throw Object.assign(Error(offlineText('unavailable')),{status:demoDenied()?403:503});
  }catch(e){
   if(explicitAccessDenial(e))rememberDemoDenial();
-  const captchaIssue=['tmt_captcha_cancelled','tmt_captcha_unavailable'].includes(e?.code);
+  const captchaIssue=['tmt_captcha_cancelled','tmt_captcha_unavailable'].includes(e?.code)||(e?.status===400&&e.code==='captcha_failed'&&e.resource==='auth/signup');
   demoUnavailable=true;demoStartupRetryable=(captchaIssue||transientNetwork(e))&&!demoDenied()&&(!demoFreshEligible||!!session||!localStorage.getItem(prefix+'demo:'+demoHash+':demo-signup-pending'));
   notify('');for(const id of ['login','app','join','demoBanner','refresh','logout','demoPause'])$(id).hidden=true;
   const known=!!read('demo-opened',false);
