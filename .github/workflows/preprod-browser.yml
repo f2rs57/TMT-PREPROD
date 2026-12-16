@@ -1,7 +1,7 @@
 name: PREPROD browser acceptance
 on:
   push:
-    branches: [main, recette-pwa-isolation-20261214]
+    branches: [main, recette-pwa-isolation-20261214, recette/r73-auth-turnstile]
     paths:
       - '.github/workflows/preprod-browser.yml'
       - 'tests/**'
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check tests/browser-check.cjs && node --check tests/hosted-demo-check.cjs && node tests/cache-closure-check.cjs && node tests/a27-a28-check.cjs && node tests/app-update-check.cjs
+      - run: node --check tests/browser-check.cjs && node --check tests/hosted-demo-check.cjs && node tests/cache-closure-check.cjs && node tests/a27-a28-check.cjs && node tests/app-update-check.cjs && node tests/auth-r73-check.cjs
       - run: npm install --no-save --package-lock=false playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - name: UI and IndexedDB (isolated API simulation)
@@ -33,9 +33,3 @@ jobs:
       - name: Independent full Chromium PWA (no API simulation)
         if: always()
         run: node tests/browser-check.cjs --pwa-only
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: browser-failures
-          path: browser-failure-*.png
-          if-no-files-found: ignore
