@@ -288,7 +288,8 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
   }
   await normalWorkspace('captain',{width:390,height:844});await normalWorkspace('player',{width:320,height:640});
   // R36: the actual admin selector must open a local profile, without server access.
-  const adminState={access_token:jwt,refresh_token:'synthetic-refresh',expires_at:expires,user:{id:account,is_anonymous:true}};
+  const adminJwt=[{alg:'HS256',typ:'JWT'},{sub:account,iss:API+'/auth/v1',exp:expires,role:'authenticated',aal:'aal2',is_anonymous:false}].map(x=>Buffer.from(JSON.stringify(x)).toString('base64url')).join('.')+'.synthetic-signature';
+  const adminState={access_token:adminJwt,refresh_token:'synthetic-refresh',expires_at:expires,user:{id:account,is_anonymous:false}};
   const adminCtx=await browser.newContext({viewport:{width:1440,height:900},locale:'en-GB',serviceWorkers:'allow',reducedMotion:'reduce',storageState:{cookies:[],origins:[{origin:new URL(HOME).origin,localStorage:[{name:'tmt-preprod:testabc:v1:session',value:JSON.stringify(adminState)}]}]}});
   try{
    await adminCtx.addInitScript(()=>{if(window===window.top){const d=Object.getOwnPropertyDescriptor(Navigator.prototype,'serviceWorker');if(d?.configurable)delete Navigator.prototype.serviceWorker;}});
