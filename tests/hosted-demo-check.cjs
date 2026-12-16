@@ -1,5 +1,5 @@
 /* Hosted demo browser acceptance: real frontend, synthetic REST and auth only.
- * No requests to PREPROD or PROD. Exercises the 20-step guide (steps 3–20) and offline queue replay. */
+ * No requests to PREPROD or PROD. Exercises the 22-step guide (steps 3–22) and offline queue replay. */
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const ROOT=path.resolve(__dirname,'..'),HOME='https://f2rs57.github.io/TMT-PREPROD/',API='https://testabc.supabase.co';
@@ -30,6 +30,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
    if(admin===true&&['rpc/tmt_demo_list_v14','rpc/tmt_report_list_v14','rpc/t9a_list_invitations'].includes(endpoint))return json([]);
    if(endpoint==='rpc/t9a_create_shared_link'){const b=req.postDataJSON();assert.equal(b.p_team,own);assert.equal(b.p_captain,ours[0].id);linkOps.push('create');return json([{token:'b'.repeat(64)}]);}
    if(endpoint==='rpc/t9a_revoke_shared_link'){assert.equal(req.postDataJSON().p_team,own);linkOps.push('revoke');return json(null);}
+   if(endpoint==='rpc/tmt_demo_entry_v2'){assert.equal(req.postDataJSON().p_token,token);return json(false);}
    if(endpoint==='rpc/tmt_demo_open_v14'){assert.equal(req.postDataJSON().p_token,token);return json({tournament_id:t,team_id:own,away_id:away});}
    if(endpoint==='rpc/tmt_demo_catalog_v171')return json([{name:'Synthetic demo',team_size:6,token}]);
    if(endpoint==='rpc/tmt_player_estimate_v16'||endpoint==='rpc/tmt_captain_estimate_v16'){
@@ -60,7 +61,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
   unexpected.push(u.origin+u.pathname);return route.abort();
  };await ctx.route('**/*',routeHandler);
  const page=await ctx.newPage();page.on('pageerror',e=>errors.push(String(e)));
- const step=async n=>{await page.waitForFunction(n=>{const e=document.querySelector('.a28-kicker');const m=e?.textContent.match(/(\d+)\s*\/\s*20/);return !!e?.getClientRects().length&&!e.closest('.a28-tip')?.hidden&&Number(m?.[1])===n;},n,{timeout:15000});};
+ const step=async n=>{await page.waitForFunction(n=>{const e=document.querySelector('.a28-kicker');const m=e?.textContent.match(/(\d+)\s*\/\s*22/);return !!e?.getClientRects().length&&!e.closest('.a28-tip')?.hidden&&Number(m?.[1])===n;},n,{timeout:15000});};
  const next=()=>page.locator('.a28-foot button.primary').click();
  const cell=(p,q)=>page.locator('.foe[data-tmt-estimate-player="'+p.id+'"][data-tmt-estimate-opponent="'+q.id+'"]');
  const score=v=>page.locator('#scores button').filter({hasText:new RegExp('^'+v+'$')}).click();
@@ -125,9 +126,11 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
   await board.locator('.p-strategies input[value="balanced"]').check();
   await next();await step(10);
   await board.locator('.p-heading-row .p-focus').click();await step(11);
-  await next();await step(12);assert.equal(await page.locator('#a28-title').textContent(),'Read the matrix symbols');
-  await next();await step(13);assert.equal(await page.locator('#a28-title').textContent(),'Identify recommended players');
-  await next();await step(14);
+  await next();await step(12);assert.equal(await page.locator('#a28-title').textContent(),'Read the pairing matrix');
+  await next();await step(13);assert.equal(await page.locator('#a28-title').textContent(),'The captain’s star');
+  await next();await step(14);assert.equal(await page.locator('#a28-title').textContent(),'The explosive matchup ±5');
+  await next();await step(15);assert.equal(await page.locator('#a28-title').textContent(),'Identify recommended players');
+  await next();await step(16);
   const action=board.locator('.pv-action');
   const pick=async (side,index)=>board.locator('.p-pool.'+side+' .p-card[data-pairing-index="'+index+'"]').click();
   const confirm=async()=>{assert(await action.isEnabled(),'selection incomplete');await action.click();};
@@ -135,25 +138,25 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
   page.on('dialog',async d=>{if(d.type()==='confirm'){confirmations++;await d.accept();}else await d.dismiss();});
   assert(await action.isDisabled());
   await pick('own',0);assert(await action.isDisabled());await pick('away',0);await confirm();
-  await phase('offer');await step(15);
+  await phase('offer');await step(17);
   await pick('own',1);await pick('own',2);await pick('away',1);await pick('away',2);await confirm();
-  await phase('accept');await step(16);await next();await step(17);assert(await action.isDisabled());
+  await phase('accept');await step(18);await next();await step(19);assert(await action.isDisabled());
   await pick('own',1);await pick('away',1);await confirm();
-  await phase('def');await step(18);assert.equal(await board.locator('.p-matrix .p-confirmed').count(),2);
-  await next();await step(14);
-  await pick('own',2);await pick('away',2);await confirm();await phase('offer');await step(15);
-  await pick('own',3);await pick('own',4);await pick('away',3);await pick('away',4);await confirm();await phase('accept');await step(17);
-  await pick('own',3);await pick('away',3);await confirm();await phase('done');await step(19);
+  await phase('def');await step(20);assert.equal(await board.locator('.p-matrix .p-confirmed').count(),2);
+  await next();await step(16);
+  await pick('own',2);await pick('away',2);await confirm();await phase('offer');await step(17);
+  await pick('own',3);await pick('own',4);await pick('away',3);await pick('away',4);await confirm();await phase('accept');await step(19);
+  await pick('own',3);await pick('away',3);await confirm();await phase('done');await step(21);
   assert.equal(confirmations,2);
   assert.equal(await board.locator('.p-result').count(),6);
   assert.equal(await board.locator('.p-matrix .p-confirmed').count(),6);
   const resultRows=await board.locator('.p-result').allTextContents();
   assert.equal(new Set(resultRows.map(r=>r.match(/A\d/)?.[0])).size,6);
   assert.equal(new Set(resultRows.map(r=>r.match(/B\d/)?.[0])).size,6);
-  await next();await step(20);
+  await next();await step(22);
   await page.locator('#a16Guide[open]').waitFor();await next();
   await page.waitForFunction(()=>document.querySelector('.a28-tip')?.hidden===true);
-  console.log('PASS guide steps 9–20: six unique matchups and final preparation book');
+  console.log('PASS guide steps 9–22: six unique matchups and final preparation book');
   // Actual reload must keep the same session and complete pairing locally.
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#app').waitFor({state:'visible',timeout:20000});
@@ -161,7 +164,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
   await page.evaluate(()=>selectWorkspaceTab('pairing'));await phase('done');
   assert.deepEqual(await board.locator('.p-result').allTextContents(),resultRows,'pairing result changed after reload');
   assert.equal(writes.length,3,'pairing must not issue extra estimate writes');
-  console.log('PASS guide steps 9–20: two six-player cycles, confirmations, all six unique matchups, guide completion, durable pairing and session after reload');
+  console.log('PASS guide steps 9–22: two six-player cycles, confirmations, all six unique matchups, guide completion, durable pairing and session after reload');
   // R35: normal tournament, separate fresh contexts, synthetic server only.
   // Never reuse a real account or an actual team link.
   tables.t9a_tournaments[0].demo_number=null;tables.t9a_tournaments[0].tmt_dynamic_demo=false;
