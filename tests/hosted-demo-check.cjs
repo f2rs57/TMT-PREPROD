@@ -315,11 +315,12 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     const lock=xy(rect('#r02Status .r02-cache-lock')),pseudo2=xy(rect('#profileName .r02-pseudo'));
     icon.dataset.localCache=old;icon.dataset.chainVisible=oldChain;
     const glyph=rect('#r02Status .r02-glyph'),pseudo=rect('#profileName .r02-pseudo'),refresh=rect('#refresh'),logout=rect('#logout'),lang=rect('#tmtLangToggle');
-    return {centers:['#profileIdentity .profile-text','#profileName .r02-pseudo','#r02Status .r02-glyph','#refresh','#logout','#tmtLangToggle'].map(s=>center(rect(s))),y0,y1,solo,combined,overlay,lock,pseudo0,pseudo1,pseudo2,pseudoAxis:Math.abs(center(glyph)-center(pseudo)),roleGap:rect('#profileRole').top-rect('#profileName').bottom,actionGap:logout.left-refresh.right,languageGap:lang.left-logout.right};
+    const role=rect('#profileRole'),textCenter=(Math.min(pseudo.top,role.top)+Math.max(pseudo.bottom,role.bottom))/2;
+    return {centers:[textCenter,...['#profileIdentity .profile-text','#refresh','#logout','#tmtLangToggle'].map(s=>center(rect(s)))],roleGap:role.top-rect('#profileName').bottom,y0,y1,solo,combined,overlay,lock,pseudo0,pseudo1,pseudo2,pseudoAxis:Math.abs(center(glyph)-center(pseudo)),actionGap:logout.left-refresh.right,languageGap:lang.left-logout.right};
    });
    assert(Math.max(...headerGeometry.centers)-Math.min(...headerGeometry.centers)<=2,'header axis '+JSON.stringify(headerGeometry));
    assert(headerGeometry.roleGap>=1,'role overlaps nickname '+JSON.stringify(headerGeometry));
-   console.log('PASS R79 header nickname and buttons axis',JSON.stringify(headerGeometry));
+   console.log('PASS R79 header visible identity axis',JSON.stringify(headerGeometry));
    assert(Math.abs(headerGeometry.y0-headerGeometry.y1)<=.1,'status glyph moved '+JSON.stringify(headerGeometry));
    const near=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<=.1);
    assert(near(headerGeometry.solo,headerGeometry.combined)&&near(headerGeometry.solo,headerGeometry.lock),'status centres '+JSON.stringify(headerGeometry));

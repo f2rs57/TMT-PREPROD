@@ -529,16 +529,18 @@ html body main>header #profileName>.r02-status[data-chain-visible=true][data-loc
  html body:is(.team-workspace,.admin-workspace) main>header .account-popup #profileName>.r02-status[data-chain-visible=true][data-local-cache=true] .r02-cache-lock{inset:14px auto auto 14px!important;}
 }
 
-/* R79 — the nickname and the connection glyph, not the two-line identity block,
-   are the desktop control axis. Equal flexible tracks reserve space for role text. */
+/* R79 — vertically align the visible nickname + faction/role text group, rather
+   than the two grid tracks. The 28px status slot is taller than the 15.6px name line,
+   so reserve its upper overhang as bottom padding to centre the actual text. */
 @media(min-width:851px){
  html body:not(.invite-mode) main>header:not([data-lang-compact]) .header-account #profileIdentity .profile-text{
-  grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)!important;row-gap:2px!important;
+  display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-end!important;gap:2px!important;
+  box-sizing:border-box!important;padding-block:0 6.2px!important;
  }
  html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileName{
-  grid-row:2!important;align-self:center!important;
+  align-self:flex-end!important;flex:0 0 auto!important;
  }
  html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileRole{
-  grid-row:3!important;align-self:start!important;
+  align-self:flex-end!important;flex:0 0 auto!important;
  }
 }
