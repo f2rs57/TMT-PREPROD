@@ -528,3 +528,17 @@ html body main>header #profileName>.r02-status[data-chain-visible=true][data-loc
  html body:is(.team-workspace,.admin-workspace) main>header .account-popup #profileName>.r02-status[data-chain-visible=false] .r02-cache-lock{inset:6px auto auto 6px!important;}
  html body:is(.team-workspace,.admin-workspace) main>header .account-popup #profileName>.r02-status[data-chain-visible=true][data-local-cache=true] .r02-cache-lock{inset:14px auto auto 14px!important;}
 }
+
+/* R79 — the nickname and the connection glyph, not the two-line identity block,
+   are the desktop control axis. Equal flexible tracks reserve space for role text. */
+@media(min-width:851px){
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) .header-account #profileIdentity .profile-text{
+  grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)!important;row-gap:2px!important;
+ }
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileName{
+  grid-row:2!important;align-self:center!important;
+ }
+ html body:not(.invite-mode) main>header:not([data-lang-compact]) #profileRole{
+  grid-row:3!important;align-self:start!important;
+ }
+}

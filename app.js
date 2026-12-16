@@ -382,15 +382,16 @@ const TMTAuthCaptcha=(()=>{
  it:['Verifica di sicurezza','Verifica anti-bot in corso…','Annulla','Verifica annullata. Riprova ad accedere.','Verifica non disponibile o scaduta. Riprova.','Nuovo tentativo di verifica anti-bot…'],
  es:['Verificación de seguridad','Verificación antirobots en curso…','Cancelar','Verificación cancelada. Inténtalo de nuevo.','Verificación no disponible o caducada. Inténtalo de nuevo.','Reintentando la verificación antirobots…'],
  pl:['Weryfikacja bezpieczeństwa','Trwa weryfikacja antybotowa…','Anuluj','Weryfikacja anulowana. Spróbuj ponownie.','Weryfikacja niedostępna lub wygasła. Spróbuj ponownie.','Ponawianie weryfikacji antybotowej…']};
- let loading=null,active=false;
+ let loading=null,readyAPI=null,active=false;
  const words=()=>labels[TMTI18n.lang]||labels.en;
- const failure=(cancel=false)=>Object.assign(Error(words()[cancel?3:4]),{code:cancel?'tmt_captcha_cancelled':'tmt_captcha_unavailable'});
+ const failure=(cancel=false,stage='',code='')=>Object.assign(Error(words()[cancel?3:4]+(!cancel&&stage?' (TMT CAPTCHA: '+stage+(code?' '+code:'')+')':'')),{code:cancel?'tmt_captcha_cancelled':'tmt_captcha_unavailable'});
  // Wait for the provider's readiness callback even if its API is already present.
  function load(){
+  if(readyAPI&&window.turnstile===readyAPI&&typeof readyAPI.render==='function')return Promise.resolve(readyAPI);
   if(loading)return loading;
   loading=new Promise((resolve,reject)=>{
    let script=null,done=false;
-   const finish=ok=>{if(done)return;done=true;clearTimeout(timer);if(script)script.onload=script.onerror=null;if(ok&&window.turnstile?.render)resolve(window.turnstile);else{script?.remove();reject(failure());}};
+   const finish=ok=>{if(done)return;done=true;clearTimeout(timer);if(script)script.onload=script.onerror=null;if(ok&&window.turnstile?.render){readyAPI=window.turnstile;resolve(readyAPI);}else{readyAPI=null;script?.remove();reject(failure());}};
    const timer=setTimeout(()=>finish(false),15000);
    const ready=()=>{try{if(window.turnstile?.ready)window.turnstile.ready(()=>finish(true));else finish(true);}catch{finish(false);}};
    if(window.turnstile?.render){ready();return;}
@@ -399,10 +400,13 @@ const TMTAuthCaptcha=(()=>{
   }).finally(()=>{loading=null;});
   return loading;
  }
+ // Begin only loading the provider API when the user interacts with the visible login form.
+ // No widget, token, credentials, or Auth request are created before submission.
+ function warm(){if(localDemo||!prodHost()||!navigator.onLine||active)return Promise.resolve(false);return load().then(()=>true,()=>false);}
  const safeCode=value=>/^[0-9]{6}$/.test(String(value??''))?String(value):'';
  const retryableCode=code=>!code||/^(300|600)[0-9]{3}$/.test(code)||['110600','110620','200500'].includes(code);
  async function verify(action){
-  if(localDemo||!prodHost()||!navigator.onLine||active)throw failure();
+  if(localDemo||!prodHost())throw failure(false,'unavailable-context');if(!navigator.onLine)throw failure(false,'offline');if(active)throw failure(false,'verification-busy');
   active=true;
   const w=words(),prior=document.activeElement,dialog=document.createElement('dialog'),title=document.createElement('h2'),status=document.createElement('p'),host=document.createElement('div'),cancel=document.createElement('button'),actions=document.createElement('div');
   dialog.id='tmtAuthCaptcha';dialog.setAttribute('aria-labelledby','tmtAuthCaptchaTitle');
@@ -437,10 +441,10 @@ const TMTAuthCaptcha=(()=>{
      // Diagnostics are limited to a fixed stage and a numeric provider error code.
      console.warn('TMT CAPTCHA:',stage,code||'code absent');
      if(allowed&&attempts<2&&navigator.onLine){retire();status.textContent=w[5];schedulePlace();retryTimer=setTimeout(run,1200);return;}
-     finish(null,failure());
+     finish(null,failure(false,stage,code));
     };
     function run(){
-     if(settled)return;if(!navigator.onLine){finish(null,failure());return;}
+     if(settled)return;if(!navigator.onLine){finish(null,failure(false,'offline'));return;}
      const g=++generation;attempts++;status.textContent=w[1];schedulePlace();
      load().then(t=>{
       if(!current(g))return;api=t;
@@ -455,13 +459,13 @@ const TMTAuthCaptcha=(()=>{
     }
     cancel.onclick=()=>finish(null,failure(true));dialog.addEventListener('cancel',e=>{e.preventDefault();finish(null,failure(true));});
     dialog.addEventListener('close',()=>finish(null,failure(true)));
-    timer=setTimeout(()=>finish(null,failure()),120000);
-    try{dialog.showModal();try{cancel.focus({preventScroll:true});}catch{cancel.focus();}place();schedulePlace();observer?.observe(dialog);window.addEventListener?.('resize',schedulePlace);viewport?.addEventListener('resize',schedulePlace);viewport?.addEventListener('scroll',schedulePlace);}catch{finish(null,failure());return;}
+    timer=setTimeout(()=>finish(null,failure(false,'verification-timeout')),120000);
+    try{dialog.showModal();try{cancel.focus({preventScroll:true});}catch{cancel.focus();}place();schedulePlace();observer?.observe(dialog);window.addEventListener?.('resize',schedulePlace);viewport?.addEventListener('resize',schedulePlace);viewport?.addEventListener('scroll',schedulePlace);}catch{finish(null,failure(false,'modal-error'));return;}
     run();
    });
   }finally{observer?.disconnect();if(frame)window.cancelAnimationFrame(frame);window.removeEventListener?.('resize',schedulePlace);viewport?.removeEventListener('resize',schedulePlace);viewport?.removeEventListener('scroll',schedulePlace);if(dialog.open)dialog.close();dialog.remove();active=false;if(prior?.isConnected)try{prior.focus({preventScroll:true})}catch{}}
  }
- return Object.freeze({verify});
+ return Object.freeze({verify,warm});
 })();
 async function auth(path,body,preparedCaptcha=null){
  if(path==='signup'||path==='token?grant_type=password'){
@@ -1466,7 +1470,8 @@ $('loginForm').onsubmit=async e=>{
  catch(error){loginFeedback(error.message||String(error));}
  finally{loggingIn=false;updateFormButtons();}
 };
-$('loginForm').addEventListener('input',()=>{if(!loggingIn)loginFeedback();});
+$('loginForm').addEventListener('input',()=>{if(!loggingIn){loginFeedback();void TMTAuthCaptcha.warm();}});
+$('loginForm').addEventListener('focusin',()=>{if(!loggingIn)void TMTAuthCaptcha.warm();});
 $('accept').onclick=()=>{if(teamToken){void openTeamLink();return;}return action(async()=>{if(!/^[a-f0-9]{64}$/.test(inviteToken))throw Error(TMTI18n.t("Lien invalide"));await checkInvitationSession();if(params.has('demo')&&session&&!session.user.is_anonymous)throw Error(TMTI18n.t("Ouvre le lien de démonstration dans une fenêtre de navigation privée pour conserver ta session administrateur."));if(!session){await acceptSession(await auth('signup',{data:{}}))}const joined=await rpc('t9a_redeem_invitation',{p_token:inviteToken});await resumeAccess(joined?.[0]?.team_id,joined?.[0]?.player_id);location.replace(location.pathname+location.search)});};
 const resetDemo=document.createElement('button');resetDemo.type='button';resetDemo.hidden=!localDemo;resetDemo.textContent=['Réinitialiser la démo','Reset demo','Demo zurücksetzen','Reimposta demo','Restablecer demo','Zresetuj demo'][Math.max(0,['fr','en','de','it','es','pl'].indexOf(TMTI18n.lang))];$('logout').before(resetDemo);resetDemo.onclick=()=>action(async()=>{if(roundValidating||!localDemo||!confirm(resetDemo.textContent+' ?'))return;const ns=localDemoPrefix(),storage=localDemoStorage();for(const k of Object.keys(storage))if(k.startsWith(ns))storage.removeItem(k);if(adminPreviewRequested){location.reload();return;}const u=new URL(location.href);u.searchParams.set('offline-entry',String(localDemoSize));u.searchParams.set('offline-reset',uid());location.replace(u.href);});
 $('demoPause').textContent=offlineText('pause');
