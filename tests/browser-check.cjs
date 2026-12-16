@@ -4,6 +4,36 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const ROOT=path.resolve(__dirname,'..'),HOME='https://f2rs57.github.io/TMT-Preproduction/',API='https://testabc.supabase.co';
 const near=(a,b,tol=1.5)=>assert(Math.abs(a-b)<=tol,JSON.stringify({a,b,tol}));
+async function checkProfileAxis(browser){
+ const page=await browser.newPage();
+ try{
+  const read=file=>fs.readFileSync(path.join(ROOT,file),'utf8'),html=read('index.html');
+  const css=Array.from(html.matchAll(/<link[^>]*href="([\w-]+\.css)/g),m=>read(m[1])).join('\n');
+  await page.setContent('<!doctype html><style>'+css+'</style><main>'+html.match(/<header>[\s\S]*?<\/header>/)[0]+'</main>');
+  for(const width of [1440,1024]){
+   await page.setViewportSize({width,height:900});
+   for(const role of ['Admin','Capitaine','Joueur']){
+    const rows=await page.evaluate(role=>{
+    document.body.className=(role=='Admin'?'admin':'team')+'-workspace';
+    profileIdentity.hidden=accountActions.hidden=logout.hidden=false;
+    profileName.innerHTML=(role=='Admin'?'':'<span class="tmt-player-name">')+'<span class="r02-pseudo">Pseudo</span>'+(role=='Admin'?'':'</span>')+'<button id="r02Status" class="r02-status"><span class="r02-glyph"><svg></svg></span><span class="r02-cache-lock"><svg></svg></span></button>';
+    profileRole.textContent=role;
+    let box=s=>document.querySelector(s).getBoundingClientRect(),cy=s=>box(s).y+box(s).height/2,cx=s=>box(s).x+box(s).width/2;
+    return [[true,false],[false,true],[true,true]].map(([chain,cache])=>{
+    Object.assign(r02Status.dataset,{chainVisible:chain,localCache:cache});
+    let g='.r02-glyph',l='.r02-cache-lock svg',n='.r02-pseudo',r='#profileRole',y=cy('#logout');
+    return [cy(n)-y,cy(r)-y,box(n).x,cx(l)-cx(g),cy(l)-cy(g),box(r).right-box(l).right,...[g,l].map(x=>getComputedStyle(document.querySelector(x)).visibility=='visible')];})},role);
+    console.log('Header',width,role,JSON.stringify(rows));
+    rows.forEach(([nameY,roleY,x,dx,dy,right,chain,lock],i)=>{
+     near(nameY,-10);near(roleY,10);near(x,rows[0][2],0.1);
+     assert.equal(chain,i!==1);assert.equal(lock,i!==0);
+     if(i===1){near(dx,0);near(dy,0);}
+     if(i===2){near(dx,4);near(dy,4);near(right,0);}
+    });
+   }
+  }
+ }finally{await page.close();}
+}
 async function check(browser,width,height){
  const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:'allow',locale:'en-GB',reducedMotion:'reduce'});
  // Do not use Playwright's serviceWorkers:block shim in opaque-origin iframes.
@@ -297,6 +327,7 @@ async function checkPwa(browser){
  const failures=[];
  if(!process.argv.includes('--pwa-only')){
   const browser=await chromium.launch({headless:true});
+  try{await checkProfileAxis(browser);}catch(e){console.error(e);failures.push('profile');}
   try{for(const [w,h] of [[1440,900],[390,844],[320,640]]){try{await check(browser,w,h);}catch(e){console.error('FAIL',w,h,e);failures.push(w);}}}finally{await browser.close();}
  }
  if(!process.argv.includes('--ui-only')){
