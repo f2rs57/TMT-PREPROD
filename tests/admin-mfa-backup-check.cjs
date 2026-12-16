@@ -21,6 +21,7 @@ async function scenario(browser,mode,width){
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
    const p=u.pathname,t=(req.headers().authorization||'').replace(/^Bearer /,''),aal=()=>JSON.parse(Buffer.from(t.split('.')[1],'base64url').toString()).aal;
    if(p==='/auth/v1/token'){assert.equal(req.postDataJSON().gotrue_meta_security.captcha_token,'fixture-captcha');return json(session('aal1'));}
+   if(['/rest/v1/rpc/tmt_open_count_v162','/rest/v1/rpc/tmt_support_count_v163'].includes(p))return json(true);
    if(!issued.has(t)){unexpected.push('unknown session for '+p);return json({error_code:'42501'},403);}
    if(p==='/auth/v1/user')return json(user());
    if(p==='/auth/v1/factors'){
@@ -30,8 +31,7 @@ async function scenario(browser,mode,width){
     return json({id:backup,totp:{secret,qr_code:qr}});
    }
    if(p.startsWith('/auth/v1/factors/')&&req.method()==='DELETE'){
-    const fid=p.split('/').pop();assert.equal(aal(),'aal2');assert.equal(fid,pendingBackup);assert.equal(factors.find(f=>f.id===fid)?.status,'unverified');
-    deleted.push(fid);factors=factors.filter(f=>f.id!==fid);return json({id:fid});
+    deleted.push(p.split('/').pop());throw Error('Backup flow attempted to delete a factor');
    }
    const match=p.match(/^\/auth\/v1\/factors\/([^/]+)\/(challenge|verify)$/);
    if(match){
@@ -42,7 +42,6 @@ async function scenario(browser,mode,width){
     verifiedCalls.push(fid);factors.find(f=>f.id===fid).status='verified';return json(session('aal2'));
    }
    if(p==='/rest/v1/rpc/t9a_is_admin')return json(mode!=='nonadmin');
-   if(['/rest/v1/rpc/tmt_open_count_v162','/rest/v1/rpc/tmt_support_count_v163'].includes(p))return json(true);
    if(p.startsWith('/rest/v1/')){if(aal()!=='aal2'){unexpected.push('privileged data before AAL2 '+p);return json({error_code:'42501'},403);}return json([]);}
    unexpected.push(p);return json({message:'unexpected'},403);
   }
@@ -79,9 +78,9 @@ async function scenario(browser,mode,width){
    await dialog.getByRole('button',{name:'Annuler',exact:true}).click();await dialog.waitFor({state:'detached'});
    assert.equal(enrollments,0);assert.deepEqual(deleted,[]);assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).access_token,key),reauthed.access_token);return;
   }
-  await dialog.getByRole('button',{name:mode==='replace'?'Remplacer la configuration inachevée':'Configurer le secours',exact:true}).click();
+  await dialog.getByRole('button',{name:'Configurer le secours',exact:true}).click();
   await dialog.locator('img').waitFor({state:'visible'});assert.equal(enrollments,1);
-  assert.deepEqual(deleted,mode==='replace'?[pendingBackup]:[]);assert(factors.some(f=>f.id===primary&&f.status==='verified'));assert(factors.some(f=>f.id===unrelated&&f.status==='unverified'));
+  assert.deepEqual(deleted,[]);if(mode==='replace')assert(factors.some(f=>f.id===pendingBackup&&f.status==='unverified'));assert(factors.some(f=>f.id===primary&&f.status==='verified'));assert(factors.some(f=>f.id===unrelated&&f.status==='unverified'));
   assert(!(await dialog.textContent()).includes(secret));
   const rect=await dialog.evaluate(e=>{const r=e.getBoundingClientRect();return {center:Math.abs((r.left+r.right)/2-innerWidth/2),overflow:e.scrollWidth-e.clientWidth,inViewport:r.left>=-.5&&r.right<=innerWidth+.5&&r.top>=-.5&&r.bottom<=innerHeight+.5};});
   assert(rect.center<=1&&rect.overflow<=1&&rect.inViewport,JSON.stringify(rect));
