@@ -405,7 +405,8 @@ const TMTAuthCaptcha=(()=>{
   dialog.id='tmtAuthCaptcha';dialog.setAttribute('aria-labelledby','tmtAuthCaptchaTitle');dialog.style.width='min(360px, calc(100vw - 24px))';dialog.style.maxWidth='calc(100vw - 24px)';dialog.style.boxSizing='border-box';
   title.id='tmtAuthCaptchaTitle';title.textContent=w[0];status.textContent=w[1];status.setAttribute('role','status');
   host.style.width='100%';host.style.minWidth='0';cancel.type='button';cancel.textContent=w[2];
-  dialog.append(title,status,host,cancel);document.body.append(dialog);
+  const privacy=document.createElement('a');privacy.href='https://developers.cloudflare.com/turnstile/reference/turnstile-privacy-addendum/';privacy.target='_blank';privacy.rel='noopener noreferrer';privacy.textContent='Cloudflare Turnstile — '+({fr:'Confidentialité',en:'Privacy',de:'Datenschutz',it:'Privacy',es:'Privacidad',pl:'Prywatność'}[TMTI18n.lang]||'Privacy');privacy.style.display='block';privacy.style.marginTop='8px';
+  dialog.append(title,status,host,privacy,cancel);document.body.append(dialog);
   try{
    return await new Promise((resolve,reject)=>{
     let settled=false,api=null,widget=null,timer;
@@ -1503,10 +1504,11 @@ async function startDynamicDemo(){
   if(!data)throw Object.assign(Error(offlineText('unavailable')),{status:demoDenied()?403:503});
  }catch(e){
   if(explicitAccessDenial(e))rememberDemoDenial();
-  demoUnavailable=true;demoStartupRetryable=transientNetwork(e)&&!demoDenied()&&(!demoFreshEligible||!!session||!localStorage.getItem(prefix+'demo:'+demoHash+':demo-signup-pending'));
+  const captchaIssue=['tmt_captcha_cancelled','tmt_captcha_unavailable'].includes(e?.code);
+  demoUnavailable=true;demoStartupRetryable=(captchaIssue||transientNetwork(e))&&!demoDenied()&&(!demoFreshEligible||!!session||!localStorage.getItem(prefix+'demo:'+demoHash+':demo-signup-pending'));
   notify('');for(const id of ['login','app','join','demoBanner','refresh','logout','demoPause'])$(id).hidden=true;
   const known=!!read('demo-opened',false);
-  $('demoUnavailableText').textContent=e.demoRetired?['Cette ancienne démonstration n’accepte plus de nouvelles sessions. Choisis une démonstration depuis l’accueil.','This older demo no longer accepts new sessions. Choose a demo from the home page.','Diese ältere Demo akzeptiert keine neuen Sitzungen mehr. Wähle eine Demo auf der Startseite.','Questa vecchia demo non accetta più nuove sessioni. Scegli una demo dalla pagina iniziale.','Esta demo antigua ya no admite nuevas sesiones. Elige una demo desde la página de inicio.','Ta starsza demonstracja nie przyjmuje już nowych sesji. Wybierz demo na stronie głównej.'][Math.max(0,['fr','en','de','it','es','pl'].indexOf(TMTI18n.lang))]:e.demoLinkUnavailable?TMTI18n.t(known?'Ce lien de démonstration a été désactivé.':'Ce lien de démonstration n’est plus disponible.'):demoStartupRetryable?offlineText(session?'unavailable':'initial'):e.message;
+  $('demoUnavailableText').textContent=e.demoRetired?['Cette ancienne démonstration n’accepte plus de nouvelles sessions. Choisis une démonstration depuis l’accueil.','This older demo no longer accepts new sessions. Choose a demo from the home page.','Diese ältere Demo akzeptiert keine neuen Sitzungen mehr. Wähle eine Demo auf der Startseite.','Questa vecchia demo non accetta più nuove sessioni. Scegli una demo dalla pagina iniziale.','Esta demo antigua ya no admite nuevas sesiones. Elige una demo desde la página de inicio.','Ta starsza demonstracja nie przyjmuje już nowych sesji. Wybierz demo na stronie głównej.'][Math.max(0,['fr','en','de','it','es','pl'].indexOf(TMTI18n.lang))]:e.demoLinkUnavailable?TMTI18n.t(known?'Ce lien de démonstration a été désactivé.':'Ce lien de démonstration n’est plus disponible.'):captchaIssue?e.message:demoStartupRetryable?offlineText(session?'unavailable':'initial'):e.message;
   $('demoUnavailableRetry').textContent=offlineText('retry');$('demoUnavailableRetry').hidden=!demoStartupRetryable;$('demoUnavailableRetry').onclick=()=>void startDynamicDemo();
   $('demoUnavailableExit').textContent=TMTI18n.t('Quitter la démo');$('demoUnavailableExit').onclick=()=>location.replace(location.pathname+location.search);$('demoUnavailable').hidden=false;
  }finally{recoveryStarting=false;demoStarting=false;setReleasePhase('');}
