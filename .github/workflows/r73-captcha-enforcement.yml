@@ -20,8 +20,8 @@ jobs:
           if(!c.valid||c.base!=='https://extzlmrdendohfsyutbl.supabase.co'||!c.key.startsWith('sb_publishable_'))throw Error('PREPROD only');
           (async()=>{
             const r=await fetch(c.base+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify({email:'captcha-enforcement-fixture@example.invalid',password:'invalid-fixture-no-account'}),signal:AbortSignal.timeout(20000)});
-            const j=await r.json();console.log(JSON.stringify({status:r.status,code:j.code??null}));
-            if(r.status!==400||j.code!=='captcha_failed')throw Error('Mandatory CAPTCHA not demonstrated');
+            const j=await r.json();const code=j.error_code??j.code;console.log(JSON.stringify({status:r.status,code,captchaMessage:/captcha protection: request disallowed/i.test(j.msg??j.message??'')}));
+            if(r.status!==400||code!=='captcha_failed')throw Error('Mandatory CAPTCHA not demonstrated');
             console.log('PASS: password authentication without token rejected before credential validation');
           })().catch(e=>{console.error(e.message);process.exitCode=1});
           NODE
