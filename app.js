@@ -456,6 +456,14 @@ const TMTAdminMfa=(()=>{
  es:['Instala Microsoft Authenticator o Google Authenticator en tu teléfono. Añade una cuenta y escanea el QR.','Mostrar clave manual','Ocultar clave','Sustituir configuración incompleta','Hay una configuración sin verificar. Sustitúyela para generar una nueva clave.','QR no disponible: usa la clave manual.','Abre la app e introduce el código temporal.','Nunca compartas el QR ni la clave.'],
  pl:['Zainstaluj Microsoft Authenticator lub Google Authenticator na telefonie. Dodaj konto i zeskanuj kod QR.','Pokaż klucz ręczny','Ukryj klucz','Zastąp niedokończoną konfigurację','Istnieje niezweryfikowana konfiguracja. Zastąp ją nowym kluczem.','Kod QR niedostępny: użyj klucza ręcznego.','Otwórz aplikację i wpisz kod tymczasowy.','Nigdy nie udostępniaj kodu QR ani klucza.']};
  const h=()=>extra[TMTI18n.lang]||extra.en;
+ const mobileWords={
+ fr:['Sur le même téléphone : copie la clé, ouvre ton application et ajoute un compte avec une clé de configuration (TOTP).','Copier la clé','Clé copiée. Colle-la dans ton application puis efface le presse-papiers.','Copie indisponible : sélectionne et copie la clé manuellement.'],
+ en:['On the same phone: copy the key, open your authenticator and add an account using a setup key (TOTP).','Copy key','Key copied. Paste it into your app, then clear the clipboard.','Copy unavailable: select and copy the key manually.'],
+ de:['Auf demselben Telefon: Schlüssel kopieren, Authenticator öffnen und ein Konto mit Einrichtungsschlüssel (TOTP) hinzufügen.','Schlüssel kopieren','Schlüssel kopiert. In die App einfügen, dann die Zwischenablage leeren.','Kopieren nicht möglich: Schlüssel manuell auswählen und kopieren.'],
+ it:['Sullo stesso telefono: copia la chiave, apri l’app e aggiungi un account con chiave di configurazione (TOTP).','Copia chiave','Chiave copiata. Incollala nell’app, poi svuota gli appunti.','Copia non disponibile: seleziona e copia la chiave manualmente.'],
+ es:['En el mismo teléfono: copia la clave, abre la aplicación y añade una cuenta con clave de configuración (TOTP).','Copiar clave','Clave copiada. Pégala en la aplicación y borra el portapapeles.','Copia no disponible: selecciona y copia la clave manualmente.'],
+ pl:['Na tym samym telefonie: skopiuj klucz, otwórz aplikację i dodaj konto za pomocą klucza konfiguracji (TOTP).','Kopiuj klucz','Skopiowano klucz. Wklej go w aplikacji, a następnie wyczyść schowek.','Kopiowanie niedostępne: zaznacz i skopiuj klucz ręcznie.']};
+ const m=()=>mobileWords[TMTI18n.lang]||mobileWords.en;
  function qrImage(value){
   if(typeof value!=='string'||value.length>2000000)return null;
   try{
@@ -516,22 +524,23 @@ const TMTAdminMfa=(()=>{
  }
  async function complete(j){
   const p=await prepare(j);if(p.skip)return j;
-  const l=w(),help=h(),prior=document.activeElement,dialog=document.createElement('dialog'),title=document.createElement('h2'),description=document.createElement('p'),setup=document.createElement('button'),form=document.createElement('form'),label=document.createElement('label'),code=document.createElement('input'),submit=document.createElement('button'),cancel=document.createElement('button'),status=document.createElement('p'),factorLabel=document.createElement('label'),factor=document.createElement('select'),qr=document.createElement('img'),secret=document.createElement('p'),manual=document.createElement('button'),scan=document.createElement('div'),warning=document.createElement('p'),row=document.createElement('div'),actions=document.createElement('div'),pending=document.createElement('p');
+  const l=w(),help=h(),prior=document.activeElement,dialog=document.createElement('dialog'),title=document.createElement('h2'),description=document.createElement('p'),setup=document.createElement('button'),form=document.createElement('form'),label=document.createElement('label'),code=document.createElement('input'),submit=document.createElement('button'),cancel=document.createElement('button'),status=document.createElement('p'),factorLabel=document.createElement('label'),factor=document.createElement('select'),qr=document.createElement('img'),secret=document.createElement('p'),manual=document.createElement('button'),copy=document.createElement('button'),copyRow=document.createElement('div'),mobileHelp=document.createElement('p'),scan=document.createElement('div'),warning=document.createElement('p'),row=document.createElement('div'),actions=document.createElement('div'),pending=document.createElement('p');
   dialog.id='tmtAdminMfa';dialog.setAttribute('aria-labelledby','tmtAdminMfaTitle');
   title.id='tmtAdminMfaTitle';title.textContent=l[0];description.className='mfa-description';description.textContent=p.factors.length?help[6]:help[0];setup.type='button';setup.className='primary';setup.textContent=p.pending.length?help[3]:l[7];setup.hidden=!!p.factors.length;
   pending.className='mfa-pending';pending.textContent=help[4];pending.hidden=!!p.factors.length||!p.pending.length;
   factorLabel.textContent=l[8];factor.id='tmtMfaFactor';factorLabel.htmlFor=factor.id;factorLabel.hidden=factor.hidden=p.factors.length<2;
   for(const [i,f] of p.factors.entries()){const o=document.createElement('option');o.value=f.id;o.textContent=f.friendly_name||('TOTP '+(i+1));factor.append(o);}
   scan.className='mfa-scan';scan.hidden=true;qr.hidden=true;qr.alt=l[2];manual.type='button';manual.className='mfa-manual';manual.textContent=help[1];manual.setAttribute('aria-expanded','false');secret.hidden=true;secret.className='mfa-secret';secret.id='tmtMfaManualKey';manual.setAttribute('aria-controls',secret.id);
-  warning.className='mfa-warning';warning.textContent=help[7];scan.append(qr,manual,secret,warning);
+  warning.className='mfa-warning';warning.textContent=help[7];mobileHelp.className='mfa-mobile-help';mobileHelp.textContent=m()[0];copy.type='button';copy.className='mfa-copy';copy.textContent=m()[1];copyRow.className='mfa-copy-row';copyRow.append(copy,manual);scan.append(qr,mobileHelp,copyRow,secret,warning);
   label.textContent=l[3];code.id='tmtMfaCode';label.htmlFor=code.id;code.type='text';code.inputMode='numeric';code.autocomplete='one-time-code';code.maxLength=6;code.pattern='[0-9]{6}';code.required=true;
   submit.type='submit';submit.className='primary';submit.textContent=l[4];cancel.type='button';cancel.textContent=l[5];status.className='mfa-status';status.setAttribute('role','status');form.hidden=!p.factors.length;
   row.className='mfa-code-row';row.append(code,submit);form.append(label,row);actions.className='mfa-actions';actions.append(cancel);dialog.append(title,description,pending,setup,scan,factorLabel,factor,form,status,actions);document.body.append(dialog);
   try{return await new Promise((resolve,reject)=>{
    let busy=false,done=false,enrolled=null;
-   const locked=v=>{busy=v;setup.disabled=submit.disabled=cancel.disabled=factor.disabled=code.disabled=manual.disabled=v;};
+   const locked=v=>{busy=v;setup.disabled=submit.disabled=cancel.disabled=factor.disabled=code.disabled=manual.disabled=copy.disabled=v;};
    const finish=(value,error)=>{if(done)return;done=true;code.value='';secret.textContent='';qr.removeAttribute('src');error?reject(error):resolve(value);};
    manual.onclick=()=>{if(!enrolled||busy)return;const open=secret.hidden;secret.textContent=open?enrolled.totp.secret:'';secret.hidden=!open;manual.textContent=open?help[2]:help[1];manual.setAttribute('aria-expanded',String(open));};
+   copy.onclick=async()=>{if(!enrolled||busy||done)return;try{if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable');await navigator.clipboard.writeText(enrolled.totp.secret);if(!done)status.textContent=m()[2];}catch{if(done)return;if(secret.hidden)manual.click();status.textContent=m()[3];try{const selection=window.getSelection(),range=document.createRange();range.selectNodeContents(secret);selection.removeAllRanges();selection.addRange(range);}catch{}}};
    cancel.onclick=()=>{if(!busy)finish(null,cancelled());};
    dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy)finish(null,cancelled());});
    dialog.addEventListener('close',()=>finish(null,cancelled()));
