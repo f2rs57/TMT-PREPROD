@@ -46,7 +46,7 @@ const offlineDemoSize=!adminPreviewRequested&&!['local','sandbox','invite','join
 const localDemo=adminPreviewRequested?'admin-preview-'+(adminPreviewId||'invalid'):offlineDemoSize?'offline-v1-'+offlineDemoSize:null;
 const retiredLocalDemo=params.get('local')==='1'&&!params.has('sandbox')&&!params.has('invite')&&!params.has('join');
 const dynamicDemo=!adminPreviewRequested&&/^[0-9a-f]{64}$/.test(params.get('sandbox')||'')?params.get('sandbox'):null;
-let demoHash=null,demoPersistent=false;
+let demoHash=null,demoPersistent=false,demoFreshEligible=false;
 const demoNamespace=()=>prefix+'demo:'+(demoPersistent?demoHash:dynamicDemo)+':';
 const demoStorage=()=>demoPersistent?localStorage:sessionStorage;
 // A known server refusal must survive a restart, without deleting local estimates.
@@ -369,7 +369,7 @@ async function request(path,{method='GET',body,token,prefer,auth=false}={}){
  if(!r.ok){const raw=j?.message||j?.msg||j?.error_description||j?.error||'';const candidate=j?.error_code||j?.code||j?.error;const code=typeof candidate==='string'&&/^[A-Za-z0-9_]{1,60}$/.test(candidate)?candidate:undefined;
  const msg=(code==='42501'&&/Session administrateur/i.test(raw)?TMTI18n.t("Session administrateur : ouvre ce lien dans une fenêtre de navigation privée."):null)||({invalid_credentials:TMTI18n.t("Adresse e-mail ou mot de passe incorrect."),email_not_confirmed:TMTI18n.t("Adresse e-mail non confirmée."),over_request_rate_limit:TMTI18n.t("Trop de requêtes. Réessaie plus tard."),PGRST301:TMTI18n.t("Session expirée."),42501:TMTI18n.t("Accès refusé."),refresh_token_not_found:TMTI18n.t("Session expirée : reconnecte-toi."),refresh_token_already_used:TMTI18n.t("Session expirée : reconnecte-toi."),session_not_found:TMTI18n.t("Session introuvable : reconnecte-toi."),session_expired:TMTI18n.t("Session expirée : reconnecte-toi.")})[code]||(/Invalid login credentials/i.test(raw)?TMTI18n.t("Adresse e-mail ou mot de passe incorrect."):(/[àâçéèêëîïôùûüœ]/i.test(raw)||code==='P0001')?String(raw):TMTI18n.t("Erreur du serveur (HTTP ")+r.status+(code?' · '+code:'')+').');
  console.warn('TMT Supabase :',method,resource,'HTTP '+r.status,code||'code absent');if(raw&&resource.startsWith('rest/'))console.warn('Message Supabase :',raw);
- const e=new Error(msg);e.status=r.status;e.code=code;e.resource=resource;e.demoLinkUnavailable=resource==='rest/rpc/tmt_demo_open_v14'&&code==='42501'&&raw==='Démonstration indisponible';throw e;
+ const e=new Error(msg);e.status=r.status;e.code=code;e.resource=resource;e.demoLinkUnavailable=resource==='rest/rpc/tmt_demo_open_v14'&&code==='42501'&&raw==='Démonstration indisponible';e.demoRetired=resource==='rest/rpc/tmt_demo_open_v14'&&code==='PT409'&&raw==='New sessions are no longer available for this demo';throw e;
  }return j;
 }
 async function auth(path,body){return request('/auth/v1/'+path,{method:'POST',body})}
@@ -386,7 +386,7 @@ function fitRoundSelect(){const s=$('round');if(!s||!s.getClientRects().length)r
 window.addEventListener('resize',fitRoundSelect);document.fonts?.ready.then(fitRoundSelect);$('round').addEventListener('change',()=>requestAnimationFrame(fitRoundSelect));
 const who=()=>data?.members.find(m=>m.team_id===context.team&&m.user_id===session?.user?.id);
 const isCaptain=p=>!!p&&[...(data?.captains||[]),...(data?.members||[]).filter(m=>m.role==='captain')].some(m=>m.player_id===(p.id||p.player_id)&&(!p.team_id||m.team_id===p.team_id));
-function playerNameNode(p,tag='span',cls='',captain=isCaptain(p),fallback='—'){const n=el(tag,null,cls);n.classList.add('tmt-player-name');n.title=p?.nickname||p?.name||fallback;if(captain){const star=el('span','★','captain-star');star.title=TMTI18n.t("Capitaine");star.setAttribute('aria-label',TMTI18n.t("Capitaine"));n.append(star);}n.append(document.createTextNode(p?.nickname||p?.name||fallback));return n;}
+function playerNameNode(p,tag='span',cls='',captain=isCaptain(p),fallback='—'){const n=el(tag,null,cls);n.classList.add('tmt-player-name');n.title=p?.nickname||p?.name||fallback;if(captain){const star=el('span','★','captain-star');star.title=TMTI18n.t("Capitaine");star.setAttribute('role','img');star.setAttribute('aria-label',TMTI18n.t("Capitaine"));n.append(star);}n.append(document.createTextNode(p?.nickname||p?.name||fallback));return n;}
 const tour=()=>data?.tournaments.find(t=>t.id===context.t);
 const teams=()=>data?.teams.filter(t=>t.tournament_id===context.t)||[];
 const roster=t=>(data?.players.filter(p=>p.team_id===t)||[]).sort((a,b)=>a.display_order-b.display_order||a.name.localeCompare(b.name));
@@ -463,7 +463,7 @@ const record=(m,p,q)=>data?.estimates.find(e=>e.matchup_id===m&&e.player_id===p&
 const value=(m,p,q)=>queue[key(m,p,q)]?.value??record(m,p,q)?.estimate??'';
 const riskOf=row=>row?.explosive===true;
 const explosive=(m,p,q)=>{const pending=queue[key(m,p,q)];return labels.includes(value(m,p,q))&&(typeof pending?.explosive==='boolean'?pending.explosive:riskOf(record(m,p,q)));};
-function markExplosive(td,m,p,q){if(!explosive(m,p,q))return;td.classList.add('a14-risk-cell');const flag=el('span','±5','a14-risk-label');flag.title=TMTI18n.t('Matchup explosif (±5 points)');td.append(flag);}
+function markExplosive(td,m,p,q){if(!explosive(m,p,q))return;td.classList.add('a14-risk-cell');const flag=el('span','±5','a14-risk-label');flag.title=TMTI18n.t('Matchup explosif (±5 points)');if(td.matches('td,.mark')){const stack=el('span',null,'a14-risk-stack'),score=el('span',null,'a14-risk-score');for(const node of [...td.childNodes])if(node.nodeType===Node.TEXT_NODE)score.append(node);stack.append(score,flag);td.prepend(stack);}else td.append(flag);}
 
 const labels=['0-3','4-6','7-9','10','11-13','14-16','17-20'];
 const estimateBounds=[[0,3],[4,6],[7,9],[10,10],[11,13],[14,16],[17,20]];
@@ -707,7 +707,7 @@ function wireMissingEstimate(td,m,p,q){
  };
  td.classList.add('tmt-editable-empty');td.append(b);
 }
-function markCaptainEstimate(td,m,p,q){if(!td.classList.contains('score'))markExplosive(td,m,p,q);if((queue[key(m,p,q)]?queue[key(m,p,q)].source:record(m,p,q)?.source)==='captain'){td.classList.add('captain-estimate');const tag=el('span',null,'captain-estimate-mark');tag.innerHTML='<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path fill="currentColor" d="M5 0L6.5 3.2L10 3.8L7.5 6.3L8.1 10L5 8.3L1.9 10L2.5 6.3L0 3.8L3.5 3.2Z"/></svg>';tag.title=TMTI18n.t("Estimation renseignée par le capitaine");tag.setAttribute('aria-label',tag.title);td.append(tag);}}
+function markCaptainEstimate(td,m,p,q){if(!td.classList.contains('score'))markExplosive(td,m,p,q);if((queue[key(m,p,q)]?queue[key(m,p,q)].source:record(m,p,q)?.source)==='captain'){td.classList.add('captain-estimate');const tag=el('span',null,'captain-estimate-mark');tag.innerHTML='<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path fill="currentColor" d="M5 0L6.5 3.2L10 3.8L7.5 6.3L8.1 10L5 8.3L1.9 10L2.5 6.3L0 3.8L3.5 3.2Z"/></svg>';tag.title=TMTI18n.t("Estimation renseignée par le capitaine");tag.setAttribute('role','img');tag.setAttribute('aria-label',tag.title);td.append(tag);}}
 function estimateRow(m,p,q,delegated=false){const v=value(m.id,p.id,q.id),source=record(m.id,p.id,q.id)?.source,row=el('button',null,'foe '+(labels.includes(v)?'done':'todo')),identity=el('span');row.type='button';row.dataset.tmtEstimatePlayer=p.id;row.dataset.tmtEstimateOpponent=q.id;identity.append(playerNameNode(q,'strong'),el('small',factionLabel(q.faction)));const mark=el('span',v||'…','mark '+(color(v)||''));if(v&&!labels.includes(v))mark.title=TMTI18n.t("Ancienne estimation à actualiser");markCaptainEstimate(mark,m.id,p.id,q.id);row.append(emblem(q),identity,mark);if(delegated)row.dataset.supplementAnchor='estimate:'+p.id+':'+q.id;row.onclick=()=>{if(delegated)supplementDialogAnchor=supplementAnchor(row);detail(m,p,q)};return row;}
 function dropdownChevron(cls){const span=el('span',null,cls);span.setAttribute('aria-hidden','true');span.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';return span;}
 $('importTournamentPanel').querySelector('summary').append(dropdownChevron('supplement-chevron tmt-import-chevron'));
@@ -838,7 +838,7 @@ function renderTeamOverview(w){
   // R54: roster-specific identity, preserving the original faction emblem and captain marker.
   const row=el('div',null,'r35-roster-row'),identity=el('div',null,'list-identity r54-roster-identity'),copy=el('div',null,'r54-identity-copy'),emblemSlot=el('div',null,'r54-roster-emblem');
   emblemSlot.append(iconFor(p));copy.append(playerNameNode(p,'strong'),el('span',factionLabel(p.faction),'r54-faction-name'));
-  identity.append(emblemSlot,copy);identity.setAttribute('aria-label',(p.nickname||p.name)+' · '+TMTI18n.t(isCaptain(p)?'Capitaine':'Joueur'));
+  identity.append(emblemSlot,copy);identity.setAttribute('role','group');identity.setAttribute('aria-label',(p.nickname||p.name)+' · '+TMTI18n.t(isCaptain(p)?'Capitaine':'Joueur'));
   if(p.id===w?.player_id)row.classList.add('r35-own-player');
   const detail=el('div',null,'r35-roster-detail');detail.append(el('small',(p.army_points??'—')+' pts'));
   // R48: assignment and individual revocation belong to the same roster card.
@@ -1167,7 +1167,34 @@ $('demoPause').onclick=()=>action(async()=>{
  // Preserve the authorised snapshot, journals and pairing. A deliberate logout still purges as before.
  history.replaceState(null,'',location.pathname+location.search);location.reload();
 });
-$('logout').onclick=()=>action(async()=>{if(roundValidating)return;if(!localDemo){if(ctxStore&&!ctxBlocked)ctxOps=await ctxStore.read();if(ctxBlocked||pendingContext()||ctxFlushing)throw Error(TMTI18n.t('Des estimations restent à synchroniser. Ne te déconnecte pas maintenant.'));if(recoveryBlocked||recoveryStarting)throw Error(recoveryMessage());await queueLock(async()=>{if(Object.keys(recoveryRecord.queue).length)throw Error(TMTI18n.t("Des estimations restent à synchroniser. Ne te déconnecte pas maintenant."));});}if(dynamicDemo){if(flushing||Object.keys(read(queueKey(),queue)).length||off01QueueReadFailed)throw Error(TMTI18n.t("Des estimations restent à synchroniser. Ne te déconnecte pas maintenant."));const account=session?.user?.id;for(const k of [cacheKey(),queueKey(),contextKey(),sessionKey,'demo-authorized'])demoStorage().removeItem(demoNamespace()+k);sessionStorage.removeItem(prefix+'demo:'+dynamicDemo+':'+sessionKey);if(off02Store&&account)try{await off02Store.purge(account);}catch(e){console.warn('OFF03 demo cleanup failed',e?.name||'Error');}history.replaceState(null,'',location.pathname+location.search);location.reload();return;}if(localDemo){if(adminPreviewRequested){closeAdminPreview();return;}const u=new URL(location.href);u.searchParams.delete('offline-entry');u.searchParams.delete('offline-reset');u.hash='';location.assign(u.href);return;}if(Object.keys(read(queueKey(),queue)).length||off01QueueReadFailed)throw Error(TMTI18n.t("Des estimations restent à synchroniser. Ne te déconnecte pas maintenant."));if(roundDrafts.size&&!confirm(TMTI18n.t("Des scénarios non enregistrés seront perdus. Continuer ?")))return;if(session.user.is_anonymous&&!confirm(TMTI18n.t("Tu pourras retrouver ton profil avec le même lien d’accès. Les données non synchronisées sur un autre appareil ne sont pas récupérables. Continuer ?")))return;try{await request('/auth/v1/logout',{method:'POST',token:await token()});}catch(e){if(!refreshRejected(e)||session.user.is_anonymous)throw e;if(!confirm(TMTI18n.t("La session serveur a expiré. Déconnecter ce navigateur pour te reconnecter ?")))return;}const account=session.user.id;for(const k of [cacheKey(),queueKey(),contextKey(),sessionKey])localStorage.removeItem(k);if(off02Store)try{await off02Store.purge(account);}catch(e){console.warn('OFF02 logout cleanup failed',e?.name||'Error');}roundDrafts.clear();location.replace(location.pathname+location.search)});
+
+function logoutStorageMessage(incomplete=false){
+ const messages={
+ fr:['Stockage bloqué. Déconnexion interrompue. Autorise le stockage puis réessaie.','Nettoyage incomplet. Des données peuvent rester sur cet appareil.'],
+ en:['Storage blocked. Sign-out stopped. Allow storage and retry.','Cleanup incomplete. Data may remain on this device.'],
+ de:['Speicher blockiert. Abmeldung abgebrochen. Erlaube den Speicherzugriff und versuche es erneut.','Bereinigung unvollständig. Daten können auf diesem Gerät verbleiben.'],
+ es:['Almacenamiento bloqueado. Se interrumpió el cierre de sesión. Permite el almacenamiento e inténtalo de nuevo.','Limpieza incompleta. Pueden quedar datos en este dispositivo.'],
+ it:['Archiviazione bloccata. Disconnessione interrotta. Consenti l’archiviazione e riprova.','Pulizia incompleta. Alcuni dati potrebbero rimanere sul dispositivo.'],
+ pl:['Pamięć zablokowana. Wylogowanie przerwane. Zezwól na dostęp do pamięci i spróbuj ponownie.','Czyszczenie niepełne. Dane mogą pozostać na tym urządzeniu.']};
+ return (messages[TMTI18n.lang]||messages.en)[Number(incomplete)];
+}
+function checkLogoutStorage(hosted){
+ try{
+  for(const store of hosted?new Set([demoStorage(),sessionStorage]):[localStorage]){
+   const key=prefix+'probe:'+crypto.randomUUID();
+   if(store.getItem(key)!==null)throw Error();
+   store.removeItem(key);
+  }
+ }catch{throw Error(logoutStorageMessage())}
+}
+function removeLogoutKeys(store,keys){
+ let incomplete=false;
+ for(const key of keys){
+  try{store.removeItem(key);if(store.getItem(key)!==null)incomplete=true}catch{incomplete=true}
+ }
+ if(incomplete)throw Error(logoutStorageMessage(true));
+}
+$('logout').onclick=()=>action(async()=>{if(roundValidating)return;if(!localDemo){checkLogoutStorage(!!dynamicDemo);if(ctxStore&&!ctxBlocked)ctxOps=await ctxStore.read();if(ctxBlocked||pendingContext()||ctxFlushing)throw Error(TMTI18n.t('Des estimations restent à synchroniser. Ne te déconnecte pas maintenant.'));if(recoveryBlocked||recoveryStarting)throw Error(recoveryMessage());await queueLock(async()=>{if(Object.keys(recoveryRecord.queue).length)throw Error(TMTI18n.t("Des estimations restent à synchroniser. Ne te déconnecte pas maintenant."));});}if(dynamicDemo){if(flushing||Object.keys(read(queueKey(),queue)).length||off01QueueReadFailed)throw Error(TMTI18n.t("Des estimations restent à synchroniser. Ne te déconnecte pas maintenant."));const account=session?.user?.id;removeLogoutKeys(demoStorage(),[sessionKey,'demo-authorized',cacheKey(),queueKey(),contextKey(),recentContextKey()].map(k=>demoNamespace()+k));removeLogoutKeys(sessionStorage,[prefix+'demo:'+dynamicDemo+':'+sessionKey]);if(off02Store&&account)try{await off02Store.purge(account);}catch(e){console.warn('OFF03 demo cleanup failed',e?.name||'Error');alert(logoutStorageMessage(true));}history.replaceState(null,'',location.pathname+location.search);location.reload();return;}if(localDemo){if(adminPreviewRequested){closeAdminPreview();return;}const u=new URL(location.href);u.searchParams.delete('offline-entry');u.searchParams.delete('offline-reset');u.hash='';location.assign(u.href);return;}if(Object.keys(read(queueKey(),queue)).length||off01QueueReadFailed)throw Error(TMTI18n.t("Des estimations restent à synchroniser. Ne te déconnecte pas maintenant."));if(roundDrafts.size&&!confirm(TMTI18n.t("Des scénarios non enregistrés seront perdus. Continuer ?")))return;if(session.user.is_anonymous&&!confirm(TMTI18n.t("Tu pourras retrouver ton profil avec le même lien d’accès. Les données non synchronisées sur un autre appareil ne sont pas récupérables. Continuer ?")))return;try{await request('/auth/v1/logout',{method:'POST',token:await token()});}catch(e){if(!refreshRejected(e)||session.user.is_anonymous)throw e;if(!confirm(TMTI18n.t("La session serveur a expiré. Déconnecter ce navigateur pour te reconnecter ?")))return;}const account=session.user.id;removeLogoutKeys(localStorage,[sessionKey,cacheKey(),queueKey(),contextKey(),recentContextKey()]);if(off02Store)try{await off02Store.purge(account);}catch(e){console.warn('OFF02 logout cleanup failed',e?.name||'Error');alert(logoutStorageMessage(true));}roundDrafts.clear();location.replace(location.pathname+location.search)});
 // Application update checks never clear local data. Automatic reload is restricted to an untouched anonymous landing.
 function releaseCanReload(){
  if(!navigator.onLine)return false;
@@ -1273,7 +1300,7 @@ $('import').onclick=()=>action(async()=>{if(importing||$('import').disabled)retu
 window.addEventListener('storage',e=>{if(localDemo){if(e.key===localDemoPrefix()+cacheKey()&&e.newValue){try{data=JSON.parse(e.newValue);show();}catch{}}return;}if(dynamicDemo){if(demoPersistent&&e.key===demoNamespace()+'demo-denied'&&e.newValue!==null){data=null;demoUnavailable=true;show();$('login').hidden=true;$('app').hidden=true;$('demoUnavailableText').textContent=TMTI18n.t('Accès refusé.');$('demoUnavailableExit').textContent=TMTI18n.t('Quitter la démo');$('demoUnavailableExit').onclick=()=>location.replace(location.pathname+location.search);$('demoUnavailable').hidden=false;}return;}if(e.key===sessionKey){const s=read(sessionKey,null);if(!s||s.user.id!==session?.user?.id){location.reload();return}session=s}if(session&&e.key)off02Schedule(e.key);if(session&&(e.key===cacheKey()||e.key===queueKey())){data=read(cacheKey(),data);refreshQueue();if(matrixMode||inWorkspace()||window.PairingUI?.isOpen()||e.key===queueKey())show();if(!matrixMode&&e.key===queueKey()){renderConflict();void flush();}}});
 window.addEventListener('hashchange',()=>{const next=new URLSearchParams(location.hash.slice(1));if(retiredLocalDemo||dynamicDemo||next.has('sandbox')||next.has('offline-demo')||next.has('admin-preview')||localDemo||inviteToken||teamToken||next.get('local')==='1'||next.has('invite')||next.has('join'))location.reload();});
 window.addEventListener('beforeunload',e=>{if(roundDrafts.size){e.preventDefault();e.returnValue='';}});
-window.addEventListener('online',()=>{if(dynamicDemo&&demoUnavailable&&demoStartupRetryable&&session)void startDynamicDemo();else void reload({quiet:true});});window.addEventListener('offline',()=>{if(localDemo){refreshOff01();return;}online=false;status();renderConflict();window.PairingUI?.syncStatus()});
+window.addEventListener('online',()=>{if(dynamicDemo&&demoUnavailable&&demoStartupRetryable&&(session||demoFreshEligible))void startDynamicDemo();else void reload({quiet:true});});window.addEventListener('offline',()=>{if(localDemo){refreshOff01();return;}online=false;status();renderConflict();window.PairingUI?.syncStatus()});
 if('serviceWorker' in navigator&&prodHost())navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(e=>notify(TMTI18n.t("Cache hors ligne indisponible : ")+e.message));
 function showRetiredDemo(){demoUnavailable=true;show();for(const id of ['login','app','join','demoBanner','refresh','logout','chooseProfile'])$(id).hidden=true;$('demoUnavailableText').textContent=['Ce lien de démonstration a été remplacé. Reviens à l’accueil pour choisir ETC ou Inter-Régions. Les anciennes données locales sont conservées.','This demo link has been replaced. Return home to choose ETC or Inter-Régions. Existing local data is preserved.','Dieser Demo-Link wurde ersetzt. Kehre zur Startseite zurück und wähle ETC oder Inter-Régions. Alte lokale Daten bleiben erhalten.','Questo link demo è stato sostituito. Torna alla home e scegli ETC o Inter-Régions. I vecchi dati locali sono conservati.','Este enlace de demostración ha sido sustituido. Vuelve al inicio y elige ETC o Inter-Régions. Se conservan los datos locales anteriores.','Ten link demonstracyjny został zastąpiony. Wróć na stronę główną i wybierz ETC lub Inter-Régions. Dotychczasowe dane lokalne są zachowane.'][Math.max(0,['fr','en','de','it','es','pl'].indexOf(TMTI18n.lang))];$('demoUnavailableExit').textContent=TMTI18n.t('Quitter la démo');$('demoUnavailableExit').onclick=()=>location.replace(location.pathname+location.search);$('demoUnavailableRetry').hidden=true;$('demoUnavailable').hidden=false;}
 // MIG: explicit-token snapshot, no mutable global session during authorization.
@@ -1309,14 +1336,17 @@ async function startMigratedApplication(){
  // Do not expose login or auto-create an anonymous profile while legacy recovery is pending.
  migrationScreen(TMTI18n.t('Vérification de la session existante…'));$('demoUnavailableExit').hidden=true;
  recoveryStarting=true;
+ let diagnosticStage='M00';
+ const reportStage=stage=>{diagnosticStage=stage;};
  try{
-  const result=await TMTMigration.run({base:BASE,prefix,storage:localStorage,tabStorage:sessionStorage,demoToken:dynamicDemo,hostOK:prodHost(),online:navigator.onLine,locks:navigator.locks,request,loadSnapshot:migrationSnapshot,recovery:TMTRecovery});
-  if(dynamicDemo){if(result.state==='foreign-or-unverifiable')throw Error('Legacy demo identity ambiguous');await prepareHostedStorage();}
+  const result=await TMTMigration.run({base:BASE,prefix,storage:localStorage,tabStorage:sessionStorage,demoToken:dynamicDemo,hostOK:prodHost(),online:navigator.onLine,locks:navigator.locks,request,loadSnapshot:migrationSnapshot,recovery:TMTRecovery,reportStage});
+  reportStage('A01');
+  if(dynamicDemo){if(result.state==='foreign-or-unverifiable')throw Error('Legacy demo identity ambiguous');demoFreshEligible=result.state==='none';await prepareHostedStorage();}
   else session=read(sessionKey,null);
   $('demoUnavailable').hidden=true;$('demoUnavailableExit').hidden=false;recoveryStarting=false;
-  if(dynamicDemo)await startDynamicDemo();else if(teamToken){show();await openTeamLink();}else if(session){await initRecovery();loadLocal();show();if(!inviteToken)await reload();}else show();
+  if(dynamicDemo){reportStage('A02');await startDynamicDemo();}else if(teamToken){reportStage('A03');show();await openTeamLink();}else if(session){reportStage('A04');await initRecovery();reportStage('A05');loadLocal();reportStage('A06');show();if(!inviteToken){reportStage('A07');await reload();}}else{reportStage('A08');show();}
   if(result.state==='orphaned'||result.state==='migrated'&&result.skipped)notify(TMTI18n.t('Certaines données anciennes restent conservées sans import automatique.'));
- }catch(e){if(dynamicDemo&&explicitAccessDenial(e))rememberDemoDenial();demoUnavailable=true;data=null;session=null;migrationScreen(TMTI18n.t('Migration suspendue : reconnecte ce navigateur et réessaie. Les données anciennes sont conservées. Ne vide pas le stockage.'));console.warn('TMT legacy migration blocked',e?.name||'Error');}finally{recoveryStarting=false;}
+ }catch(e){if(dynamicDemo&&explicitAccessDenial(e))rememberDemoDenial();demoUnavailable=true;data=null;session=null;const kind=['Error','TypeError','ReferenceError','SyntaxError','QuotaExceededError','SecurityError','InvalidStateError','AbortError','NotSupportedError'].includes(e?.name)?e.name:'Other';const http=Number.isInteger(e?.status)&&e.status>=100&&e.status<=599?String(e.status):'-';migrationScreen(TMTI18n.t('Migration suspendue : reconnecte ce navigateur et réessaie. Les données anciennes sont conservées. Ne vide pas le stockage.')+' [R02-02 '+diagnosticStage+' '+kind+' HTTP '+http+']');console.warn('TMT legacy migration blocked',e?.name||'Error');}finally{recoveryStarting=false;}
 }
 // Read-only current-account preflight. No token, player name, estimate or link is returned.
 window.TMTRollbackAudit=async()=>{
@@ -1347,13 +1377,41 @@ window.TMTBeforeLanguageChange=()=>{if(window.TMT014?.busy?.()||busy||flushing||
 async function refreshPairingEstimates(){if(busy||flushing||!session||!data||!window.PairingUI?.isOpen())return;const m=match(),user=session.user.id;if(!m)return;busy=true;off01Checking=true;refreshOff01();try{const rows=await all('t9a_estimates',{matchup_id:eq(m.id),order:'player_id,opponent_player_id'});if(session?.user.id!==user||!data)return;data.estimates=[...data.estimates.filter(e=>e.matchup_id!==m.id),...rows];online=true;if(!Object.keys(queue).length&&!conflicts.size)off01Failed=false;write(cacheKey(),data);window.PairingUI.refresh();}catch(e){if(e.status===401||e.status===403){data=null;removeCachedData();notify(TMTI18n.t("Accès refusé ou session expirée."));show();}online=false;if(e.status||Object.keys(queue).length)off01Failed=true;}finally{busy=false;off01Checking=false;status();window.PairingUI?.syncStatus();}}
 setInterval(()=>{pollTick=(pollTick+1)%3;if(demoUnavailable||localDemo||!session||teamToken||inviteToken||!navigator.onLine||document.visibilityState!=='visible')return;if(window.PairingUI?.isOpen()){if(pollTick===0)reload({quiet:true});else if(!dynamicDemo)refreshPairingEstimates();}else if(pollTick===0&&(matrixMode||!document.activeElement?.matches('input,select,textarea')))reload({quiet:true});},5000);
 
+
+async function enterFreshHostedDemo(){
+ if(!dynamicDemo||!demoFreshEligible||!prodHost())return false;
+ if(!navigator.onLine)throw Object.assign(Error(offlineText('initial')),{network:true});
+ if(!navigator.locks||!demoHash)throw Object.assign(Error(recoveryMessage()),{status:409});
+ return navigator.locks.request(prefix+'hosted-migrate:'+demoHash,async()=>{
+  // Another tab may already have registered this exact share. Never create a second identity.
+  await prepareHostedStorage();if(session)return true;
+  const ns=prefix+'demo:'+demoHash+':',tab=prefix+'demo:'+dynamicDemo+':',legacy='tmt-demo:'+dynamicDemo+':';
+  const residue=()=>Object.keys(localStorage).some(k=>k.startsWith(ns)||k.startsWith(tab)||k.startsWith(legacy))||Object.keys(sessionStorage).some(k=>k.startsWith(ns)||k.startsWith(tab)||k.startsWith(legacy));
+  if(residue())throw Object.assign(Error(recoveryMessage()),{status:409});
+  // No signup until the server confirms the *managed* current link.
+  const allowed=await request('/rest/v1/rpc/tmt_demo_entry_v2',{method:'POST',body:{p_token:dynamicDemo}});
+  if(allowed!==true)return false;
+  if(residue())throw Object.assign(Error(recoveryMessage()),{status:409});
+  // A crash or uncertain Auth response is not a reason to create a second anonymous account.
+  const marker=ns+'demo-signup-pending';
+  localStorage.setItem(marker,'true');
+  const j=await auth('signup',{data:{}});
+  if(!j?.access_token||typeof j.refresh_token!=='string'||!j.refresh_token||j.user?.is_anonymous!==true||!TMTMigration.projectSession(j,BASE))throw Object.assign(Error(recoveryMessage()),{status:409});
+  if(localStorage.getItem(ns+sessionKey)!==null)throw Object.assign(Error(recoveryMessage()),{status:409});
+  const fresh={...j,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)};
+  localStorage.setItem(ns+sessionKey,JSON.stringify(fresh));session=fresh;demoPersistent=true;
+  localStorage.removeItem(marker);return true;
+ });
+}
+
 async function startDynamicDemo(){
  if(demoStarting)return;demoStarting=true;demoStartupRetryable=false;recoveryStarting=true;
  document.body.classList.add('tmt-header-pending');setReleasePhase('migration',window.TMTAppUpdate?.phaseLabel('migration')||'');
  try{
   $('login').hidden=true;$('demoUnavailableRetry').hidden=true;
-  await prepareHostedStorage();const prior=read('demo-authorized',null);let j=null,usedCache=false;
-  if(!session){recoveryStarting=false;showRetiredDemo();return;}
+  await prepareHostedStorage();
+  if(!session&&!(await enterFreshHostedDemo())){recoveryStarting=false;showRetiredDemo();return;}
+  const prior=read('demo-authorized',null);let j=null,usedCache=false;
   try{
    if(!navigator.onLine)throw Object.assign(Error('offline'),{network:true});
    j=await rpc('tmt_demo_open_v14',{p_token:dynamicDemo});
@@ -1377,10 +1435,10 @@ async function startDynamicDemo(){
   if(!data)throw Object.assign(Error(offlineText('unavailable')),{status:demoDenied()?403:503});
  }catch(e){
   if(explicitAccessDenial(e))rememberDemoDenial();
-  demoUnavailable=true;demoStartupRetryable=transientNetwork(e)&&!demoDenied();
+  demoUnavailable=true;demoStartupRetryable=transientNetwork(e)&&!demoDenied()&&(!demoFreshEligible||!!session||!localStorage.getItem(prefix+'demo:'+demoHash+':demo-signup-pending'));
   notify('');for(const id of ['login','app','join','demoBanner','refresh','logout','demoPause'])$(id).hidden=true;
   const known=!!read('demo-opened',false);
-  $('demoUnavailableText').textContent=e.demoLinkUnavailable?TMTI18n.t(known?'Ce lien de démonstration a été désactivé.':'Ce lien de démonstration n’est plus disponible.'):demoStartupRetryable?offlineText(session?'unavailable':'initial'):e.message;
+  $('demoUnavailableText').textContent=e.demoRetired?['Cette ancienne démonstration n’accepte plus de nouvelles sessions. Choisis une démonstration depuis l’accueil.','This older demo no longer accepts new sessions. Choose a demo from the home page.','Diese ältere Demo akzeptiert keine neuen Sitzungen mehr. Wähle eine Demo auf der Startseite.','Questa vecchia demo non accetta più nuove sessioni. Scegli una demo dalla pagina iniziale.','Esta demo antigua ya no admite nuevas sesiones. Elige una demo desde la página de inicio.','Ta starsza demonstracja nie przyjmuje już nowych sesji. Wybierz demo na stronie głównej.'][Math.max(0,['fr','en','de','it','es','pl'].indexOf(TMTI18n.lang))]:e.demoLinkUnavailable?TMTI18n.t(known?'Ce lien de démonstration a été désactivé.':'Ce lien de démonstration n’est plus disponible.'):demoStartupRetryable?offlineText(session?'unavailable':'initial'):e.message;
   $('demoUnavailableRetry').textContent=offlineText('retry');$('demoUnavailableRetry').hidden=!demoStartupRetryable;$('demoUnavailableRetry').onclick=()=>void startDynamicDemo();
   $('demoUnavailableExit').textContent=TMTI18n.t('Quitter la démo');$('demoUnavailableExit').onclick=()=>location.replace(location.pathname+location.search);$('demoUnavailable').hidden=false;
  }finally{recoveryStarting=false;demoStarting=false;setReleasePhase('');}

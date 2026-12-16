@@ -4,14 +4,14 @@ const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.cre
 const session=null,data=null,localDemo=true,offlineDemoSize=0,adminPreviewRequested=false,online=false,matrixMode=false,context={r:1};
 const inWorkspace=()=>true,isCaptain=p=>p?.id==='A1',factionLabel=f=>f;
 const write=()=>{throw Error('Read-only preview');};const read=()=>null;
-const markCaptainEstimate=(td,_m,p,q)=>{if(p==='A1'&&q==='B4'){td.classList.add('a14-risk-cell');const flag=el('span','±5','a14-risk-label');flag.title=TMTI18n.t('Matchup explosif (±5 points)');td.append(flag);}},wireMissingEstimate=()=>{};
+const markCaptainEstimate=(td,_m,p,q)=>{if(p==='A1'&&q==='B4'){td.classList.add('a14-risk-cell');const flag=el('span','±5','a14-risk-label');flag.title=TMTI18n.t('Matchup explosif (±5 points)');const stack=el('span',null,'a14-risk-stack'),score=el('span',null,'a14-risk-score');for(const node of [...td.childNodes])if(node.nodeType===Node.TEXT_NODE)score.append(node);stack.append(score,flag);td.prepend(stack);}},wireMissingEstimate=()=>{};
 const factions=['Beast Herds','Daemon Legions','Dread Elves','Dwarven Holds','Empire of Sonnstahl','Highborn Elves','Infernal Dwarves','Kingdom of Equitaine','Ogre Khans','Orcs and Goblins','Saurian Ancients','Sylvan Elves','Undying Dynasties','Vampire Covenant','Vermin Swarm','Warriors of the Dark Gods'];
 const labels=['0-3','4-6','7-9','10','11-13','14-16','17-20'];
 const estimateBounds=[[0,3],[4,6],[7,9],[10,10],[11,13],[14,16],[17,20]];
 const estimateMidpoints=estimateBounds.map(([lo,hi])=>(lo+hi)/2);
 const factionCodes=Object.fromEntries(factions.map((f,i)=>[f,['BH','DL','DE','DH','EOS','HE','ID','KOE','OK','ONG','SA','SE','UD','VC','VS','WDG'][i]]));
 const factionTints={"BH":"#753800","DL":"#a66ac5","DE":"#5a3286","DH":"#c3a300","EOS":"#ff0000","HE":"#219acf","ID":"#ff8000","KOE":"#0a53a8","OK":"#dc8274","ONG":"#11734b","SA":"#38e2c9","SE":"#72a448","UD":"#a49a48","VC":"#ad2f1d","VS":"#27ff00","WDG":"#000000"};
-function playerNameNode(p,tag='span',cls='',captain=isCaptain(p),fallback='—'){const n=el(tag,null,cls);n.classList.add('tmt-player-name');n.title=p?.nickname||p?.name||fallback;if(captain){const star=el('span','★','captain-star');star.title=TMTI18n.t("Capitaine");star.setAttribute('aria-label',TMTI18n.t("Capitaine"));n.append(star);}n.append(document.createTextNode(p?.nickname||p?.name||fallback));return n;}
+function playerNameNode(p,tag='span',cls='',captain=isCaptain(p),fallback='—'){const n=el(tag,null,cls);n.classList.add('tmt-player-name');n.title=p?.nickname||p?.name||fallback;if(captain){const star=el('span','★','captain-star');star.title=TMTI18n.t("Capitaine");star.setAttribute('role','img');star.setAttribute('aria-label',TMTI18n.t("Capitaine"));n.append(star);}n.append(document.createTextNode(p?.nickname||p?.name||fallback));return n;}
 function iconFor(p){const code=factionCodes[p.faction];if(!code)return el('span','?');const img=el('img',null,'faction-icon');img.src='./emblems/'+code+'.webp?v=0.10.38';img.alt='';return img}
 function color(v){const i=labels.indexOf(v);return i<0?'':'c'+i}
 function person(p){

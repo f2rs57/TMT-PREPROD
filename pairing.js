@@ -164,6 +164,28 @@ function setCardReveal(b,suggested){
  b.style.setProperty('--a11-glow',String(revealIntensity()));b.classList.add('a11-reveal');
  queueRevealFrame();
 }
+// R69: fit recommendation text, not the board. No internal scrollbar.
+function fitDecisionAdvice(board){
+ const hints=board?.querySelector('.p-decision-hints');
+ if(!hints||!hints.clientHeight)return;
+ const note=hints.querySelector('.p-pool-advice'),detail=note?.querySelector(':scope > span'),title=note?.querySelector(':scope > strong'),help=hints.querySelector('.p-help');
+ // Fonts are determined exclusively by the responsive CSS, never by phase or text.
+ if(detail?.dataset.r69Full)detail.textContent=detail.dataset.r69Full;
+ if(title?.dataset.r69Full)title.textContent=title.dataset.r69Full;
+ if(help)help.style.removeProperty('display');
+ hints.removeAttribute('aria-label');
+ const fit=()=>hints.scrollHeight<=hints.clientHeight+1&&hints.scrollWidth<=hints.clientWidth+1;
+ if(fit())return;
+ if(detail?.dataset.r69Compact)detail.textContent=detail.dataset.r69Compact;
+ if(title?.dataset.r69Compact)title.textContent=title.dataset.r69Compact;
+ if(fit())return;
+ // Phase help duplicates the button and lane captions. Keep its full wording accessible.
+ if(help){hints.setAttribute('aria-label',help.textContent);help.style.setProperty('display','none','important');}
+ if(fit())return;
+ if(detail?.dataset.r69Essential)detail.textContent=detail.dataset.r69Essential;
+ if(title?.dataset.r69Essential)title.textContent=title.dataset.r69Essential;
+ if(!fit()&&detail?.dataset.r71Brief)detail.textContent=detail.dataset.r71Brief;
+}
 function refreshAdviceInPlace(){
  if(matrixHolding){renderPending=true;return true;}
  const board=dlg.querySelector('.p-active-board'),hints=board?.querySelector('.p-decision-hints');
@@ -173,6 +195,7 @@ function refreshAdviceInPlace(){
  const old=hints.querySelector('.p-pool-advice'),tmp=document.createDocumentFragment();
  recommendationNote(tmp,active.state.phase==='accept'?'away':'own');
  if(old)old.replaceWith(tmp);else hints.prepend(tmp);
+ fitDecisionAdvice(board);
  prepareReveal();
  for(const b of board.querySelectorAll('.p-card[data-pairing-side]')){
    const side=b.dataset.pairingSide,i=Number(b.dataset.pairingIndex),p=active[side][i],suggested=isRecommended(side,i);
@@ -273,7 +296,13 @@ function recommendationNote(pool,side){
  const tieNames=ties.length>1&&!offer?ties.map(i=>name(active[source][i])).join(' / '):'';
  const altText=tieNames?' '+TMTI18n.t("Choix équivalents : ")+tieNames+'.':altNames?TMTI18n.t(" Alternative : ")+altNames+'.':'';
  const box=el('div',null,'p-pool-advice');
- box.append(el('strong','✧ '+title),el('span',contextText+(detail||TMTI18n.t("Comparaison chiffrée non fournie par le moteur."))+altText));
+ const full=contextText+(detail||TMTI18n.t("Comparaison chiffrée non fournie par le moteur."))+altText;
+ const shortName=p=>{const n=name(p);return Array.from(n).length>20?Array.from(n).slice(0,19).join('')+'…':n;};
+ const shortTitle=s.phase==='def'?TMTI18n.t("Défenseur conseillé : ")+shortName(active.own[own[0]]):offer?TMTI18n.t("Attaquants conseillés : ")+own.map(i=>shortName(active.own[i])).join(' + '):TMTI18n.t("Attaquant adverse à retenir : ")+shortName(active.away[away[0]]);
+ const shortContext=s.phase==='def'?'':TMTI18n.t("Contre ")+shortName(offer?active.away[s.e]:active.own[s.d])+' : '+(offer?own.map(i=>score(i,s.e)).join(' / '):score(s.d,away[0]))+'. ';
+ const shortDetail=detail.replace(TMTI18n.t(" pour la meilleure alternative."),'.').replace(TMTI18n.t(' pts pour la meilleure alternative.'),' pts.');
+ const shortAlt=tieNames?' '+TMTI18n.t("Choix équivalents : ")+ties.slice(0,2).map(i=>shortName(active[source][i])).join(' / ')+(ties.length>2?' +'+(ties.length-2):'')+'.':altNames?' '+TMTI18n.t(" Alternative : ")+(Array.isArray(alternative)?alternative:[alternative]).map(i=>shortName(active[source][i])).join(' + ')+'.':'';
+ const titleEl=el('strong','✧ '+title),detailEl=el('span',full);titleEl.dataset.r69Full=titleEl.textContent;titleEl.dataset.r69Compact='✧ '+shortTitle;titleEl.title=titleEl.textContent;detailEl.dataset.r69Full=full;detailEl.dataset.r69Compact=shortContext+(shortDetail||TMTI18n.t("Comparaison chiffrée non fournie par le moteur."))+shortAlt;titleEl.dataset.r69Essential='✧ '+chosen.map(i=>shortName(active[source][i])).join(' + ');detailEl.dataset.r69Essential=shortContext+shortDetail;detailEl.dataset.r71Brief=shortDetail||shortContext;detailEl.title=full;detailEl.setAttribute('role','group');detailEl.setAttribute('aria-label',full);box.append(titleEl,detailEl);
  pool.append(box);
 }
 function selectionProgress(s){
@@ -399,6 +428,7 @@ function scheduleBoardLayout(){
    const board=dlg.querySelector('.p-active-board');
    if(!board||dlg.hidden)return;
    if(phoneLayout()){const v=window.visualViewport,w=Math.min(board.clientWidth||innerWidth,v?.width||innerWidth),h=v?.height||innerHeight;const target=Math.floor(h*.125/1.5);board.style.setProperty("--phone-card",Math.max(28,Math.min(target,Math.floor((w-18-(active.n-1)*3)/active.n)))+"px");}
+   fitDecisionAdvice(board);
    fitPhoneFocus(board);
    const topPool=board.querySelector('.p-pool.away'),bottomPool=board.querySelector('.p-pool.own');
    if(!topPool||!bottomPool)return;
@@ -417,15 +447,17 @@ function scheduleBoardLayout(){
        const chrome=(parseFloat(bc.getPropertyValue('--d16-focus-top'))||48)+(parseFloat(bc.getPropertyValue('--d16-focus-bottom'))||7);
        const outer=e=>{const c=getComputedStyle(e);return e.getBoundingClientRect().height+(parseFloat(c.marginTop)||0)+(parseFloat(c.marginBottom)||0);};
        const needed=()=>chrome+gap*(parts.length-1)+parts.reduce((sum,e)=>sum+(e?outer(e):0),0);
-       let width=target;
+       const sizeKey=[innerWidth,innerHeight,document.body.classList.contains('workspace-focused'),active.n].join(':');
+       const locked=active.r69CardKey===sizeKey&&Number.isFinite(active.r69CardWidth);
+       let width=locked?active.r69CardWidth:target;
        board.style.setProperty('--card-width',width+'px');
        // Shrink only where the actual board cannot fit, keeping matrix minimums
        // and every control intact. Very short viewports may scroll rather than clip.
-       while(width>32&&needed()>innerHeight-2){
+       while(!locked&&width>32&&needed()>innerHeight-2){
          width=Math.max(32,width-Math.max(1,Math.ceil((needed()-innerHeight+2)/6)));
          board.style.setProperty('--card-width',width+'px');
        }
-       board.dataset.d16Fit=needed()<=innerHeight-2?'fit':'scroll';
+       active.r69CardKey=sizeKey;active.r69CardWidth=width;board.dataset.d16Fit=needed()<=innerHeight-2?'fit':'scroll';
      }else{
      const focused=document.body.classList.contains('workspace-focused');
      // Preserve one row of cards, including the 10px gaps and 6px side margins.

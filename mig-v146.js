@@ -30,25 +30,37 @@ function commit(storage,ns,entries,session,marker,account,skipped,queued,legacyQ
  storage.setItem(receipt,JSON.stringify({state:'prepared',account,legacyQueueHash}));for(const [k,v] of Object.entries(entries))storage.setItem(ns+k,v);
  // No account is exposed until all data writes have succeeded. Marker prevents old data resurrection after logout.
  storage.setItem(sessionKey,JSON.stringify(session));storage.setItem(receipt,JSON.stringify({state:'complete',account,skipped,queued,legacyQueueHash}));}
-async function run({base,prefix,storage,tabStorage,demoToken=null,hostOK,online,locks,request,loadSnapshot,recovery}){
+async function run({base,prefix,storage,tabStorage,demoToken=null,hostOK,online,locks,request,loadSnapshot,recovery,reportStage=()=>{}}){
+ reportStage('M01');
  if(!hostOK)return {state:'outside'};
  const ns=demoToken?'tmt-demo:'+demoToken+':':'',destNS=demoToken?prefix+'demo:'+await hashToken(demoToken)+':':'',src=demoToken?tabStorage:storage,sourceSession=ns+LEGACY+'session',destSession=destNS+prefix+'session',receipt=destNS+prefix+'migration-v146';
+ reportStage('M02');
  const prior=parse(storage.getItem(receipt)),existing=parse(storage.getItem(destSession));
+ reportStage('M03');
  if(existing){if(!projectSession(existing,base))fail();if(prior?.state==='prepared'){if(prior.account!==existing.user?.id)fail();storage.setItem(receipt,JSON.stringify({...prior,state:'complete'}));}return {state:'existing'};}
  if(prior?.state==='complete')return {state:'complete'};
  // A 0.15 transient demo session is not a legacy source. Do not mix identities.
  if(demoToken&&tabStorage.getItem(prefix+'demo:'+demoToken+':'+prefix+'session')!==null)return {state:'existing'};
+ reportStage('M04');
  const old=parse(src.getItem(sourceSession));if(!old){const orphaned=rawKeys(src).some(k=>{if(!k.startsWith(ns+LEGACY+'queue:'))return false;try{const q=parse(src.getItem(k));return !obj(q)||Object.keys(q).length>0;}catch{return true;}});if(demoToken&&orphaned)fail();return {state:orphaned?'orphaned':'none'};}
+ reportStage('M05');
  if(!projectSession(old,base)){if(knownForeign(old,base))return {state:'foreign-or-unverifiable'};fail();}
+ reportStage('M06');
  if(!online||!locks)fail();
  const account=old.user.id;
  return locks.request(prefix+'migration-v146:'+destNS,async()=>locks.request(LEGACY+'queue:'+account+':write',async()=>locks.request(LEGACY+'refresh',async()=>{
+  reportStage('M07');
   const live=parse(storage.getItem(destSession));if(live){if(!projectSession(live,base))fail();return {state:'existing'};}
   if(parse(storage.getItem(receipt))?.state==='complete')return {state:'complete'};
+  reportStage('M08');
   let original=src.getItem(sourceSession),s=parse(original);if(!projectSession(s,base)||s.user.id!==account)fail();
+  reportStage('M09');
   if(claims(s).exp<=Date.now()/1000+60){if(typeof s.refresh_token!=='string'||!s.refresh_token)fail();const refreshed=await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:s.refresh_token}});if(!projectSession(refreshed,base)||refreshed.user.id!==account||src.getItem(sourceSession)!==original)fail();s={...refreshed,expires_at:claims(refreshed).exp};original=JSON.stringify(s);src.setItem(sourceSession,original);}
+  reportStage('M10');
   const confirmed=await request('/auth/v1/user',{token:s.access_token});if(confirmed?.id!==account||demoToken&&confirmed.is_anonymous!==true)fail();s={...s,user:confirmed,expires_at:claims(s).exp};
+  reportStage('M11');
   const before=snapshot(src,ns,account),cache=await loadSnapshot(s.access_token);
+  reportStage('M12');
   let demo=null;if(demoToken){
    // Opening a demo can create a tournament. Require the previous instance to be visible first.
    const previous=parse(before[ns+LEGACY+'context:'+account]??null);
@@ -56,10 +68,13 @@ async function run({base,prefix,storage,tabStorage,demoToken=null,hostOK,online,
    demo=await request('/rest/v1/rpc/tmt_demo_open_v14',{method:'POST',token:s.access_token,body:{p_token:demoToken}});
    if(!demo||!['tournament_id','team_id','away_id'].every(k=>uuid(demo[k]))||demo.tournament_id!==previous.t||demo.team_id!==previous.team||!cache.teams.some(t=>t.id===demo.away_id&&t.tournament_id===demo.tournament_id))fail();
   }
+  reportStage('M13');
   const p=plan(before,ns,prefix,account,cache,demo,recovery);
   if(demo){p.entries['demo-authorized']=JSON.stringify({account,...demo});p.entries['demo-opened']='true';const marker=destNS+'recovery-document';p.entries['recovery-document']=storage.getItem(marker)||crypto.randomUUID();}
+  reportStage('M14');
   const legacyQueueHash=await hashToken(JSON.stringify(before[ns+LEGACY+'queue:'+account]??null));
   if(src.getItem(sourceSession)!==original||JSON.stringify(snapshot(src,ns,account))!==JSON.stringify(before))fail();
+  reportStage('M15');
   commit(storage,destNS,p.entries,s,{prefix},account,p.skipped,p.queued,legacyQueueHash);return {state:'migrated',skipped:p.skipped,queued:p.queued};
  })));
 }
