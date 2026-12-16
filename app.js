@@ -597,7 +597,7 @@ const TMTAdminMfa=(()=>{
 let mfaAdminAccount=null,mfaBackupBusy=false;
 function backupMfaAvailable(){return !!(session&&data?.admin&&!matrixMode&&!localDemo&&!dynamicDemo&&!teamToken&&!inviteToken&&session.user?.is_anonymous!==true);}
 function syncBackupMfaButton(){
- const control=$('adminBackupMfa');control.textContent=TMTAdminMfa.backupLabel();control.hidden=!backupMfaAvailable();
+ const control=$('adminBackupMfa');control.textContent=TMTAdminMfa.backupLabel();control.hidden=$('adminSecurityActions').hidden=!backupMfaAvailable();
  control.disabled=mfaBackupBusy||!navigator.onLine||!navigator.locks||!session||!TMTAdminMfa.isAal2(session.access_token,session.user.id,false);control.setAttribute('aria-busy',String(mfaBackupBusy));
 }
 async function configureBackupMfa(){

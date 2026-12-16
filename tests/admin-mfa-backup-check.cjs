@@ -59,10 +59,9 @@ async function scenario(browser,mode,width){
   await page.locator('#app').waitFor({state:'visible',timeout:20000});
   const button=page.locator('#adminBackupMfa');
   if(mode==='nonadmin'){assert(await button.evaluate(b=>b.hidden));assert.equal(enrollments,0);return;}
-  if(!(await button.isVisible()))await page.locator('#accountToggle').click();
   await button.waitFor({state:'visible'});assert(await button.isEnabled());
-  const menuOverflow=await page.locator('#accountActions').evaluate(e=>{const r=e.getBoundingClientRect();return Math.max(0,e.scrollWidth-e.clientWidth,r.right-innerWidth,-r.left);});
-  assert(menuOverflow<=1,'account menu overflow '+menuOverflow);
+  const menuOverflow=await page.locator('#adminSecurityActions').evaluate(e=>{const r=e.getBoundingClientRect();return Math.max(0,e.scrollWidth-e.clientWidth,r.right-innerWidth,-r.left);});
+  assert(menuOverflow<=1,'admin security action overflow '+menuOverflow);
   await button.click();
   const dialog=page.locator('#tmtAdminMfa');
   if(mode==='existing'){
