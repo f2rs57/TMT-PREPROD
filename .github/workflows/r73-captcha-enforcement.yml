@@ -1,0 +1,27 @@
+name: PREPROD CAPTCHA enforcement check
+on:
+  push:
+    branches: [diagnostic/r73-captcha-enforcement]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          node <<'NODE'
+          const vm=require('node:vm'),fs=require('node:fs');
+          const self={};vm.runInNewContext(fs.readFileSync('preprod-config.js','utf8'),{self,URL,atob});
+          const c=self.TMTPreprod;
+          if(!c.valid||c.base!=='https://extzlmrdendohfsyutbl.supabase.co'||!c.key.startsWith('sb_publishable_'))throw Error('PREPROD only');
+          (async()=>{
+            const r=await fetch(c.base+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify({email:'captcha-enforcement-fixture@example.invalid',password:'invalid-fixture-no-account'}),signal:AbortSignal.timeout(20000)});
+            const j=await r.json();console.log(JSON.stringify({status:r.status,code:j.code??null}));
+            if(r.status!==400||j.code!=='captcha_failed')throw Error('Mandatory CAPTCHA not demonstrated');
+            console.log('PASS: password authentication without token rejected before credential validation');
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
