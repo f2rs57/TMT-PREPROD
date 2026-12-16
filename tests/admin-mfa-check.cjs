@@ -6,17 +6,17 @@ const jwt=aal=>[{alg:'HS256',typ:'JWT'},{sub:account,iss:API+'/auth/v1',exp:expi
 const f={id:factor,status:'verified',factor_type:'totp',friendly_name:'Synthetic authenticator'},user=factors=>({id:account,is_anonymous:false,factors});
 const session=aal=>({access_token:jwt(aal),refresh_token:'fixture-refresh-'+aal,expires_at:expires,user:user(aal==='aal2'?[f]:[])});
 async function scenario(browser,mode,width){
- let verified=mode==='challenge',pending=mode==='replace',attempts=0,enrollments=0,deleted=0,unexpected=[],errors=[];
+ let verified=mode==='challenge',pending=mode==='replace',attempts=0,enrollments=0,deleted=0,passwordPosts=0,unexpected=[],errors=[];
  const existing=mode==='resume';
  const ctx=await browser.newContext({viewport:{width,height:800},serviceWorkers:'allow',locale:'fr-FR',reducedMotion:'reduce',...(existing?{storageState:{cookies:[],origins:[{origin:new URL(HOME).origin,localStorage:[{name:key,value:JSON.stringify(session('aal1'))},{name:'r74-fixture-sentinel',value:'preserve'}]}]}}:{})});
  await ctx.addInitScript(()=>{if(window===window.top){localStorage.setItem('tmt-preprod:testabc:v1:ui-language','fr');Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async v=>{if(v!=='ABCDEFGHIJKLMNOP')throw Error('Unexpected fixture');window.fixtureCopied=true;}}});const d=Object.getOwnPropertyDescriptor(Navigator.prototype,'serviceWorker');if(d?.configurable)delete Navigator.prototype.serviceWorker;}});
  await ctx.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url()),headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,DELETE,OPTIONS'},json=(v,status=200)=>route.fulfill({json:v,status,headers});
-  if(u.href==='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit')return route.fulfill({contentType:'application/javascript',body:"window.turnstile={ready:f=>f(),render:(host,opts)=>{queueMicrotask(()=>opts.callback('fixture-captcha'));return 'fixture-widget'},remove:()=>{}};"});
+  if(u.href==='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit')return route.fulfill({contentType:'application/javascript',body:"window.fixtureCaptchaRenders=0;window.turnstile={ready:f=>f(),render:(host,opts)=>{const n=++window.fixtureCaptchaRenders;queueMicrotask(()=>{if("+String(mode==='enroll')+"&&n===1)opts['error-callback']('200500');else opts.callback('fixture-captcha')});return 'fixture-widget-'+n},remove:()=>{}};"});
   if(u.origin===API){
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
    const p=u.pathname;
-   if(p==='/auth/v1/token'){assert.equal(req.postDataJSON().gotrue_meta_security.captcha_token,'fixture-captcha');return json(session('aal1'));}
+   if(p==='/auth/v1/token'){passwordPosts++;assert.equal(req.postDataJSON().gotrue_meta_security.captcha_token,'fixture-captcha');return json(session('aal1'));}
    if(p==='/auth/v1/user')return json(user(verified?[f]:pending?[{id:id(4),status:'unverified',factor_type:'totp',friendly_name:'TMT PREPROD fixture'}]:[]));
    if(p==='/auth/v1/factors/'+id(4)&&req.method()==='DELETE'){assert(pending);pending=false;deleted++;return json({id:id(4)});}
    if(p==='/auth/v1/factors'){enrollments++;assert.equal(req.postDataJSON().factor_type,'totp');return json({id:factor,totp:{secret:'ABCDEFGHIJKLMNOP',qr_code:mode==='replace'?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100"/></svg>'):'<?xml version="1.0"?>\n<!-- provider SVG -->\n<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100"/></svg>'}});}
@@ -45,7 +45,7 @@ async function scenario(browser,mode,width){
   await page.locator('#loginForm').waitFor({state:'visible',timeout:20000});
   if(existing){assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).access_token,key),jwt('aal1'));assert.equal(await page.evaluate(()=>localStorage.getItem('r74-fixture-sentinel')),'preserve');assert(!(await page.locator('#app').isVisible()));}
   await page.locator('#email').fill('fixture@example.invalid');await page.locator('#password').fill('fixture-password');await page.locator('#loginSubmit').click();
-  const dialog=page.locator('#tmtAdminMfa');await dialog.waitFor({state:'visible',timeout:15000});assert.equal(await page.evaluate(()=>TMTI18n.lang),'fr');
+  const dialog=page.locator('#tmtAdminMfa');await dialog.waitFor({state:'visible',timeout:15000});assert.equal(await page.evaluate(()=>TMTI18n.lang),'fr');assert.equal(passwordPosts,1);assert.equal(await page.evaluate(()=>window.fixtureCaptchaRenders),mode==='enroll'?2:1);
   if(!existing)assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
   assert(!(await page.locator('#app').isVisible()));
   if(mode==='cancel'){await dialog.getByRole('button',{name:'Annuler',exact:true}).click();await dialog.waitFor({state:'detached'});assert.equal(enrollments,0);assert.equal(attempts,0);assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);}

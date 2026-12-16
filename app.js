@@ -376,28 +376,31 @@ async function request(path,{method='GET',body,token,prefer,auth=false}={}){
 const TMTAuthCaptcha=(()=>{
  const sitekey='0x4AAAAAAGzAXePKzXdRKTc1';
  const labels={
- fr:['Vérification de sécurité','Vérification anti-robots en cours…','Annuler','Vérification annulée. Réessaie pour te connecter.','Vérification indisponible ou expirée. Réessaie.'],
- en:['Security check','Checking that you are not a bot…','Cancel','Verification cancelled. Try again to sign in.','Verification unavailable or expired. Try again.'],
- de:['Sicherheitsprüfung','Bot-Prüfung läuft…','Abbrechen','Prüfung abgebrochen. Versuche es erneut.','Prüfung nicht verfügbar oder abgelaufen. Versuche es erneut.'],
- it:['Verifica di sicurezza','Verifica anti-bot in corso…','Annulla','Verifica annullata. Riprova ad accedere.','Verifica non disponibile o scaduta. Riprova.'],
- es:['Verificación de seguridad','Verificación antirobots en curso…','Cancelar','Verificación cancelada. Inténtalo de nuevo.','Verificación no disponible o caducada. Inténtalo de nuevo.'],
- pl:['Weryfikacja bezpieczeństwa','Trwa weryfikacja antybotowa…','Anuluj','Weryfikacja anulowana. Spróbuj ponownie.','Weryfikacja niedostępna lub wygasła. Spróbuj ponownie.']};
+ fr:['Vérification de sécurité','Vérification anti-robots en cours…','Annuler','Vérification annulée. Réessaie pour te connecter.','Vérification indisponible ou expirée. Réessaie.','Nouvelle tentative de vérification anti-robots…'],
+ en:['Security check','Checking that you are not a bot…','Cancel','Verification cancelled. Try again to sign in.','Verification unavailable or expired. Try again.','Retrying the security check…'],
+ de:['Sicherheitsprüfung','Bot-Prüfung läuft…','Abbrechen','Prüfung abgebrochen. Versuche es erneut.','Prüfung nicht verfügbar oder abgelaufen. Versuche es erneut.','Bot-Prüfung wird wiederholt…'],
+ it:['Verifica di sicurezza','Verifica anti-bot in corso…','Annulla','Verifica annullata. Riprova ad accedere.','Verifica non disponibile o scaduta. Riprova.','Nuovo tentativo di verifica anti-bot…'],
+ es:['Verificación de seguridad','Verificación antirobots en curso…','Cancelar','Verificación cancelada. Inténtalo de nuevo.','Verificación no disponible o caducada. Inténtalo de nuevo.','Reintentando la verificación antirobots…'],
+ pl:['Weryfikacja bezpieczeństwa','Trwa weryfikacja antybotowa…','Anuluj','Weryfikacja anulowana. Spróbuj ponownie.','Weryfikacja niedostępna lub wygasła. Spróbuj ponownie.','Ponawianie weryfikacji antybotowej…']};
  let loading=null,active=false;
  const words=()=>labels[TMTI18n.lang]||labels.en;
  const failure=(cancel=false)=>Object.assign(Error(words()[cancel?3:4]),{code:cancel?'tmt_captcha_cancelled':'tmt_captcha_unavailable'});
+ // Wait for the provider's readiness callback even if its API is already present.
  function load(){
-  if(window.turnstile?.render)return Promise.resolve(window.turnstile);
   if(loading)return loading;
   loading=new Promise((resolve,reject)=>{
-   const script=document.createElement('script');let done=false;
-   const finish=(ok)=>{if(done)return;done=true;clearTimeout(timer);script.onload=script.onerror=null;if(ok&&window.turnstile?.render)resolve(window.turnstile);else{script.remove();reject(failure());}};
+   let script=null,done=false;
+   const finish=ok=>{if(done)return;done=true;clearTimeout(timer);if(script)script.onload=script.onerror=null;if(ok&&window.turnstile?.render)resolve(window.turnstile);else{script?.remove();reject(failure());}};
    const timer=setTimeout(()=>finish(false),15000);
-   script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.referrerPolicy='no-referrer';
-   script.onload=()=>{try{if(window.turnstile?.ready)window.turnstile.ready(()=>finish(true));else finish(true);}catch{finish(false);}};
-   script.onerror=()=>finish(false);document.head.append(script);
+   const ready=()=>{try{if(window.turnstile?.ready)window.turnstile.ready(()=>finish(true));else finish(true);}catch{finish(false);}};
+   if(window.turnstile?.render){ready();return;}
+   script=document.createElement('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.referrerPolicy='no-referrer';
+   script.onload=ready;script.onerror=()=>finish(false);document.head.append(script);
   }).finally(()=>{loading=null;});
   return loading;
  }
+ const safeCode=value=>/^[0-9]{6}$/.test(String(value??''))?String(value):'';
+ const retryableCode=code=>!code||/^(300|600)[0-9]{3}$/.test(code)||['110600','110620','200500'].includes(code);
  async function verify(action){
   if(localDemo||!prodHost()||!navigator.onLine||active)throw failure();
   active=true;
@@ -409,21 +412,37 @@ const TMTAuthCaptcha=(()=>{
   dialog.append(title,status,host,privacy,cancel);document.body.append(dialog);
   try{
    return await new Promise((resolve,reject)=>{
-    let settled=false,api=null,widget=null,timer;
-    const finish=(value,error)=>{if(settled)return;settled=true;clearTimeout(timer);if(widget!==null)try{api.remove(widget)}catch{};if(error)reject(error);else resolve(value);};
+    // One fresh provider retry per user action; no automatic retry of an Auth HTTP request.
+    let settled=false,api=null,widget=null,timer,retryTimer,attempts=0,generation=0;
+    const remove=id=>{if(id!==null)try{api.remove(id)}catch{}};
+    const retire=()=>{generation++;const previous=widget;widget=null;remove(previous);};
+    const finish=(value,error)=>{if(settled)return;settled=true;clearTimeout(timer);clearTimeout(retryTimer);retire();if(error)reject(error);else resolve(value);};
+    const current=g=>!settled&&generation===g;
+    const retry=(g,stage,code,allowed)=>{
+     if(!current(g))return;
+     // Diagnostics are limited to a fixed stage and a numeric provider error code.
+     console.warn('TMT CAPTCHA:',stage,code||'code absent');
+     if(allowed&&attempts<2&&navigator.onLine){retire();status.textContent=w[5];retryTimer=setTimeout(run,1200);return;}
+     finish(null,failure());
+    };
+    function run(){
+     if(settled)return;if(!navigator.onLine){finish(null,failure());return;}
+     const g=++generation;attempts++;status.textContent=w[1];
+     load().then(t=>{
+      if(!current(g))return;api=t;
+      try{
+       const id=api.render(host,{sitekey,action,theme:'auto',size:'flexible',appearance:'interaction-only',retry:'never','refresh-expired':'never','refresh-timeout':'never',language:'auto','response-field':false,
+        callback:value=>{if(!current(g))return;if(typeof value!=='string'||!value||value.length>2048)retry(g,'invalid-response','',false);else finish(value);},
+        'error-callback':value=>{const code=safeCode(value);retry(g,'widget-error',code,retryableCode(code));return true;},'expired-callback':()=>retry(g,'expired','',true),'timeout-callback':()=>retry(g,'interaction-timeout','',true),'unsupported-callback':()=>retry(g,'unsupported','',false)});
+       if(current(g))widget=id;else remove(id);
+      }catch{retry(g,'render-error','',true);}
+     },()=>retry(g,'script-unavailable','',true));
+    }
     cancel.onclick=()=>finish(null,failure(true));dialog.addEventListener('cancel',e=>{e.preventDefault();finish(null,failure(true));});
     dialog.addEventListener('close',()=>finish(null,failure(true)));
     timer=setTimeout(()=>finish(null,failure()),120000);
     try{dialog.showModal();cancel.focus();}catch{finish(null,failure());return;}
-    load().then(t=>{
-     if(settled)return;api=t;
-     try{
-      widget=api.render(host,{sitekey,action,theme:'auto',size:'flexible',appearance:'interaction-only',retry:'never','refresh-expired':'never','refresh-timeout':'never',language:'auto',
-       callback:value=>{if(typeof value!=='string'||!value||value.length>2048)finish(null,failure());else finish(value);},
-       'error-callback':()=>{finish(null,failure());return true;},'expired-callback':()=>finish(null,failure()),'timeout-callback':()=>finish(null,failure()),'unsupported-callback':()=>finish(null,failure())});
-      if(settled&&widget!==null)try{api.remove(widget)}catch{}
-     }catch{finish(null,failure());}
-    },()=>finish(null,failure()));
+    run();
    });
   }finally{if(dialog.open)dialog.close();dialog.remove();active=false;if(prior?.isConnected)try{prior.focus()}catch{}}
  }
