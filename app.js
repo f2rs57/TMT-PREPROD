@@ -526,6 +526,20 @@ const TMTAdminMfa=(()=>{
   const p=await prepare(j);if(p.skip)return j;
   const l=w(),help=h(),prior=document.activeElement,dialog=document.createElement('dialog'),title=document.createElement('h2'),description=document.createElement('p'),setup=document.createElement('button'),form=document.createElement('form'),label=document.createElement('label'),code=document.createElement('input'),submit=document.createElement('button'),cancel=document.createElement('button'),status=document.createElement('p'),factorLabel=document.createElement('label'),factor=document.createElement('select'),qr=document.createElement('img'),secret=document.createElement('p'),manual=document.createElement('button'),copy=document.createElement('button'),copyRow=document.createElement('div'),mobileHelp=document.createElement('p'),scan=document.createElement('div'),warning=document.createElement('p'),row=document.createElement('div'),actions=document.createElement('div'),pending=document.createElement('p');
   dialog.id='tmtAdminMfa';dialog.setAttribute('aria-labelledby','tmtAdminMfaTitle');
+  // Same viewport-offset compensation as TMT's guide and pairing popovers.
+  let frame=0;const viewport=window.visualViewport;
+  function place(){
+   if(!dialog.open)return;
+   const vw=Math.min(innerWidth,viewport?.width||innerWidth),vh=Math.min(innerHeight,viewport?.height||innerHeight);
+   const x=viewport?.offsetLeft||0,y=viewport?.offsetTop||0,width=Math.max(0,Math.min(440,vw-24));
+   dialog.style.width=width+'px';dialog.style.maxHeight=Math.max(0,vh-24)+'px';dialog.style.margin='0';dialog.style.right='auto';dialog.style.bottom='auto';
+   const left=x+(vw-width)/2;dialog.style.left=left+'px';
+   const top=y+Math.max(12,(vh-dialog.getBoundingClientRect().height)/2);dialog.style.top=top+'px';
+   const rect=dialog.getBoundingClientRect();dialog.style.left=(left+left-rect.left)+'px';dialog.style.top=(top+top-rect.top)+'px';
+  }
+  function schedulePlace(){if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;place();});}
+  const focusControl=control=>{try{control.focus({preventScroll:true});}catch{control.focus();}place();schedulePlace();};
+  const observer=new ResizeObserver(schedulePlace);
   title.id='tmtAdminMfaTitle';title.textContent=l[0];description.className='mfa-description';description.textContent=p.factors.length?help[6]:help[0];setup.type='button';setup.className='primary';setup.textContent=p.pending.length?help[3]:l[7];setup.hidden=!!p.factors.length;
   pending.className='mfa-pending';pending.textContent=help[4];pending.hidden=!!p.factors.length||!p.pending.length;
   factorLabel.textContent=l[8];factor.id='tmtMfaFactor';factorLabel.htmlFor=factor.id;factorLabel.hidden=factor.hidden=p.factors.length<2;
@@ -539,7 +553,7 @@ const TMTAdminMfa=(()=>{
    let busy=false,done=false,enrolled=null;
    const locked=v=>{busy=v;setup.disabled=submit.disabled=cancel.disabled=factor.disabled=code.disabled=manual.disabled=copy.disabled=v;};
    const finish=(value,error)=>{if(done)return;done=true;code.value='';secret.textContent='';qr.removeAttribute('src');error?reject(error):resolve(value);};
-   manual.onclick=()=>{if(!enrolled||busy)return;const open=secret.hidden;secret.textContent=open?enrolled.totp.secret:'';secret.hidden=!open;manual.textContent=open?help[2]:help[1];manual.setAttribute('aria-expanded',String(open));};
+   manual.onclick=()=>{if(!enrolled||busy)return;const open=secret.hidden;secret.textContent=open?enrolled.totp.secret:'';secret.hidden=!open;manual.textContent=open?help[2]:help[1];manual.setAttribute('aria-expanded',String(open));place();schedulePlace();};
    copy.onclick=async()=>{if(!enrolled||busy||done)return;try{if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable');await navigator.clipboard.writeText(enrolled.totp.secret);if(!done)status.textContent=m()[2];}catch{if(done)return;if(secret.hidden)manual.click();status.textContent=m()[3];try{const selection=window.getSelection(),range=document.createRange();range.selectNodeContents(secret);selection.removeAllRanges();selection.addRange(range);}catch{}}};
    cancel.onclick=()=>{if(!busy)finish(null,cancelled());};
    dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy)finish(null,cancelled());});
@@ -549,11 +563,11 @@ const TMTAdminMfa=(()=>{
     const image=qrImage(enrolled.totp.qr_code);
     qr.onerror=()=>{qr.hidden=true;qr.removeAttribute('src');status.textContent=help[5];};
     if(image){qr.src=image;qr.hidden=false;}else status.textContent=help[5];
-    form.hidden=false;locked(false);code.focus();
+    form.hidden=false;locked(false);focusControl(code);
    }catch{status.textContent=l[6];locked(false);setup.disabled=true;}};
-   form.onsubmit=async e=>{e.preventDefault();if(busy||done||!form.reportValidity())return;const value=code.value;locked(true);status.textContent='';try{const v=await verify(j,enrolled?.id||factor.value,value);finish(v,null);}catch{code.value='';status.textContent=l[6];locked(false);code.focus();}};
-   try{dialog.showModal();(p.factors.length?code:setup).focus();}catch{finish(null,fail());}
-  });}finally{code.value='';secret.textContent='';qr.removeAttribute('src');if(dialog.open)dialog.close();dialog.remove();if(prior?.isConnected)try{prior.focus()}catch{}}
+   form.onsubmit=async e=>{e.preventDefault();if(busy||done||!form.reportValidity())return;const value=code.value;locked(true);status.textContent='';try{const v=await verify(j,enrolled?.id||factor.value,value);finish(v,null);}catch{code.value='';status.textContent=l[6];locked(false);focusControl(code);}};
+   try{dialog.showModal();focusControl(p.factors.length?code:setup);observer.observe(dialog);window.addEventListener('resize',schedulePlace);window.addEventListener('scroll',schedulePlace,{passive:true});viewport?.addEventListener('resize',schedulePlace);viewport?.addEventListener('scroll',schedulePlace);}catch{finish(null,fail());}
+  });}finally{observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener('resize',schedulePlace);window.removeEventListener('scroll',schedulePlace);viewport?.removeEventListener('resize',schedulePlace);viewport?.removeEventListener('scroll',schedulePlace);code.value='';secret.textContent='';qr.removeAttribute('src');if(dialog.open)dialog.close();dialog.remove();if(prior?.isConnected)try{prior.focus()}catch{}}
  }
  return Object.freeze({complete,prepare,enroll,verify,isAal2});
 })();
