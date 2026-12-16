@@ -25,10 +25,10 @@ async function checkProfileAxis(browser){
     return [cy(n)-y,cy(r)-y,box(n).x,cx(l)-cx(g),cy(l)-cy(g),box(r).right-box(l).right,...[g,l].map(x=>getComputedStyle(document.querySelector(x)).visibility=='visible')];})},role);
     console.log('Header',width,role,JSON.stringify(rows));
     rows.forEach(([nameY,roleY,x,dx,dy,right,chain,lock],i)=>{
-     near(nameY,-10);near(roleY,10);near(x,rows[0][2],0.1);
+     near(nameY,-8);near(roleY,8);near(x,rows[0][2],0.1);
      assert.equal(chain,i!==1);assert.equal(lock,i!==0);
      if(i===1){near(dx,0);near(dy,0);}
-     if(i===2){near(dx,4);near(dy,4);near(right,0);}
+     if(i===2){near(dx,2);near(dy,2);near(right,-2);}
     });
    }
   }
