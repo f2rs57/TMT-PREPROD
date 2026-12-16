@@ -1,7 +1,7 @@
 name: PREPROD browser acceptance
 on:
   push:
-    branches: [main, recette-pwa-isolation-20261214, recette/r73-auth-turnstile]
+    branches: [main, recette-pwa-isolation-20261214, recette/r73-auth-turnstile, recette/r74-admin-mfa]
     paths:
       - '.github/workflows/preprod-browser.yml'
       - 'tests/**'
@@ -33,3 +33,7 @@ jobs:
       - name: Independent full Chromium PWA (no API simulation)
         if: always()
         run: node tests/browser-check.cjs --pwa-only
+
+      - name: Administrator MFA (synthetic Auth and real Chromium UI)
+        if: always()
+        run: node tests/admin-mfa-check.cjs
