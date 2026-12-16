@@ -438,6 +438,79 @@ async function auth(path,body,preparedCaptcha=null){
  try{return await request('/auth/v1/'+path,{method:'POST',body});}
  catch(e){if(e?.status===400&&e.code==='captcha_failed'&&(path==='signup'||path==='token?grant_type=password'))e.message=({fr:'Vérification anti-robots refusée. Réessaie.',en:'Bot verification rejected. Try again.',de:'Bot-Prüfung abgelehnt. Versuche es erneut.',it:'Verifica anti-bot rifiutata. Riprova.',es:'Verificación antirobots rechazada. Inténtalo de nuevo.',pl:'Weryfikacja antybotowa odrzucona. Spróbuj ponownie.'}[TMTI18n.lang]||'Bot verification rejected. Try again.');throw e;}
 }
+// R74 candidate: fresh administrator login only. Server-side enforcement is a separate release gate.
+const TMTAdminMfa=(()=>{
+ const words={
+ fr:['Double authentification','Configurer une application d’authentification','Scanne le QR code ou saisis la clé dans ton application.','Code à 6 chiffres','Vérifier','Annuler','Échec de la vérification. Vérifie le code ou reconnecte-toi.','Configurer','Sélectionner un facteur','Vérification annulée.'],
+ en:['Two-factor authentication','Set up an authenticator app','Scan the QR code or enter the key in your app.','6-digit code','Verify','Cancel','Verification failed. Check the code or sign in again.','Set up','Select a factor','Verification cancelled.'],
+ de:['Zwei-Faktor-Authentifizierung','Authenticator-App einrichten','Scanne den QR-Code oder gib den Schlüssel in der App ein.','6-stelliger Code','Prüfen','Abbrechen','Prüfung fehlgeschlagen. Code prüfen oder erneut anmelden.','Einrichten','Faktor auswählen','Prüfung abgebrochen.'],
+ it:['Autenticazione a due fattori','Configura un’app di autenticazione','Scansiona il QR o inserisci la chiave nell’app.','Codice a 6 cifre','Verifica','Annulla','Verifica fallita. Controlla il codice o accedi di nuovo.','Configura','Seleziona un fattore','Verifica annullata.'],
+ es:['Autenticación de dos factores','Configura una aplicación de autenticación','Escanea el QR o introduce la clave en la aplicación.','Código de 6 dígitos','Verificar','Cancelar','Verificación fallida. Comprueba el código o vuelve a iniciar sesión.','Configurar','Seleccionar un factor','Verificación cancelada.'],
+ pl:['Uwierzytelnianie dwuskładnikowe','Skonfiguruj aplikację uwierzytelniającą','Zeskanuj kod QR lub wpisz klucz w aplikacji.','Kod 6-cyfrowy','Zweryfikuj','Anuluj','Weryfikacja nieudana. Sprawdź kod lub zaloguj się ponownie.','Skonfiguruj','Wybierz składnik','Weryfikacja anulowana.']};
+ const w=()=>words[TMTI18n.lang]||words.en;
+ const fail=()=>Error(w()[6]),cancelled=()=>Error(w()[9]);
+ const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(x);
+ function claims(t){try{const p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(p.padEnd(Math.ceil(p.length/4)*4,'=')));}catch{return {};}}
+ const isAal2=(t,id)=>{const c=claims(t);return c.aal==='aal2'&&c.sub===id&&c.iss===BASE+'/auth/v1'&&Number.isFinite(c.exp)&&c.exp>Date.now()/1000;};
+ const call=(j,path,body)=>request('/auth/v1/'+path,{method:body===undefined?'GET':'POST',body,token:j.access_token});
+ async function prepare(j){
+  if(localDemo||!prodHost()||!navigator.onLine||!j?.access_token||!uuid(j?.user?.id))throw fail();
+  if(j.user.is_anonymous===true)return {skip:true};
+  const admin=await request('/rest/v1/rpc/t9a_is_admin',{method:'POST',body:{},token:j.access_token});
+  if(admin===false)return {skip:true};
+  if(admin!==true)throw fail();
+  const user=await call(j,'user');if(user?.id!==j.user.id||user.is_anonymous===true)throw fail();
+  if(isAal2(j.access_token,user.id))return {skip:true};
+  if(user.factors!=null&&!Array.isArray(user.factors))throw fail();
+  const all=user.factors||[],verified=all.filter(f=>f.status==='verified');
+  const factors=verified.filter(f=>f.factor_type==='totp'&&uuid(f.id));
+  if(verified.length&&!factors.length)throw fail();
+  return {skip:false,factors,unverified:all.filter(f=>f.status==='unverified').length};
+ }
+ async function enroll(j){
+  const f=await call(j,'factors',{factor_type:'totp',friendly_name:'TMT PREPROD '+new Date().toISOString(),issuer:'TMT PREPROD'});
+  if(!uuid(f?.id)||typeof f?.totp?.secret!=='string'||!/^[A-Z2-7]{16,128}={0,6}$/i.test(f.totp.secret))throw fail();
+  return f;
+ }
+ async function verify(j,id,code){
+  if(!uuid(id)||!/^\d{6}$/.test(code))throw fail();
+  const c=await call(j,'factors/'+id+'/challenge',{});
+  if(!uuid(c?.id))throw fail();
+  const v=await call(j,'factors/'+id+'/verify',{challenge_id:c.id,code});
+  if(!v?.access_token||typeof v.refresh_token!=='string'||!v.refresh_token||v.user?.id!==j.user.id||!isAal2(v.access_token,j.user.id))throw fail();
+  const user=await call(v,'user');
+  if(user?.id!==j.user.id||user.is_anonymous===true||!Array.isArray(user.factors)||!user.factors.some(f=>f.id===id&&f.status==='verified'&&f.factor_type==='totp'))throw fail();
+  return {...v,user};
+ }
+ async function complete(j){
+  const p=await prepare(j);if(p.skip)return j;
+  const l=w(),prior=document.activeElement,dialog=document.createElement('dialog'),title=document.createElement('h2'),description=document.createElement('p'),setup=document.createElement('button'),form=document.createElement('form'),label=document.createElement('label'),code=document.createElement('input'),submit=document.createElement('button'),cancel=document.createElement('button'),status=document.createElement('p'),factorLabel=document.createElement('label'),factor=document.createElement('select'),qr=document.createElement('img'),secret=document.createElement('p');
+  dialog.id='tmtAdminMfa';dialog.setAttribute('aria-labelledby','tmtAdminMfaTitle');dialog.style.width='min(380px,calc(100vw - 24px))';dialog.style.maxWidth='calc(100vw - 24px)';dialog.style.boxSizing='border-box';
+  title.id='tmtAdminMfaTitle';title.textContent=l[0];description.textContent=p.factors.length?l[3]:l[1];setup.type='button';setup.textContent=l[7];setup.hidden=!!p.factors.length;
+  factorLabel.textContent=l[8];factor.id='tmtMfaFactor';factorLabel.htmlFor=factor.id;factorLabel.hidden=factor.hidden=p.factors.length<2;
+  for(const [i,f] of p.factors.entries()){const o=document.createElement('option');o.value=f.id;o.textContent=f.friendly_name||('TOTP '+(i+1));factor.append(o);}
+  qr.hidden=true;qr.alt=l[2];qr.style.width='min(200px,100%)';secret.hidden=true;secret.style.overflowWrap='anywhere';secret.style.userSelect='all';
+  label.textContent=l[3];code.id='tmtMfaCode';label.htmlFor=code.id;code.type='text';code.inputMode='numeric';code.autocomplete='one-time-code';code.maxLength=6;code.pattern='[0-9]{6}';code.required=true;
+  submit.type='submit';submit.textContent=l[4];cancel.type='button';cancel.textContent=l[5];status.setAttribute('role','status');form.hidden=!p.factors.length;
+  form.append(label,code,submit);dialog.append(title,description,setup,qr,secret,factorLabel,factor,form,status,cancel);document.body.append(dialog);
+  try{return await new Promise((resolve,reject)=>{
+   let busy=false,done=false,enrolled=null;
+   const locked=v=>{busy=v;setup.disabled=submit.disabled=cancel.disabled=factor.disabled=code.disabled=v;};
+   const finish=(value,error)=>{if(done)return;done=true;code.value='';secret.textContent='';qr.removeAttribute('src');error?reject(error):resolve(value);};
+   cancel.onclick=()=>{if(!busy)finish(null,cancelled());};
+   dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy)finish(null,cancelled());});
+   dialog.addEventListener('close',()=>finish(null,cancelled()));
+   setup.onclick=async()=>{if(busy||done||enrolled)return;locked(true);status.textContent='';try{
+    enrolled=await enroll(j);if(done)return;setup.hidden=true;description.textContent=l[2];secret.textContent=enrolled.totp.secret;secret.hidden=false;
+    const svg=enrolled.totp.qr_code;if(typeof svg==='string'&&svg.length<100000&&/^\s*<svg[\s>]/i.test(svg)){qr.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);qr.hidden=false;}
+    form.hidden=false;locked(false);code.focus();
+   }catch{status.textContent=l[6];locked(false);setup.disabled=true;}};
+   form.onsubmit=async e=>{e.preventDefault();if(busy||done||!form.reportValidity())return;const value=code.value;locked(true);status.textContent='';try{const v=await verify(j,enrolled?.id||factor.value,value);finish(v,null);}catch{code.value='';status.textContent=l[6];locked(false);code.focus();}};
+   try{dialog.showModal();(p.factors.length?code:setup).focus();}catch{finish(null,fail());}
+  });}finally{code.value='';secret.textContent='';qr.removeAttribute('src');if(dialog.open)dialog.close();dialog.remove();if(prior?.isConnected)try{prior.focus()}catch{}}
+ }
+ return Object.freeze({complete,prepare,enroll,verify});
+})();
 async function acceptSession(j){if(!j?.access_token||!j?.user?.id)throw Error(TMTI18n.t("Session non reçue"));storeSession({...j,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)});if(!dynamicDemo)await initRecovery();loadLocal()}
 async function token(){if(localDemo)throw Error(TMTI18n.t("Mode démonstration : aucun jeton serveur."));if(!session)throw Error(TMTI18n.t("Connexion requise"));const refresh=async()=>{const saved=read(sessionKey,null);if(!saved||saved.user.id!==session.user.id)throw Error(TMTI18n.t("Session modifiée dans un autre onglet"));session=saved;if(session.expires_at>Date.now()/1000+60)return session.access_token;const j=await auth('token?grant_type=refresh_token',{refresh_token:session.refresh_token});if(j.user.id!==session.user.id)throw Error(TMTI18n.t("Identité inattendue"));storeSession({...j,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)});return session.access_token};return navigator.locks?navigator.locks.request(prefix+'refresh',refresh):refresh()}
 async function api(path,method='GET',body,prefer){return request('/rest/v1/'+path,{method,body,prefer,token:await token()})}
@@ -1215,7 +1288,7 @@ function loginFeedback(message=''){const e=$('loginFeedback');e.textContent=mess
 $('loginForm').onsubmit=async e=>{
  e.preventDefault();if(loggingIn||!$('loginForm').reportValidity())return;
  loggingIn=true;updateFormButtons();loginFeedback(TMTI18n.t('Connexion en cours…'));notify('');
- try{const j=await auth('token?grant_type=password',{email:$('email').value.trim(),password:$('password').value});$('password').value='';$('email').value='';await acceptSession(j);await reload();loginFeedback();}
+ try{const j=await auth('token?grant_type=password',{email:$('email').value.trim(),password:$('password').value});$('password').value='';$('email').value='';const verified=await TMTAdminMfa.complete(j);await acceptSession(verified);await reload();loginFeedback();}
  catch(error){loginFeedback(error.message||String(error));}
  finally{loggingIn=false;updateFormButtons();}
 };
