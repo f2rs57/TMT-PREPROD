@@ -328,7 +328,7 @@ async function offlineShellReady(){
  return new Promise(resolve=>{
   const c=new MessageChannel(),finish=state=>{clearTimeout(timer);c.port1.close();resolve(state);};
   const timer=setTimeout(()=>finish('unavailable'),2500);
-  c.port1.onmessage=e=>finish(e.data?.ready===true&&e.data.release==='0.18.1-preprod-20261216-r80'?'ready':'unavailable');
+  c.port1.onmessage=e=>finish(e.data?.ready===true&&e.data.release===document.querySelector('meta[name="tmt-release"]')?.content?'ready':'unavailable');
   try{sw.postMessage({type:'TMT_OFFLINE_READY'},[c.port2]);}catch{finish('unavailable');}
  });
 }
