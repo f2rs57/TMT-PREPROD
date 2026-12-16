@@ -1,7 +1,7 @@
 name: PREPROD browser acceptance
 on:
   push:
-    branches: [main, recette-pwa-isolation-20261214, recette/r73-auth-turnstile, recette/r74-admin-mfa]
+    branches: [main, recette-pwa-isolation-20261214, recette/r73-auth-turnstile, recette/r74-admin-mfa, recette/r75-mfa-dialog]
     paths:
       - '.github/workflows/preprod-browser.yml'
       - 'tests/**'
