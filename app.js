@@ -600,7 +600,7 @@ function syncBackupMfaButton(){
  const control=$('adminBackupMfa');control.textContent=TMTAdminMfa.backupLabel();control.hidden=!backupMfaAvailable();
  control.disabled=mfaBackupBusy||!navigator.onLine||!navigator.locks||!session||!TMTAdminMfa.isAal2(session.access_token,session.user.id,false);control.setAttribute('aria-busy',String(mfaBackupBusy));
 }
-$('adminBackupMfa').onclick=()=>action(async()=>{
+async function configureBackupMfa(){
  if(mfaBackupBusy||!backupMfaAvailable()||!navigator.onLine||!navigator.locks)return;
  const account=session.user.id;mfaBackupBusy=true;syncBackupMfaButton();
  try{
@@ -623,7 +623,7 @@ $('adminBackupMfa').onclick=()=>action(async()=>{
   });
   notify(TMTAdminMfa.backupSuccess());
  }finally{mfaBackupBusy=false;syncBackupMfaButton();if($('adminBackupMfa').getClientRects().length)$('adminBackupMfa').focus();else if($('accountToggle').getClientRects().length)$('accountToggle').focus();}
-});
+}
 function adminAssuranceRequired(s){return !!s&&(mfaAdminAccount===s.user?.id||data?.admin===true);}
 function reauthAdmin(){
  // Preserve all persistent account data. Never remove the old session or queue here.
@@ -1424,6 +1424,7 @@ function renderDemoList(){ $('legacyDemoManagement').hidden=true; $('demoList').
 async function copyDemoLink(url){if(!url)throw Error(TMTI18n.t("Lien indisponible : renouvelle-le."));try{await navigator.clipboard.writeText(url);notify(TMTI18n.t("Lien de démonstration copié."));}catch{if(localDemo){notify(TMTI18n.t("Copie manuellement cette adresse : ")+url);return;}if(new URL(url,location.href).hash.includes('sandbox=')){window.prompt(TMTI18n.t("Copie manuellement le lien sélectionné."),url);return;}const input=$('demoLink');if(input.value!==url){input.value=url;$('demoResultLabel').textContent=TMTI18n.t("Lien de démonstration");$('demoResult').hidden=false;}input.focus();input.select();notify(TMTI18n.t("Copie manuellement le lien sélectionné."));}}
 $('copyDemo').onclick=()=>action(()=>copyDemoLink($('demoLink').value));
 function loginFeedback(message=''){const e=$('loginFeedback');e.textContent=message;e.hidden=!message;}
+$('adminBackupMfa').onclick=()=>action(configureBackupMfa);
 $('loginForm').onsubmit=async e=>{
  e.preventDefault();if(loggingIn||!$('loginForm').reportValidity())return;
  loggingIn=true;updateFormButtons();loginFeedback(TMTI18n.t('Connexion en cours…'));notify('');
