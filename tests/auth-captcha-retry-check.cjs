@@ -25,7 +25,7 @@ function fixture(mode){
    if(mode==='unsupported'){opts['unsupported-callback']();return;}
    if(mode==='invalid'){opts.callback('');return;}
    if(mode==='persistent'){opts['error-callback']('600010');return;}
-   if(mode==='cancel'&&attempt===1){opts['error-callback']('200500');dialog.children.at(-1).onclick();return;}
+   if(mode==='cancel'&&attempt===1){opts['error-callback']('200500');dialog.children.at(-1).children.at(-1).onclick();return;}
    if(mode==='transient'&&attempt===1){opts['error-callback']('200500');opts['error-callback']('200500');return;}
    if(mode==='expired'&&attempt===1){opts['expired-callback']();return;}
    if(mode==='timeout'&&attempt===1){opts['timeout-callback']();return;}

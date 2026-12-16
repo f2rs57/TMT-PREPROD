@@ -404,12 +404,26 @@ const TMTAuthCaptcha=(()=>{
  async function verify(action){
   if(localDemo||!prodHost()||!navigator.onLine||active)throw failure();
   active=true;
-  const w=words(),prior=document.activeElement,dialog=document.createElement('dialog'),title=document.createElement('h2'),status=document.createElement('p'),host=document.createElement('div'),cancel=document.createElement('button');
-  dialog.id='tmtAuthCaptcha';dialog.setAttribute('aria-labelledby','tmtAuthCaptchaTitle');dialog.style.width='min(360px, calc(100vw - 24px))';dialog.style.maxWidth='calc(100vw - 24px)';dialog.style.boxSizing='border-box';
-  title.id='tmtAuthCaptchaTitle';title.textContent=w[0];status.textContent=w[1];status.setAttribute('role','status');
-  host.style.width='100%';host.style.minWidth='0';cancel.type='button';cancel.textContent=w[2];
-  const privacy=document.createElement('a');privacy.href='https://developers.cloudflare.com/turnstile/reference/turnstile-privacy-addendum/';privacy.target='_blank';privacy.rel='noopener noreferrer';privacy.textContent='Cloudflare Turnstile — '+({fr:'Confidentialité',en:'Privacy',de:'Datenschutz',it:'Privacy',es:'Privacidad',pl:'Prywatność'}[TMTI18n.lang]||'Privacy');privacy.style.display='block';privacy.style.marginTop='8px';
-  dialog.append(title,status,host,privacy,cancel);document.body.append(dialog);
+  const w=words(),prior=document.activeElement,dialog=document.createElement('dialog'),title=document.createElement('h2'),status=document.createElement('p'),host=document.createElement('div'),cancel=document.createElement('button'),actions=document.createElement('div');
+  dialog.id='tmtAuthCaptcha';dialog.setAttribute('aria-labelledby','tmtAuthCaptchaTitle');
+  title.id='tmtAuthCaptchaTitle';title.textContent=w[0];status.className='captcha-status';status.textContent=w[1];status.setAttribute('role','status');
+  host.className='captcha-widget';actions.className='captcha-actions';cancel.type='button';cancel.textContent=w[2];
+  const privacy=document.createElement('a');privacy.href='https://developers.cloudflare.com/turnstile/reference/turnstile-privacy-addendum/';privacy.target='_blank';privacy.rel='noopener noreferrer';privacy.textContent='Cloudflare Turnstile — '+({fr:'Confidentialité',en:'Privacy',de:'Datenschutz',it:'Privacy',es:'Privacidad',pl:'Prywatność'}[TMTI18n.lang]||'Privacy');privacy.className='captcha-privacy';
+  actions.append(privacy,cancel);dialog.append(title,status,host,actions);document.body.append(dialog);
+  // Match MFA dialog geometry and recenter after asynchronous widget insertion.
+  let frame=0;const viewport=window.visualViewport;
+  function place(){
+   if(!dialog.open||typeof dialog.getBoundingClientRect!=='function')return;
+   const vw=Math.min(window.innerWidth,viewport?.width||window.innerWidth),vh=Math.min(window.innerHeight,viewport?.height||window.innerHeight);
+   if(!Number.isFinite(vw)||!Number.isFinite(vh))return;
+   const x=viewport?.offsetLeft||0,y=viewport?.offsetTop||0,width=Math.max(0,Math.min(440,vw-24));
+   dialog.style.width=width+'px';dialog.style.maxHeight=Math.max(0,vh-24)+'px';dialog.style.margin='0';dialog.style.right='auto';dialog.style.bottom='auto';
+   const left=x+(vw-width)/2;dialog.style.left=left+'px';
+   const top=y+Math.max(12,(vh-dialog.getBoundingClientRect().height)/2);dialog.style.top=top+'px';
+   const rect=dialog.getBoundingClientRect();dialog.style.left=(left+left-rect.left)+'px';dialog.style.top=(top+top-rect.top)+'px';
+  }
+  function schedulePlace(){if(typeof window.requestAnimationFrame!=='function'){place();return;}if(frame)window.cancelAnimationFrame(frame);frame=window.requestAnimationFrame(()=>{frame=0;place();});}
+  const observer=typeof window.ResizeObserver==='function'?new window.ResizeObserver(schedulePlace):null;
   try{
    return await new Promise((resolve,reject)=>{
     // One fresh provider retry per user action; no automatic retry of an Auth HTTP request.
@@ -422,29 +436,30 @@ const TMTAuthCaptcha=(()=>{
      if(!current(g))return;
      // Diagnostics are limited to a fixed stage and a numeric provider error code.
      console.warn('TMT CAPTCHA:',stage,code||'code absent');
-     if(allowed&&attempts<2&&navigator.onLine){retire();status.textContent=w[5];retryTimer=setTimeout(run,1200);return;}
+     if(allowed&&attempts<2&&navigator.onLine){retire();status.textContent=w[5];schedulePlace();retryTimer=setTimeout(run,1200);return;}
      finish(null,failure());
     };
     function run(){
      if(settled)return;if(!navigator.onLine){finish(null,failure());return;}
-     const g=++generation;attempts++;status.textContent=w[1];
+     const g=++generation;attempts++;status.textContent=w[1];schedulePlace();
      load().then(t=>{
       if(!current(g))return;api=t;
       try{
-       const id=api.render(host,{sitekey,action,theme:'auto',size:'flexible',appearance:'interaction-only',retry:'never','refresh-expired':'never','refresh-timeout':'never',language:'auto','response-field':false,
+       place();const size=host.clientWidth>0&&host.clientWidth<300?'compact':'flexible';
+       const id=api.render(host,{sitekey,action,theme:'auto',size,appearance:'interaction-only',retry:'never','refresh-expired':'never','refresh-timeout':'never',language:'auto','response-field':false,
         callback:value=>{if(!current(g))return;if(typeof value!=='string'||!value||value.length>2048)retry(g,'invalid-response','',false);else finish(value);},
         'error-callback':value=>{const code=safeCode(value);retry(g,'widget-error',code,retryableCode(code));return true;},'expired-callback':()=>retry(g,'expired','',true),'timeout-callback':()=>retry(g,'interaction-timeout','',true),'unsupported-callback':()=>retry(g,'unsupported','',false)});
-       if(current(g))widget=id;else remove(id);
+       if(current(g)){widget=id;schedulePlace();}else remove(id);
       }catch{retry(g,'render-error','',true);}
      },()=>retry(g,'script-unavailable','',true));
     }
     cancel.onclick=()=>finish(null,failure(true));dialog.addEventListener('cancel',e=>{e.preventDefault();finish(null,failure(true));});
     dialog.addEventListener('close',()=>finish(null,failure(true)));
     timer=setTimeout(()=>finish(null,failure()),120000);
-    try{dialog.showModal();cancel.focus();}catch{finish(null,failure());return;}
+    try{dialog.showModal();try{cancel.focus({preventScroll:true});}catch{cancel.focus();}place();schedulePlace();observer?.observe(dialog);window.addEventListener?.('resize',schedulePlace);viewport?.addEventListener('resize',schedulePlace);viewport?.addEventListener('scroll',schedulePlace);}catch{finish(null,failure());return;}
     run();
    });
-  }finally{if(dialog.open)dialog.close();dialog.remove();active=false;if(prior?.isConnected)try{prior.focus()}catch{}}
+  }finally{observer?.disconnect();if(frame)window.cancelAnimationFrame(frame);window.removeEventListener?.('resize',schedulePlace);viewport?.removeEventListener('resize',schedulePlace);viewport?.removeEventListener('scroll',schedulePlace);if(dialog.open)dialog.close();dialog.remove();active=false;if(prior?.isConnected)try{prior.focus({preventScroll:true})}catch{}}
  }
  return Object.freeze({verify});
 })();
