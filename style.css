@@ -820,7 +820,7 @@ html body main>header #profileName>.r02-status[data-local-cache=false] .r02-glyp
 }
 
 /* R75 — scoped MFA dialog. */
-#tmtAdminMfa{position:fixed;inset:0;min-width:0;min-height:0;width:min(440px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);height:fit-content;overflow:auto;box-sizing:border-box;margin:auto;padding:20px;border:1px solid var(--border);border-radius:14px;background:var(--bg);color:var(--ink);box-shadow:0 12px 40px #30271935;font:14px/1.45 "TMT Lato",Arial,sans-serif}
+#tmtAdminMfa{position:fixed;inset:0 auto 0 max(12px,calc((100vw - 440px)/2));min-width:0;min-height:0;width:min(440px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);height:fit-content;overflow:auto;box-sizing:border-box;margin:auto 0;padding:20px;border:1px solid var(--border);border-radius:14px;background:var(--bg);color:var(--ink);box-shadow:0 12px 40px #30271935;font:14px/1.45 "TMT Lato",Arial,sans-serif}
 #tmtAdminMfa::backdrop{background:#39332b70}
 #tmtAdminMfa [hidden]{display:none!important}
 #tmtAdminMfa h2{font-size:clamp(20px,5vw,25px);line-height:1.2;margin:0 0 12px;overflow-wrap:anywhere}
