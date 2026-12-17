@@ -315,6 +315,27 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
      await profile.press('Enter');
      await dialog.waitFor({state:'visible'});
      assert(await p.getByRole('dialog',{name:'Privacy and player profile'}).isVisible());
+     const cdp=await normal.newCDPSession(p);
+     try{
+      const {nodes}=await cdp.send('Accessibility.getFullAXTree');
+      const modal=nodes.find(node=>!node.ignored&&node.role?.value==='dialog'&&node.name?.value==='Privacy and player profile');
+      assert(modal,'the dialog title must be exposed in the browser accessibility tree');
+      assert.match(modal.description?.value??'',/army list and matchup estimates/);
+      const byId=new Map(nodes.map(node=>[node.nodeId,node]));
+      const controls=[];
+      const visit=node=>{
+       if(!node)return;
+       if(!node.ignored&&['button','link'].includes(node.role?.value))controls.push([node.role.value,node.name?.value]);
+       for(const id of node.childIds??[])visit(byId.get(id));
+      };
+      visit(modal);
+      assert.deepEqual(controls,[
+       ['link','Read the privacy notice in a new tab'],
+       ['button','Decline and go back'],
+       ['button','I acknowledge the notice, continue']
+      ]);
+      console.log('PASS player privacy dialog: accessible name, description and control order');
+     }finally{await cdp.detach();}
      assert.equal(claims,0);
      assert.equal(normal.pages().length,tabsBefore,'opening the dialog must not open the notice');
      const decline=dialog.getByRole('button',{name:'Decline and go back'});
