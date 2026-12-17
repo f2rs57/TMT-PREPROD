@@ -396,13 +396,25 @@ const TMTAuthCaptcha=(()=>{
   if(readyAPI&&window.turnstile===readyAPI&&typeof readyAPI.render==='function')return Promise.resolve(readyAPI);
   if(loading)return loading;
   loading=new Promise((resolve,reject)=>{
-   let script=null,done=false;
-   const finish=ok=>{if(done)return;done=true;clearTimeout(timer);if(script)script.onload=script.onerror=null;if(ok&&window.turnstile?.render){readyAPI=window.turnstile;resolve(readyAPI);}else{readyAPI=null;script?.remove();reject(failure());}};
-   const timer=setTimeout(()=>finish(false),15000);
-   const ready=()=>{try{if(window.turnstile?.ready)window.turnstile.ready(()=>finish(true));else finish(true);}catch{finish(false);}};
+   let script=null,done=false,initializing=false;
+   const finish=(stage='')=>{
+    if(done)return;
+    done=true;clearTimeout(timer);
+    if(script)script.onload=script.onerror=null;
+    if(!stage&&typeof window.turnstile?.render==='function'){readyAPI=window.turnstile;resolve(readyAPI);}
+    else{readyAPI=null;script?.remove();reject(stage||'script-init-error');}
+   };
+   const timer=setTimeout(()=>finish(initializing?'script-init-timeout':'script-timeout'),15000);
+   const ready=()=>{
+    initializing=true;
+    try{if(window.turnstile?.ready)window.turnstile.ready(()=>finish());else finish();}
+    catch{finish('script-init-error');}
+   };
    if(window.turnstile?.render){ready();return;}
-   script=document.createElement('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.referrerPolicy='no-referrer';
-   script.onload=ready;script.onerror=()=>finish(false);document.head.append(script);
+   try{
+    script=document.createElement('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.referrerPolicy='no-referrer';
+    script.onload=ready;script.onerror=()=>finish('script-load-error');document.head.append(script);
+   }catch{finish('script-load-error');}
   }).finally(()=>{loading=null;});
   return loading;
  }
@@ -461,7 +473,7 @@ const TMTAuthCaptcha=(()=>{
         'error-callback':value=>{const code=safeCode(value);retry(g,'widget-error',code,retryableCode(code));return true;},'expired-callback':()=>retry(g,'expired','',true),'timeout-callback':()=>retry(g,'interaction-timeout','',true),'unsupported-callback':()=>retry(g,'unsupported','',false)});
        if(current(g)){widget=id;schedulePlace();}else remove(id);
       }catch{retry(g,'render-error','',true);}
-     },()=>retry(g,'script-unavailable','',true));
+     },stage=>retry(g,['script-load-error','script-timeout','script-init-timeout','script-init-error'].includes(stage)?stage:'script-init-error','',true));
     }
     cancel.onclick=()=>finish(null,failure(true));dialog.addEventListener('cancel',e=>{e.preventDefault();finish(null,failure(true));});
     dialog.addEventListener('close',()=>finish(null,failure(true)));

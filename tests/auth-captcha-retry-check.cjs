@@ -14,9 +14,14 @@ function fixture(mode){
   close(){this.open=false;this.events.close?.();}
   remove(){this.isConnected=false;}
  }
- const retryTimer=(fn,ms)=>setTimeout(fn,ms===1200?5:ms);
+ const retryTimer=(fn,ms)=>setTimeout(fn,ms===15000||ms===1200?5:ms);
  const win={},doc={activeElement:new Element('button'),createElement:tag=>new Element(tag),body:{append(el){dialog=el;}},head:{append(el){
-  loads++;queueMicrotask(()=>{if(['script','warm-fail'].includes(mode)&&loads===1){el.onerror?.();return;}win.turnstile=provider;el.onload?.();});
+  loads++;queueMicrotask(()=>{
+   if(mode==='diag-error')return el.onerror?.();
+   if(mode==='diag-timeout')return;
+   if(mode==='diag-init')return el.onload?.();
+   if(mode==='diag-stall'){win.turnstile={ready(){}};return el.onload?.();}
+   if(['script','warm-fail'].includes(mode)&&loads===1){el.onerror?.();return;}win.turnstile=provider;el.onload?.();});
  }}};
  const provider={ready(fn){readyCalls++;queueMicrotask(fn);},render(host,opts){
   assert.equal(opts.retry,'never');assert.equal(opts['response-field'],false);assert.equal(opts.action,'login');const attempt=++renders,id='widget-'+attempt;callbacks.push(opts);
@@ -33,12 +38,18 @@ function fixture(mode){
    opts.callback('fresh-fixture-token-'+attempt);
   });return id;
  },remove(id){assert(!removed.includes(id),'widget removed twice');removed.push(id);}};
- if(!['script','warm','warm-fail','warm-concurrent'].includes(mode))win.turnstile=provider;
+ if(!mode.startsWith("diag-")&&!['script','warm','warm-fail','warm-concurrent'].includes(mode))win.turnstile=provider;
  const auth=new Function('window','document','navigator','localDemo','prodHost','TMTI18n','request','setTimeout','clearTimeout','console',code+';return {auth,warm:TMTAuthCaptcha.warm};')(
   win,doc,{onLine:true},false,()=>true,{lang:'en'},async(p,opts)=>{posts.push({p,opts});if(mode==='server')throw Object.assign(Error('fixture rejection'),{status:400,code:'captcha_failed'});return {ok:true};},retryTimer,clearTimeout,{warn:(...args)=>logs.push(args)});
  return {warm:auth.warm,run:()=>auth.auth('token?grant_type=password',{email:'fixture@example.invalid',password:'fictional'}),posts,removed,logs,get loads(){return loads},get renders(){return renders},get readyCalls(){return readyCalls},get dialog(){return dialog}};
 }
 (async()=>{
+ for(const [mode,stage] of Object.entries({error:'script-load-error',timeout:'script-timeout',init:'script-init-error',stall:'script-init-timeout'})){
+  const f=fixture('diag-'+mode);
+  await assert.rejects(f.run(),new RegExp('TMT CAPTCHA: '+stage));
+  assert.equal(f.loads,2);assert.equal(f.logs.length,2);assert.equal(f.renders,0);assert.equal(f.posts.length,0);assert.equal(f.dialog.open,false);
+  console.log('PASS R84 CAPTCHA',stage);
+ }
  for(const mode of ['transient','script','expired','timeout','normal','permanent','persistent','unsupported','invalid','cancel','server']){
   const f=fixture(mode),success=['transient','script','expired','timeout','normal'].includes(mode);
   if(success)assert.deepEqual(await f.run(),{ok:true});
