@@ -647,8 +647,7 @@ function ensureLivePresenceStyle(){
  #pairingDialog .p-live-diamond{display:block;position:absolute;top:3px;left:4px;width:9px;height:9px;
   transform:rotate(45deg);border-radius:1px;border:1px solid #8e542d;background:#c78d61;transition:translate .18s ease, box-shadow .2s ease;}
  #pairingDialog .p-live-toggle[aria-checked=true] .p-live-diamond{translate:15px 0;}
- #pairingDialog .p-live-toggle[data-connected=true] .p-live-track{background:#234c22;box-shadow:0 0 6px #79ed43,0 0 13px #67cf39,inset 0 0 5px #a0ff527d;border-color:#76cc50;}
- #pairingDialog .p-live-toggle[data-connected=true] .p-live-diamond{box-shadow:0 0 8px 2px #a5ff62;}
+ #pairingDialog .p-live-toggle[data-connected=true] .p-live-diamond{background:#98ec61;border-color:#509e36;box-shadow:0 0 4px 1px #b4ff76,0 0 9px 2px #67cf39;}
  #pairingDialog .p-live-focus-toggle{display:none!important;}
  body.workspace-focused #pairingDialog .p-live-focus-toggle{display:inline-flex!important;position:absolute;z-index:55;
   top:max(8px,var(--focus-safe-top,0px),env(safe-area-inset-top,0px));
