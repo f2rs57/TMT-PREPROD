@@ -56,9 +56,15 @@ async function scenario(browser,mode,width){
  const page=await ctx.newPage();page.on('pageerror',e=>errors.push(String(e)));
  try{
   await page.goto(HOME+'?admin=1',{waitUntil:'domcontentloaded'});
-  await page.locator('#app').waitFor({state:'visible',timeout:20000});
   const button=page.locator('#adminBackupMfa');
-  if(mode==='nonadmin'){assert(await button.evaluate(b=>b.hidden));assert.equal(enrollments,0);return;}
+  if(mode==='nonadmin'){
+   await page.locator('#login').waitFor({state:'visible',timeout:20000});
+   assert(!(await page.locator('#app').isVisible()));
+   assert(await button.evaluate(b=>b.hidden));
+   assert.equal(enrollments,0);
+   return;
+  }
+  await page.locator('#app').waitFor({state:'visible',timeout:20000});
   await button.waitFor({state:'visible'});assert(await button.isEnabled());
   const menuOverflow=await page.locator('#adminSecurityActions').evaluate(e=>{const r=e.getBoundingClientRect();return Math.max(0,e.scrollWidth-e.clientWidth,r.right-innerWidth,-r.left);});
   assert(menuOverflow<=1,'admin security action overflow '+menuOverflow);
