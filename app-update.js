@@ -9,12 +9,12 @@
  pl:['Nowa wersja TMT jest gotowa. Zapisz niezatwierdzone zmiany. Odświeżyć teraz?','Trwa operacja. Zakończ ją i odśwież.','Zamknij pozostałe karty TMT i odśwież.','Aktualizacja niedostępna. Spróbuj ponownie później.']};
  const msg=i=>(messages[document.documentElement.lang.split('-')[0]]||messages.en)[i];
  const labels={
- fr:['Nouvelle version disponible : ','Forcer la mise à jour','Version exécutée : ','Dernière version vérifiée : '],
- en:['New version available: ','Force update','Running version: ','Latest verified version: '],
- de:['Neue Version verfügbar: ','Update erzwingen','Aktive Version: ','Letzte geprüfte Version: '],
- it:['Nuova versione disponibile: ','Forza aggiornamento','Versione in uso: ','Ultima versione verificata: '],
- es:['Nueva versión disponible: ','Forzar actualización','Versión en uso: ','Última versión verificada: '],
- pl:['Dostępna nowa wersja: ','Wymuś aktualizację','Uruchomiona wersja: ','Ostatnia sprawdzona wersja: ']};
+ fr:['Nouvelle version disponible : ','Mettre à jour','Version exécutée : ','Dernière version vérifiée : '],
+ en:['New version available: ','Update','Running version: ','Latest verified version: '],
+ de:['Neue Version verfügbar: ','Aktualisieren','Aktive Version: ','Letzte geprüfte Version: '],
+ it:['Nuova versione disponibile: ','Aggiorna','Versione in uso: ','Ultima versione verificata: '],
+ es:['Nueva versión disponible: ','Actualizar','Versión en uso: ','Última versión verificada: '],
+ pl:['Dostępna nowa wersja: ','Aktualizuj','Uruchomiona wersja: ','Ostatnia sprawdzona wersja: ']};
  const forcePrompts={
  fr:'Forcer la mise à jour ? Cet onglet va se recharger. Les champs de connexion remplis peuvent être effacés.',
  en:'Force update? This tab will reload. Filled sign-in fields may be cleared.',
@@ -91,8 +91,8 @@
   running=true;let done;checkDone=new Promise(resolve=>{done=resolve;});lastCheck=Date.now();
   try{
    latest=await metadata();render();
-   if(latest.release===installed){
-    if(!forceLoginReload)return 'current';
+   if(latest.release===installed&&!forceLoginReload)return 'current';
+   if(forceLoginReload&&(latest.release===installed||!navigator.serviceWorker?.controller)){
     if(!reloadAllowed())return report(msg(1));
     if(!confirmReload())return report(detail(6),'cancelled');
     if(!navigator.onLine)return report(detail(1));
