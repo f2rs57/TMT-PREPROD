@@ -150,7 +150,7 @@ async function check(browser,width,height){
   let confirmation='';
   page.once('dialog',async dialog=>{confirmation=dialog.message();await dialog.accept();});
   await Promise.all([
-   page.waitForResponse(response=>response.request().isNavigationRequest()&&response.url()===page.url()),
+   page.waitForResponse(response=>response.request().isNavigationRequest()&&new URL(response.url()).searchParams.get('tmt-reload')==='9.9.9-preprod-20261215-r99'),
    page.locator('#tmtReleaseUpdate').click()
   ]);
   assert.match(confirmation,/^Force update\?/);

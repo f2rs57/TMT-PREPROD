@@ -94,12 +94,25 @@
     setPhase(options,'');
     inform(options,detail(5));
    },8000);
+   const target=new URL(location.href);
+   target.searchParams.set('tmt-reload',latest.release);
+   target.searchParams.set('tmt-reload-at',String(Date.now()));
+   location.replace(target.href);
+   return;
   }
   location.reload();
  }
  function reportReload(options){
+  const url=new URL(location.href);
+  const requested=url.searchParams.get('tmt-reload');
+  if(requested){
+   url.searchParams.delete('tmt-reload');
+   url.searchParams.delete('tmt-reload-at');
+   history.replaceState(history.state,'',url.href);
+  }
   let expected;
   try{expected=sessionStorage.getItem(reloadKey);if(expected)sessionStorage.removeItem(reloadKey);}catch{}
+  expected=expected||requested;
   if(!expected)return;
   if(expected!==installed){inform(options,detail(5));return;}
   const text=reloaded[document.documentElement.lang.split('-')[0]]||reloaded.en;
