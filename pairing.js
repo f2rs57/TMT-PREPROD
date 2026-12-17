@@ -80,7 +80,7 @@ function refresh(){const c=getContext(),workspace=inWorkspace();open.hidden=work
  if(!workspace&&dlg.hidden)return;
  if(!active||c.key!==active.key||JSON.stringify([c.own.map(p=>p.id),c.away.map(p=>p.id)])!==JSON.stringify([active.own.map(p=>p.id),active.away.map(p=>p.id)])){stop();if(wants)launch();return;}
  active.own=c.own;active.away=c.away;updateAdvice();}
-function persist(){try{write(active.key,{version:1,rosters:[active.own.map(p=>p.id),active.away.map(p=>p.id)],strategy:active.strategy,state:active.state,history:active.history});return true;}catch{active.storageError=TMTI18n.t("Stockage local indisponible : les décisions ne sont pas sauvegardées.");return false;}}
+function persist(){if(active.liveDemo)return true;try{write(active.key,{version:1,rosters:[active.own.map(p=>p.id),active.away.map(p=>p.id)],strategy:active.strategy,state:active.state,history:active.history});return true;}catch{active.storageError=TMTI18n.t("Stockage local indisponible : les décisions ne sont pas sauvegardées.");return false;}}
 function launch(){const c=getContext();if(!c)return;cancelAnimationFrame(revealFrame);revealFrame=0;cancelAdvice();adviceCache.clear();serial++;warnedPlayers.clear();active={...c,strategy:'global',state:fresh(),history:[],storageError:''};let saved=read(c.key,null);if(saved?.version===1&&JSON.stringify(saved.rosters)===JSON.stringify([c.own.map(p=>p.id),c.away.map(p=>p.id)])&&['defensive','global','balanced','high'].includes(saved.strategy)&&['def','offer','accept','done'].includes(saved.state?.phase)&&Array.isArray(saved.history)){active.strategy=saved.strategy==='defensive'?'global':saved.strategy;active.state=saved.state;active.history=saved.history;}rec=null;recKey='';decisionKey='';recError='';confirming=false;dlg.hidden=false;updateAdvice(true);scheduleBoardLayout();}
 function snapshot(){active.history.push(clone(active.state));}
 function previous(){if(!active.history.length)return;warnedPlayers.clear();clearSelectionToast();active.state=active.history.pop();persist();updateAdvice(true);}
@@ -117,12 +117,12 @@ function updateAdvice(forceRender=false){if(!active||!isOpen())return;const s=ac
  mainThread();}
 
 function button(text,fn,cls){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;}
-function select(side,i){if(matrixHolding)return;const s=active.state,mine=side==='own';if(!eligible(side,i))return;let selected=false;
+function select(side,i){if(matrixHolding)return;const s=active.state,mine=side==='own';if(active.liveDemo&&(active.liveOwnLocked||active.liveRevealing||(s.phase==='accept'?mine:!mine)))return;if(!eligible(side,i))return;let selected=false;
  if(s.phase==='def'){const k=mine?'d':'e';s[k]=s[k]===i?null:i;selected=s[k]===i;}
  else if(s.phase==='offer'){const arr=mine?s.ours:s.theirs;const k=arr.indexOf(i);if(k>=0)arr.splice(k,1);else if(arr.length<2){arr.push(i);selected=true;}}
  else if(s.phase==='accept'){const k=mine?'x':'y';s[k]=s[k]===i?null:i;selected=s[k]===i;}
  clearSelectionToast();if(selected)notifySelection(side,i);persist();render(true);}
-function eligible(side,i){const s=active.state,mine=side==='own';if(!remaining(side).includes(i))return false;if(s.phase==='def')return true;if(s.phase==='offer')return i!==(mine?s.d:s.e)&&((mine?s.ours:s.theirs).length<2||(mine?s.ours:s.theirs).includes(i));if(s.phase==='accept')return (mine?s.ours:s.theirs).includes(i);return false;}
+function eligible(side,i){const s=active.state,mine=side==='own';if(!remaining(side).includes(i))return false;if(active.liveDemo&&(active.liveOwnLocked||active.liveRevealing||(s.phase==='accept'?mine:!mine)))return false;if(s.phase==='def')return true;if(s.phase==='offer')return i!==(mine?s.d:s.e)&&((mine?s.ours:s.theirs).length<2||(mine?s.ours:s.theirs).includes(i));if(s.phase==='accept')return (mine?s.ours:s.theirs).includes(i);return false;}
 function isRecommended(side,i){const a=currentAdvice(),phase=active.state.phase;if(!a||phase==='done')return false;const source=phase==='accept'?'away':'own';return side===source&&(phase==='offer'?a[side]:(a.equivalentChoices||a[side]))?.includes(i);}
 // A11r2 — apply the completed advice to the existing card nodes. Do not rebuild
 // the board (or restart its layout fitter) merely to add a visual recommendation.
@@ -209,7 +209,32 @@ function refreshAdviceInPlace(){
 }
 function card(side,i,central=false){const s=active.state,p=active[side][i],mine=side==='own',sel=i===(mine?s.d:s.e)||(s.phase==='offer'&&(mine?s.ours:s.theirs).includes(i))||(s.phase==='accept'&&i===(mine?s.x:s.y));const suggested=isRecommended(side,i);const b=button('',()=>select(side,i),'p-card'+(sel||central?' selected':'')+(suggested?' recommended':''));b.dataset.pairingSide=side;b.dataset.pairingIndex=String(i);setCardReveal(b,suggested);const code=factionCodes[p.faction]||'?';b.dataset.faction=code;b.style.setProperty('--faction-tint',factionTints[code]||'#ede9df');const nick=playerNameNode(p,'span','p-name');nick.dataset.armyPlayer=p.id;nick.dataset.nickname=nick.title;nick.title='';nick.querySelector('.captain-star')?.removeAttribute('title');b.append(el('span',null,'p-aura'),nick,iconFor(p),el('span',factionLabel(p.faction),'p-code'));b.disabled=central&&!eligible(side,i);if(!central&&!eligible(side,i))b.setAttribute('aria-disabled','true');if(central&&!b.disabled){b.classList.add('p-central-action');}b.setAttribute('aria-pressed',String(sel));b.setAttribute('aria-label',name(p)+' · '+factionLabel(p.faction)+(suggested?TMTI18n.t(" · Recommandé"):'')+(sel?TMTI18n.t(" · Sélectionné"):''));b.title=name(p)+' · '+factionLabel(p.faction)+(central&&!b.disabled?' · '+(sel?TMTI18n.t("Cliquer pour retirer cette sélection"):TMTI18n.t("Cliquer pour retenir cet attaquant")):'');return b;}
 function slot(label){const box=el('div',null,'p-slot');box.append(el('b','+'),el('span',label));return box;}
-function pool(side){const box=el('div',null,'p-pool '+side),a=remaining(side);const cards=el('div',null,'p-cards');cards.dataset.count=a.length;cards.style.setProperty("--pool-count",String(a.length));for(const i of a)cards.append(card(side,i));box.append(cards);return box;}
+function liveBack(poolCard=false){
+ const back=el('div',null,(poolCard?'p-card':'p-slot')+' p-live-back');
+ back.append(el('span',null,'p-live-seal'));
+ if(poolCard){const name=el('span',null,'p-name');name.hidden=true;back.append(name);}
+ back.setAttribute('role','img');
+ back.setAttribute('aria-label',TMTI18n.t("Carte face cachée"));
+ return back;
+}
+function pool(side){
+ const box=el('div',null,'p-pool '+side),available=remaining(side),s=active.state;
+ const cards=el('div',null,'p-cards');
+ if(active.liveDemo){
+  cards.classList.add('p-live-pool');
+  const reserve=s.phase==='def'?0:s.phase==='offer'?1:3;
+  const staged=s.phase==='def'?(s.d==null?[]:[s.d]):s.phase==='offer'?[s.d,...s.ours]:[s.d,...s.ours];
+  if(side==='away'){
+   const pending=active.liveAwayLocked?(s.phase==='def'?1:s.phase==='offer'?2:0):0;
+   for(let i=0;i<available.length-reserve-pending;i++)cards.append(liveBack(true));
+  }else{
+   for(const i of available.filter(i=>!staged.includes(i)))cards.append(card(side,i));
+  }
+ }else for(const i of available)cards.append(card(side,i));
+ cards.dataset.count=active.liveDemo?active.n:available.length;
+ cards.style.setProperty("--pool-count",String(active.liveDemo?active.n:available.length));
+ box.append(cards);return box;
+}
 function lane(attackSide) {
  const s=active.state, mine=attackSide==='own';
  const defenceSide=mine?'away':'own', defender=mine?s.e:s.d;
@@ -223,12 +248,16 @@ function lane(attackSide) {
  const attackRole=role(TMTI18n.t("Attaquants"),attackSide,'attack');
  if(s.phase==='offer')attackRole.firstChild.append(' '+attackers.length+'/2');
  if(s.phase==='accept'&&retained!=null)attackRole.title=TMTI18n.t("Retenu · ")+name(active[attackSide][retained]);
- const defenderCard=defender==null?slot(TMTI18n.t("Défenseur")):card(defenceSide,defender,true);
+ const hiddenDefender=active.liveDemo&&s.phase==='def'&&(defenceSide==='own'?defender!=null:active.liveAwayLocked);
+ const defenderCard=hiddenDefender?liveBack():defender==null?slot(TMTI18n.t("Défenseur")):card(defenceSide,defender,true);
+ if(hiddenDefender)defenderCard.dataset.liveSlot=defenceSide+':def';
  defenderCard.classList.add('p-defender');
  row.append(role(TMTI18n.t("Défenseur"),defenceSide,'defence'),attackRole,defenderCard,el('span',TMTI18n.t("contre"),'p-vs'));
  for(let k=0;k<2;k++){
    const i=attackers[k];
-   const item=i==null?slot(TMTI18n.t("Attaquant ")+(k+1)):card(attackSide,i,true);
+   const hiddenAttacker=active.liveDemo&&s.phase==='offer'&&(mine?i!=null:active.liveAwayLocked);
+   const item=hiddenAttacker?liveBack():i==null?slot(TMTI18n.t("Attaquant ")+(k+1)):card(attackSide,i,true);
+   if(hiddenAttacker)item.dataset.liveSlot=attackSide+':'+k;
    item.classList.add(k===0?'p-first-attacker':'p-second-attacker');
    if(i!=null&&s.phase==='accept'&&retained!==i){
      item.classList.remove('selected');item.classList.add('offered');
@@ -316,6 +345,7 @@ function selectionProgress(s){
 }
 function decisionBar(help){
  const s=active.state, bar=el('div',null,'p-decision');
+ if(active.liveDemo)return liveDemoControls(bar);
  const progress=el('span',selectionProgress(s),'p-progress');
  progress.setAttribute('role','status');
  const controls=el('div',null,'p-controls');
@@ -596,9 +626,91 @@ function livePreviewName(player){
  wrap.append(node,icon);
  return wrap;
 }
+function ensureLivePreviewStyle(){
+ if(document.getElementById('tmtLiveCardStyle'))return;
+ const style=el('style');style.id='tmtLiveCardStyle';
+ style.textContent=`
+ #pairingDialog .p-pool .p-cards.p-live-pool{
+  display:flex!important;justify-content:center;align-content:center;
+  flex-wrap:wrap;width:100%;margin-inline:auto;
+ }
+ #pairingDialog .p-pool .p-live-pool .p-card{
+  flex:0 0 var(--card-width,52px);width:var(--card-width,52px);
+ }
+ #pairingDialog .p-live-back{
+  opacity:1!important;pointer-events:none;border:1px solid #ad8068;
+  background:radial-gradient(ellipse at 50% 46%,#bc84694d,transparent 58%),
+   repeating-linear-gradient(124deg,#2f17191c 0 2px,transparent 2px 6px),
+   linear-gradient(146deg,#522626ee,#9a5d43df 54%,#421f25ef)!important;
+  box-shadow:inset 0 0 0 2px #e6b69438,inset 0 0 9px #28131385,0 1px 3px #30201a66;
+ }
+ #pairingDialog .p-live-seal{
+  position:absolute;inset:14% 25%;display:block;min-width:0;
+  border:1px solid #e8be8b95;border-radius:49%;
+  box-shadow:0 0 0 2px #e8be8b33,inset 0 0 0 2px #e8be8b33;
+ }
+ #pairingDialog .p-live-seal::before{
+  content:"";position:absolute;inset:11% 22%;background:#edc292a0;
+  clip-path:polygon(50% 0,66% 13%,59% 63%,88% 63%,88% 72%,57% 72%,57% 90%,68% 96%,50% 100%,32% 96%,43% 90%,43% 72%,12% 72%,12% 63%,41% 63%,34% 13%);
+ }`;
+ document.head.append(style);
+}
+function liveDemoControls(bar){
+ const state=active.state,actions=el('div',null,'p-controls'),status=el('p',null,'p-help');
+ status.setAttribute('role','status');
+ status.textContent=TMTI18n.t(active.liveAwayLocked?"Choix adverse verrouillé":"En attente du choix adverse");
+ const opponent=button(TMTI18n.t("Simuler le verrouillage adverse"),()=>{
+  active.liveAwayLocked=true;updateLiveDemo();
+ });
+ opponent.disabled=active.liveAwayLocked||active.liveRevealing;
+ const own=button(TMTI18n.t(active.liveOwnLocked?"Choix verrouillé":"Verrouiller mon choix"),()=>{
+  active.liveOwnLocked=true;updateLiveDemo();
+ },'primary');
+ own.disabled=active.liveOwnLocked||active.liveRevealing||!(state.phase==='def'?state.d!=null:state.phase==='offer'?state.ours.length===2:state.y!=null);
+ actions.append(opponent,own);bar.append(status,actions);return bar;
+}
+async function updateLiveDemo(){
+ const room=active,s=room.state;
+ if(!room.liveOwnLocked||!room.liveAwayLocked){render();return;}
+ render();room.liveRevealing=true;
+ const pick=()=>remaining('away')[0];
+ if(s.phase==='def')s.e=pick();
+ if(s.phase==='offer')s.theirs=remaining('away').filter(i=>i!==s.e).slice(0,2);
+ if(s.phase==='accept')s.x=s.ours[0];
+ const animated=[...dlg.querySelectorAll('[data-live-slot]')];
+ if(animated.length&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof animated[0].animate==='function'){
+  const easing={duration:190,easing:'ease-in',fill:'forwards'};
+  await Promise.allSettled(animated.map(node=>node.animate([
+   {transform:'perspective(500px) translateY(0) rotateY(0deg)'},
+   {transform:'perspective(500px) translateY(-7px) rotateY(90deg)',boxShadow:'0 9px 10px #20160f66'}
+  ],easing).finished));
+  if(active!==room||!isOpen())return;
+  const faces=animated.map(back=>{
+   const [side,slot]=back.dataset.liveSlot.split(':');
+   const i=slot==='def'?(side==='own'?s.d:s.e):(side==='own'?s.ours:s.theirs)[Number(slot)];
+   const face=card(side,i,true);
+   face.classList.add(slot==='def'?'p-defender':slot==='0'?'p-first-attacker':'p-second-attacker');
+   back.replaceWith(face);return face;
+  });
+  await Promise.allSettled(faces.map(face=>face.animate([
+   {transform:'perspective(500px) translateY(-7px) rotateY(-90deg)',boxShadow:'0 9px 10px #20160f66'},
+   {transform:'perspective(500px) translateY(0) rotateY(0deg)'}
+  ],{duration:210,easing:'ease-out'}).finished));
+ }
+ if(active!==room||!isOpen())return;
+ if(s.phase==='accept'){
+  const matches=[...s.matches,...PairingRules.resolve(room.n,s)];
+  room.state={...fresh(),matches,phase:matches.length===room.n?'done':'def'};
+ }else s.phase=s.phase==='def'?'offer':'accept';
+ room.liveOwnLocked=false;room.liveAwayLocked=false;room.liveRevealing=false;
+ updateAdvice(true);
+}
+
 function livePreviewLobby(heading){
  const toggle=button(TMTI18n.t("Appariement en direct"),()=>{
+  if(active.liveRevealing)return;
   active.liveWaiting=!active.liveWaiting;
+  if(!active.liveWaiting&&active.liveDemo){active.state=active.liveOriginal;active.liveDemo=false;updateAdvice(true);return;}
   render();
   dlg.querySelector('#livePairingPreviewToggle')?.focus();
  });
@@ -614,20 +726,25 @@ function livePreviewLobby(heading){
  const teams=el('div',null,'row');
  for(const [name,state,label] of [
   [active.ownName,'ready',TMTI18n.t("Capitaine présent (aperçu)")],
-  [active.awayName,'offline',TMTI18n.t("En attente du capitaine adverse")],
+  [active.awayName,active.liveDemo?'ready':'offline',TMTI18n.t(active.liveDemo?"Capitaine adverse simulé":"En attente du capitaine adverse")],
  ]){
   const team=el('div',null,'row');
   team.append(el('strong',name),livePreviewGlyph(state,label),el('small',label,'muted'));
   teams.append(team);
  }
  const invite=button(TMTI18n.t("Copier le lien d’invitation"));invite.disabled=true;
- const start=button(TMTI18n.t("Lancer l’appariement"),null,'primary');start.disabled=true;
+ const start=button(TMTI18n.t("Simuler l’appariement en direct"),()=>{
+  active.liveOriginal=active.state;
+  active.state=fresh();
+  active.liveDemo=true;active.liveAwayLocked=false;active.liveOwnLocked=false;
+  updateAdvice(true);
+ },'primary');start.disabled=!!active.liveDemo;
  const actions=el('div',null,'row');actions.append(invite,start);
  lobby.append(teams,el('p',TMTI18n.t("Aperçu de la salle. Les invitations et la présence à distance seront activées pour la recette live."),'muted'),actions);
  dlg.append(lobby);
 }
 
-function render(reuseMatrix=false){if(!active||!isOpen())return;if(matrixHolding){renderPending=true;return;}
+function render(reuseMatrix=false){if(!active||!isOpen()||active.liveRevealing)return;if(matrixHolding){renderPending=true;return;}
  prepareReveal();
 const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('.p-matrix-wrap'),matrixScroll=oldWrap?.scrollLeft||0,resultsOpen=dlg.querySelector('.p-results')?.open,guideOpen=dlg.querySelector('.p-demo-guide')?.open;
  const previousBoard=dlg.querySelector('.p-active-board');
@@ -658,6 +775,7 @@ const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('
  if(localDemo&&!offlineDemoSize&&!adminPreviewRequested&&!livePreviewSpectator()){const guide=el('details',null,'demo-guide p-demo-guide');guide.open=!!guideOpen;guide.append(el('summary',TMTI18n.t("Exemple guidé · Choisir les attaquants")));guide.append(el('p',TMTI18n.t("Charge l’exemple guidé dans Estimations, ou renseigne A1 avec les six valeurs suivantes (dans l’ordre de la liste adverse) : 7-9, 7-9, 14-16, 10, 14-16, 14-16.")));const ol=el('ol');for(const line of [TMTI18n.t("Choisis l’une des trois stratégies. A4 doit être recommandé comme défenseur."),TMTI18n.t("Défenseurs : A4 (Team Alpha) et B2 (Team Beta). Valide."),TMTI18n.t("Attaquants Team Alpha : A5 et A6. Attaquants Team Beta : B1 et B5. Valide."),TMTI18n.t("Retenir B1 contre A4 (0-3) et indiquer que Team Beta retient A6. Compare les deux estimations avant de valider.")])ol.append(el('li',line));guide.append(ol,el('small',TMTI18n.t("Scénario fictif calculé par le moteur, pas une recommandation forcée. Si les estimations ou choix changent, le résultat peut changer.")));dlg.append(guide);}
 
 
+ if(active.liveDemo)ensureLivePreviewStyle();
  const board=el('div',null,'p-board');board.dataset.size=String(n);dlg.append(board);
  if(s.phase!=='done'){
    board.classList.add('p-active-board');if(active.hintHeight)board.style.setProperty('--advice-reserve',active.hintHeight+'px');if(previousCardWidth)board.style.setProperty('--card-width',previousCardWidth);if(previousPhoneCard)board.style.setProperty('--phone-card',previousPhoneCard);
@@ -686,7 +804,7 @@ const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('
  const result=results();if(resultsOpen&&s.phase!=='done')result.open=true;if(completedFocus){const rows=el('div',null,'p-completed-rows');for(const row of result.querySelectorAll('.p-result'))rows.append(row);result.querySelector('summary').after(rows);}board.append(result);
  if(s.phase==='done'){
    const controls=el('div',null,'p-controls');
-   const back=button(TMTI18n.t("← Retour"),previous);back.disabled=!active.history.length||livePreviewSpectator();
+   const back=button(TMTI18n.t("← Retour"),previous);back.disabled=!!active.liveDemo||!active.history.length||livePreviewSpectator();
    controls.append(back);if(!completedFocus)controls.append(button(inWorkspace()?TMTI18n.t("Retour au résumé"):TMTI18n.t("Fermer"),close,'primary'));board.append(controls);
  }
  board.append(el('div',TMTI18n.t("✓ Sélectionnée · ✧ Recommandée (doré)"),'p-legend'),el('p',TMTI18n.t("Suivi sauvegardé sur cet appareil uniquement."),'p-footnote'));if(active.storageError)board.append(el('p',active.storageError,'warning'));dlg.scrollTop=scroll;const newWrap=dlg.querySelector('.p-matrix-wrap');if(newWrap)newWrap.scrollLeft=matrixScroll;const newLayout=board.querySelector('.p-layout'),newCenter=board.querySelector('.p-center');if(newLayout)newLayout.scrollTop=layoutScroll;if(newCenter)newCenter.scrollTop=centerScroll;board.scrollTop=boardScroll;
