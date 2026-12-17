@@ -30,7 +30,7 @@ function commit(storage,ns,entries,session,marker,account,skipped,queued,legacyQ
  storage.setItem(receipt,JSON.stringify({state:'prepared',account,legacyQueueHash}));for(const [k,v] of Object.entries(entries))storage.setItem(ns+k,v);
  // No account is exposed until all data writes have succeeded. Marker prevents old data resurrection after logout.
  storage.setItem(sessionKey,JSON.stringify(session));storage.setItem(receipt,JSON.stringify({state:'complete',account,skipped,queued,legacyQueueHash}));}
-async function run({base,prefix,storage,tabStorage,demoToken=null,hostOK,online,locks,request,loadSnapshot,recovery,reportStage=()=>{}}){
+async function run({base,prefix,storage,tabStorage,demoToken=null,hostOK,online,locks,request,loadSnapshot,recovery,reportStage=()=>{},reauthenticatedSession=null,canReauthenticate=()=>false}){
  reportStage('M01');
  if(!hostOK)return {state:'outside'};
  const ns=demoToken?'tmt-demo:'+demoToken+':':'',destNS=demoToken?prefix+'demo:'+await hashToken(demoToken)+':':'',src=demoToken?tabStorage:storage,sourceSession=ns+LEGACY+'session',destSession=destNS+prefix+'session',receipt=destNS+prefix+'migration-v146';
@@ -55,11 +55,23 @@ async function run({base,prefix,storage,tabStorage,demoToken=null,hostOK,online,
   reportStage('M08');
   let original=src.getItem(sourceSession),s=parse(original);if(!projectSession(s,base)||s.user.id!==account)fail();
   reportStage('M09');
-  if(claims(s).exp<=Date.now()/1000+60){if(typeof s.refresh_token!=='string'||!s.refresh_token)fail();const refreshed=await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:s.refresh_token}});if(!projectSession(refreshed,base)||refreshed.user.id!==account||src.getItem(sourceSession)!==original)fail();s={...refreshed,expires_at:claims(refreshed).exp};original=JSON.stringify(s);src.setItem(sourceSession,original);}
+  if(reauthenticatedSession){
+   const fresh=reauthenticatedSession;
+   if(demoToken||s.user.is_anonymous===true||!projectSession(fresh,base)||fresh.user.id!==account||fresh.user.is_anonymous===true||claims(fresh).aal!=='aal2'||claims(fresh).exp<=Date.now()/1000+60||typeof fresh.refresh_token!=='string'||!fresh.refresh_token)fail();
+   s=fresh;
+  }else if(claims(s).exp<=Date.now()/1000+60){
+   if(typeof s.refresh_token!=='string'||!s.refresh_token)fail();
+   let refreshed;
+   try{refreshed=await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:s.refresh_token}});}
+   catch(error){if(!demoToken&&s.user.is_anonymous!==true&&canReauthenticate(error))return {state:'reauth-required'};throw error;}
+   if(!projectSession(refreshed,base)||refreshed.user.id!==account||src.getItem(sourceSession)!==original)fail();
+   s={...refreshed,expires_at:claims(refreshed).exp};original=JSON.stringify(s);src.setItem(sourceSession,original);
+  }
   reportStage('M10');
   const confirmed=await request('/auth/v1/user',{token:s.access_token});if(confirmed?.id!==account||demoToken&&confirmed.is_anonymous!==true)fail();s={...s,user:confirmed,expires_at:claims(s).exp};
   reportStage('M11');
   const before=snapshot(src,ns,account),cache=await loadSnapshot(s.access_token);
+  if(reauthenticatedSession&&cache.admin!==true)fail();
   reportStage('M12');
   let demo=null;if(demoToken){
    // Opening a demo can create a tournament. Require the previous instance to be visible first.

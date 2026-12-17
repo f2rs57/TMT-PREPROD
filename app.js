@@ -148,7 +148,7 @@ let session=publicLanding||retiredLocalDemo?null:localDemo?{user:{id:'local-'+lo
 // Reserve the authenticated mobile header geometry before the first async migration frame.
 if(!retiredLocalDemo&&(session||dynamicDemo))document.body.classList.add('tmt-header-pending');
 // Status messages are transient, outside the page flow, on every screen.
-let migrationSuspended=false;
+let migrationSuspended=false,migrationReauthRequired=false;
 let noticeTimer=null,demoUnavailable=false,demoStartupRetryable=false,demoStarting=false;
 function notify(t){
  const host=$('notice');clearTimeout(noticeTimer);noticeTimer=null;host.replaceChildren();
@@ -1500,7 +1500,12 @@ $('adminBackupMfa').onclick=()=>action(configureBackupMfa);
 $('loginForm').onsubmit=async e=>{
  e.preventDefault();if(loggingIn||!$('loginForm').reportValidity())return;
  loggingIn=true;updateFormButtons();loginFeedback(TMTI18n.t('Connexion en cours…'));notify('');
- try{const j=await auth('token?grant_type=password',{email:$('email').value.trim(),password:$('password').value});$('password').value='';$('email').value='';const verified=await TMTAdminMfa.complete(j);if(TMTAdminMfa.isAal2(verified.access_token,verified.user.id))mfaAdminAccount=verified.user.id;await acceptSession(verified);if(adminRoute)data=null;await reload();if(adminRoute&&data?.admin===true&&adminLoginRequested){const u=new URL(location.href);u.searchParams.delete('login');history.replaceState(history.state,'',u.href);}if(adminRoute&&data?.admin===false)loginFeedback(TMTI18n.t('Accès refusé.'));else if(data)loginFeedback();}
+ try{const j=await auth('token?grant_type=password',{email:$('email').value.trim(),password:$('password').value});$('password').value='';$('email').value='';const verified=await TMTAdminMfa.complete(j);if(TMTAdminMfa.isAal2(verified.access_token,verified.user.id))mfaAdminAccount=verified.user.id;if(migrationReauthRequired){
+  const result=await runLegacyMigration({reauthenticatedSession:verified});
+  const restored=read(sessionKey,null);
+  if(!['migrated','existing'].includes(result.state)||restored?.user?.id!==verified.user.id||!TMTAdminMfa.isAal2(restored.access_token,verified.user.id))throw Error(TMTI18n.lang==='fr'?'Migration suspendue. Utilise le compte administrateur de l’ancienne session.':'Migration paused. Use the administrator account from the previous session.');
+  migrationReauthRequired=false;session=restored;await initRecovery();loadLocal();
+ }else await acceptSession(verified);if(adminRoute)data=null;await reload();if(adminRoute&&data?.admin===true&&adminLoginRequested){const u=new URL(location.href);u.searchParams.delete('login');history.replaceState(history.state,'',u.href);}if(adminRoute&&data?.admin===false)loginFeedback(TMTI18n.t('Accès refusé.'));else if(data)loginFeedback();}
  catch(error){loginFeedback(error.message||String(error));}
  finally{loggingIn=false;show();updateFormButtons();}
 };
@@ -1664,6 +1669,9 @@ async function migrationSnapshot(accessToken){
  const teamScenarios=admin?[]:await get('t9a_team_round_scenarios','team_id,round_number');
  return {admin,tournaments,teams,members,players,rounds,matches,estimates,captains,teamScenarios,teamScenariosAvailable:!admin};
 }
+function runLegacyMigration(options={}){
+ return TMTMigration.run({base:BASE,prefix,storage:localStorage,tabStorage:sessionStorage,demoToken:dynamicDemo,hostOK:prodHost(),online:navigator.onLine,locks:navigator.locks,request,loadSnapshot:migrationSnapshot,recovery:TMTRecovery,...options});
+}
 function migrationScreen(message,retry=true){for(const id of ['login','app','join','chooseProfile','refresh','logout','demoBanner'])$(id).hidden=true;$('demoUnavailableText').textContent=message;$('demoUnavailableExit').textContent=retry?TMTI18n.t('Réessayer'):TMTI18n.t('Actualiser');$('demoUnavailableExit').hidden=false;$('demoUnavailableExit').onclick=()=>location.reload();$('demoUnavailable').hidden=false;}
 function closeAdminPreview(){
  if(adminPreviewId)try{const root=adminPreviewRoot(adminPreviewId);for(const k of Object.keys(sessionStorage))if(k.startsWith(root))sessionStorage.removeItem(k);}catch{}
@@ -1693,7 +1701,13 @@ async function startMigratedApplication(){
  let diagnosticStage='M00';
  const reportStage=stage=>{diagnosticStage=stage;};
  try{
-  const result=await TMTMigration.run({base:BASE,prefix,storage:localStorage,tabStorage:sessionStorage,demoToken:dynamicDemo,hostOK:prodHost(),online:navigator.onLine,locks:navigator.locks,request,loadSnapshot:migrationSnapshot,recovery:TMTRecovery,reportStage});
+  const result=await runLegacyMigration({reportStage,canReauthenticate:e=>adminRoute&&e.resource==='auth/token'&&(e.status===400||refreshRejected(e))});
+  if(result.state==='reauth-required'){
+   migrationReauthRequired=true;recoveryStarting=false;session=null;data=null;
+   $('demoUnavailable').hidden=true;show();
+   loginFeedback(TMTI18n.lang==='fr'?'Ancienne session expirée. Reconnecte-toi avec le même compte administrateur pour reprendre la migration.':'Your previous session expired. Sign in with the same administrator account to resume migration.');
+   return;
+  }
   reportStage('A01');
   if(dynamicDemo){if(result.state==='foreign-or-unverifiable')throw Error('Legacy demo identity ambiguous');demoFreshEligible=result.state==='none';await prepareHostedStorage();}
   else session=adminLoginRequested?null:read(sessionKey,null);
