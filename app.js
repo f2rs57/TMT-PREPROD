@@ -38,7 +38,6 @@ const params=new URLSearchParams(location.hash.slice(1));
 const entryQuery=new URLSearchParams(location.search);
 const adminRoute=entryQuery.get('admin')==='1';
 const adminLoginRequested=adminRoute&&entryQuery.get('login')==='1';
-const publicLanding=prodHost()&&!adminRoute&&!location.hash;
 // R36: tab-scoped administrator preview. An absent/invalid snapshot fails closed.
 const adminPreviewRequested=params.has('admin-preview');
 const adminPreviewId=adminPreviewRequested&&/^[a-f0-9-]{36}$/i.test(params.get('admin-preview')||'')&&!['local','sandbox','invite','join','view','offline-demo'].some(k=>params.has(k))?params.get('admin-preview'):null;
@@ -143,7 +142,9 @@ function removeCachedData(){const k=cacheKey();(dynamicDemo?demoStorage():localS
 
 function read(k,d){if(localDemo){const raw=localDemoStorage().getItem(localDemoPrefix()+k);if(raw!==null)return JSON.parse(raw)??d;return d;}const isQueue=k.startsWith(prefix+'queue:');try{const result=JSON.parse((localDemo?sessionStorage:dynamicDemo?demoStorage():localStorage).getItem(localDemo?prefix+'demo:'+localDemo+':'+k:dynamicDemo?demoNamespace()+k:k))??d;if(isQueue){if(!result||typeof result!=='object'||Array.isArray(result))throw Error('Invalid queue');off01QueueReadFailed=false;}return result}catch{if(isQueue)off01QueueReadFailed=true;return d}}
 function write(k,v){if(localDemo){localDemoStorage().setItem(localDemoPrefix()+k,JSON.stringify(v));demoMemory.set(k,structuredClone(v));return;}(dynamicDemo?demoStorage():localStorage).setItem(dynamicDemo?demoNamespace()+k:k,JSON.stringify(v));off02Schedule(k)}
-let session=publicLanding||retiredLocalDemo?null:localDemo?{user:{id:'local-'+localDemo,is_anonymous:true},access_token:'local-only'}:read(sessionKey,null),data=null,context={},queue={},busy=false,flushing=false,online=!!localDemo;
+const initialSession=retiredLocalDemo||localDemo?null:read(sessionKey,null);
+const publicLanding=prodHost()&&!adminRoute&&!location.hash&&initialSession?.user?.is_anonymous!==true;
+let session=publicLanding||retiredLocalDemo?null:localDemo?{user:{id:'local-'+localDemo,is_anonymous:true},access_token:'local-only'}:initialSession,data=null,context={},queue={},busy=false,flushing=false,online=!!localDemo;
 // Reserve the authenticated mobile header geometry before the first async migration frame.
 if(!retiredLocalDemo&&(session||dynamicDemo))document.body.classList.add('tmt-header-pending');
 // Status messages are transient, outside the page flow, on every screen.
