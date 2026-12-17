@@ -686,7 +686,7 @@ function matrixHoldButton(board){const b=button('',null,'p-matrix-hold');b.setAt
 window.addEventListener('blur',releaseMatrix);window.addEventListener('resize',releaseMatrix);document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseMatrix();});document.addEventListener('keydown',e=>{if(e.key==='Escape')releaseMatrix();});
 
 function livePreviewEnabled(){
- return offlineDemoSize===8&&inWorkspace();
+ return [6,8].includes(offlineDemoSize)&&inWorkspace();
 }
 function livePreviewSpectator(){
  return livePreviewEnabled()&&new URLSearchParams(location.search).get('live-pairing-role')==='spectator';
@@ -902,7 +902,7 @@ function liveEntry(){
  return {id:params.get('live-room'),invite:params.get('live-invite')};
 }
 function liveAddress(id,invite=null){
- const url=new URL(location.href), params=new URLSearchParams({ 'offline-demo':'8','live-room':id });
+ const url=new URL(location.href), params=new URLSearchParams({ 'offline-demo':String(offlineDemoSize),'live-room':id });
  if(invite)params.set('live-invite',invite);
  url.hash=params.toString();return url.href;
 }
@@ -910,7 +910,7 @@ async function liveRequest(op,room=null,step=null,selection=null){
  const response=await fetch(TMTPreprod.base+'/rest/v1/rpc/tmt_live_room_test',{
   method:'POST',headers:{apikey:TMTPreprod.key,'Content-Type':'application/json'},
   signal:AbortSignal.timeout(9000),
-  body:JSON.stringify({op,room_id:room?.id??null,credential:room?.token??null,expected_step:step,selection})
+  body:JSON.stringify({op:offlineDemoSize===6&&['create','join'].includes(op)?op+'6':op,room_id:room?.id??null,credential:room?.token??null,expected_step:step,selection})
  });
  if(!response.ok)throw Object.assign(Error('Live room request failed'),{server:true});
  return response.json();
@@ -1012,12 +1012,12 @@ async function animateLiveReveal(room,reveal){
 function liveHistoryKey(id){return liveStorageKey+':public:'+id;}
 function cacheLiveSnapshot(snapshot){
  // Only already revealed information can survive a reload offline.
- const {id,seat,step,phase,joined,defenders,offersA,offersB,matches,reveal,revealHistory}=snapshot;
+ const {id,seat,size,step,phase,joined,defenders,offersA,offersB,matches,reveal,revealHistory}=snapshot;
  try{
   const key=liveHistoryKey(id),previous=JSON.parse(sessionStorage.getItem(key))??{};
   const history=previous.history??[];
   if(reveal&&history.at(-1)?.step!==step)history.push({step,reveal});
-  sessionStorage.setItem(key,JSON.stringify({id,seat,step,phase,joined,defenders,offersA,offersB,matches,history,revealHistory}));
+  sessionStorage.setItem(key,JSON.stringify({id,seat,size,step,phase,joined,defenders,offersA,offersB,matches,history,revealHistory}));
  }catch{}
 }
 function attachLiveRoom(room,saved){
@@ -1086,7 +1086,8 @@ async function beginLiveRoom(op=null,credentials=null){
    if(snapshot.token)liveRequest('leave',{id:snapshot.id,token:snapshot.token}).catch(()=>{});
    return;
   }
-  const saved={id:snapshot.id,seat:snapshot.seat,token:snapshot.token??credentials?.token,invite:snapshot.invite??credentials?.invite,guest:snapshot.seat===2&&snapshot.guest!==false};
+  if((snapshot.size??8)!==room.n)throw Error('Live demo format mismatch');
+  const saved={id:snapshot.id,size:room.n,seat:snapshot.seat,token:snapshot.token??credentials?.token,invite:snapshot.invite??credentials?.invite,guest:snapshot.seat===2&&snapshot.guest!==false};
   attachLiveRoom(room,saved);
   try{sessionStorage.setItem(liveStorageKey,JSON.stringify(saved));}catch{}
   history.replaceState(null,'',liveAddress(saved.id));
@@ -1105,9 +1106,9 @@ function resumeLiveRoom(){
  if(entry.invite){render();return;}
  try{
   const saved=JSON.parse(sessionStorage.getItem(liveStorageKey));
-  if(saved?.id===entry.id){
+  if(saved?.id===entry.id&&(saved.size??8)===active.n){
    const room=active,cached=JSON.parse(sessionStorage.getItem(liveHistoryKey(saved.id)));
-   if(cached){
+   if(cached&&(cached.size??8)===room.n){
     attachLiveRoom(room,saved);
     applyLiveSnapshot(room,{...cached,selected:[],locked:false,otherLocked:false,present:false},true);
     sendLiveAction('read');
@@ -1149,7 +1150,7 @@ function disconnectLiveRoom(){
  Object.assign(room,{liveWaiting:false,liveRoom:null,liveBot:null,liveSnapshot:null,liveDemo:false,
   liveBusy:false,livePolling:false,liveOwnLocked:false,liveAwayLocked:false,liveRevealing:false,liveShowRecap:null,liveConnectionIssue:null,liveError:''});
  try{sessionStorage.removeItem(liveStorageKey);}catch{}
- const address=new URL(location.href);address.hash='offline-demo=8';history.replaceState(null,'',address);
+ const address=new URL(location.href);address.hash='offline-demo='+offlineDemoSize;history.replaceState(null,'',address);
  if(credentials)Promise.allSettled([room.liveReadPromise,room.liveWritePromise]).then(()=>liveRequest('leave',credentials)).catch(()=>{});
  if(bot)liveRequest('leave',bot).catch(()=>{});
  updateAdvice(true);
@@ -1197,7 +1198,7 @@ async function tickLiveOpponent(room){
   const s=await liveRequest('read',bot);
   if(active!==room||room.liveBot!==bot||!s.present||!s.otherLocked||s.locked||s.phase==='done')return;
   const used=new Set(s.matches.map(match=>match[1]));
-  const pool=Array.from({length:8},(_,i)=>i).filter(i=>!used.has(i));
+  const pool=Array.from({length:room.n},(_,i)=>i).filter(i=>!used.has(i));
   const picks=s.phase==='def'?pool.slice(0,1):s.phase==='offer'?pool.filter(i=>i!==s.defenders[1]).slice(0,2):s.offersA.slice(0,1);
   await liveRequest('select',bot,s.step,picks);
   if(active===room&&room.liveBot===bot)await liveRequest('lock',bot,s.step);
