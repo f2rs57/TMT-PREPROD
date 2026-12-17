@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
 
 async function upperCornerGeometry(page,label){
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  const result=await page.evaluate(async ()=>{
   const rect=element=>{
    const {left,top,right,bottom,width,height}=element.getBoundingClientRect();

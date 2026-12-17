@@ -890,3 +890,7 @@ html body:not(.workspace-focused) #tmtMainHeader.tmt-edge-header:has(>#headerTit
  html body:not(.workspace-focused) #tmtMainHeader.tmt-edge-header:has(>#headerTitle) .brand-title h1{white-space:normal!important;}
  html body:not(.workspace-focused) #tmtMainHeader.tmt-edge-header:has(>#headerTitle) .brand-meta{flex-wrap:wrap!important;white-space:normal!important;}
 }
+
+html body:not(.workspace-focused) #tmtMainHeader.tmt-edge-header:has(>#headerTitle) > :is(#headerTitle,.header-account){
+ translate:var(--header-track-offset, none)!important;
+}
