@@ -615,6 +615,12 @@ const TMTAdminMfa=(()=>{
    const left=x+(vw-width)/2;dialog.style.left=left+'px';
    const top=y+Math.max(12,(vh-dialog.getBoundingClientRect().height)/2);dialog.style.top=top+'px';
    const rect=dialog.getBoundingClientRect();dialog.style.left=(left+left-rect.left)+'px';dialog.style.top=(top+top-rect.top)+'px';
+   if(document.activeElement===code&&dialog.scrollHeight>dialog.clientHeight){
+    const field=row.getBoundingClientRect(),box=dialog.getBoundingClientRect();
+    const lower=Math.min(box.bottom,y+vh)-16,upper=Math.max(box.top,y)+16;
+    if(field.bottom>lower)dialog.scrollTop+=field.bottom-lower;
+    else if(field.top<upper)dialog.scrollTop-=upper-field.top;
+   }
   }
   function schedulePlace(){if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;place();});}
   const focusControl=control=>{try{control.focus({preventScroll:true});}catch{control.focus();}place();schedulePlace();};
@@ -626,6 +632,7 @@ const TMTAdminMfa=(()=>{
   scan.className='mfa-scan';scan.hidden=true;qr.hidden=true;qr.alt=l[2];manual.type='button';manual.className='mfa-manual';manual.textContent=help[1];manual.setAttribute('aria-expanded','false');secret.hidden=true;secret.className='mfa-secret';secret.id='tmtMfaManualKey';manual.setAttribute('aria-controls',secret.id);
   warning.className='mfa-warning';warning.textContent=help[7];mobileHelp.className='mfa-mobile-help';mobileHelp.textContent=backup?b()[9]:m()[0];copy.type='button';copy.className='mfa-copy';copy.textContent=m()[1];copyRow.className='mfa-copy-row';copyRow.append(copy,manual);scan.append(qr,mobileHelp,copyRow,secret,warning);
   label.textContent=l[3];code.id='tmtMfaCode';label.htmlFor=code.id;code.type='text';code.inputMode='numeric';code.autocomplete='one-time-code';code.maxLength=6;code.pattern='[0-9]{6}';code.required=true;
+  code.addEventListener('focus',schedulePlace);
   submit.type='submit';submit.className='primary';submit.textContent=l[4];cancel.type='button';cancel.textContent=l[5];status.className='mfa-status';status.setAttribute('role','status');form.hidden=!p.factors.length;
   row.className='mfa-code-row';row.append(code,submit);form.append(label,row);actions.className='mfa-actions';actions.append(cancel);dialog.append(title,description,pending,setup,scan,factorLabel,factor,form,status,actions);document.body.append(dialog);
   try{return await new Promise((resolve,reject)=>{
@@ -647,8 +654,8 @@ const TMTAdminMfa=(()=>{
    form.onsubmit=async e=>{e.preventDefault();if(busy||done||!form.reportValidity())return;const value=code.value;locked(true);status.textContent='';try{const v=await verify(j,enrolled?.id||factor.value,value);
     if(backup&&(!enrolled||enrolled.id===p.keep||!v.user.factors.some(f=>f.id===p.keep&&f.status==='verified'&&f.factor_type==='totp')))throw fail();
     finish(v,null);}catch{code.value='';status.textContent=l[6];locked(false);focusControl(code);}};
-   try{dialog.showModal();focusControl(p.factors.length?code:setup);observer.observe(dialog);window.addEventListener('resize',schedulePlace);window.addEventListener('scroll',schedulePlace,{passive:true});viewport?.addEventListener('resize',schedulePlace);viewport?.addEventListener('scroll',schedulePlace);}catch{finish(null,fail());}
-  });}finally{observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener('resize',schedulePlace);window.removeEventListener('scroll',schedulePlace);viewport?.removeEventListener('resize',schedulePlace);viewport?.removeEventListener('scroll',schedulePlace);code.value='';secret.textContent='';qr.removeAttribute('src');if(dialog.open)dialog.close();dialog.remove();if(prior?.isConnected)try{prior.focus()}catch{}}
+   try{dialog.showModal();focusControl(p.factors.length?code:setup);observer.observe(dialog);window.addEventListener('resize',schedulePlace);window.addEventListener('scroll',schedulePlace,{passive:true});viewport?.addEventListener('resize',schedulePlace);viewport?.addEventListener('scroll',schedulePlace);window.addEventListener('pageshow',schedulePlace);document.addEventListener('visibilitychange',schedulePlace);}catch{finish(null,fail());}
+  });}finally{observer.disconnect();window.removeEventListener('pageshow',schedulePlace);document.removeEventListener('visibilitychange',schedulePlace);cancelAnimationFrame(frame);window.removeEventListener('resize',schedulePlace);window.removeEventListener('scroll',schedulePlace);viewport?.removeEventListener('resize',schedulePlace);viewport?.removeEventListener('scroll',schedulePlace);code.value='';secret.textContent='';qr.removeAttribute('src');if(dialog.open)dialog.close();dialog.remove();if(prior?.isConnected)try{prior.focus()}catch{}}
  }
  return Object.freeze({complete,prepare,enroll,verify,isAal2,backupLabel:()=>b()[0],backupSuccess:()=>b()[6]});
 })();
