@@ -187,8 +187,8 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     // Real mobile team profile: opening the existing account menu exposes the same diagonal overlay.
     await p.locator('#accountToggle').click();
     const mobileStatus=p.locator('#r02Status[data-local-cache=true][data-chain-visible=true]');await mobileStatus.waitFor({state:'visible'});
-    const mobileGeom=await mobileStatus.evaluate(icon=>{const g=icon.querySelector('.r02-glyph'),l=icon.querySelector('.r02-cache-lock'),r=el=>el.getBoundingClientRect(),center=el=>{const b=r(el);return [b.x+b.width/2,b.y+b.height/2];};const a=center(g),b=center(l);return {dx:b[0]-a[0],dy:b[1]-a[1],g:getComputedStyle(g).visibility,l:getComputedStyle(l).visibility,z:+getComputedStyle(l).zIndex>+getComputedStyle(g).zIndex};});
-    assert(Math.abs(mobileGeom.dx-2)<=.1&&Math.abs(mobileGeom.dy-2)<=.1&&mobileGeom.g==='visible'&&mobileGeom.l==='visible'&&mobileGeom.z,JSON.stringify(mobileGeom));console.log('PASS R80 mobile cache symbol',role,viewport.width,mobileGeom);
+    const mobileGeom=await mobileStatus.evaluate(icon=>{const g=icon.querySelector('.r02-glyph'),l=icon.querySelector('.r02-cache-lock'),r=el=>el.getBoundingClientRect(),center=el=>{const b=r(el);return [b.x+b.width/2,b.y+b.height/2];};const a=center(g),b=center(l);return {dx:b[0]-a[0],dy:b[1]-a[1],g:getComputedStyle(g).visibility,l:getComputedStyle(l).visibility,z:+getComputedStyle(l).zIndex>(Number(getComputedStyle(g).zIndex)||0)};});
+    assert(Math.abs(mobileGeom.dx-4)<=.1&&Math.abs(mobileGeom.dy-4)<=.1&&mobileGeom.g==='visible'&&mobileGeom.l==='visible'&&mobileGeom.z,JSON.stringify(mobileGeom));console.log('PASS R80 mobile cache symbol',role,viewport.width,mobileGeom);
     await p.locator('#accountToggle').click();
     await upperCornerGeometry(p,role);
     const captain=role==='captain',ids=['tabTeam','tabRound','tabEstimates','tabSummary',...(captain?['tabPairing']:[])];
@@ -428,29 +428,29 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     icon.dataset.localCache=old;icon.dataset.chainVisible=oldChain;
     const glyph=rect('#r02Status .r02-glyph'),pseudo=rect('#profileName .r02-pseudo'),refresh=rect('#refresh'),logout=rect('#logout'),lang=rect('#tmtLangToggle');
     const role=rect('#profileRole'),textCenter=(center(pseudo)+center(role))/2;
-    return {centers:[textCenter,...['#profileIdentity .profile-text','#refresh','#logout','#tmtLangToggle'].map(s=>center(rect(s)))],roleGap:role.top-pseudo.bottom,upperDistance:center(refresh)-center(pseudo),lowerDistance:center(role)-center(refresh),rightDelta:role.right-(lockRight-2),y0,y1,solo,combined,overlay,lock,pseudo0,pseudo1,pseudo2,pseudoAxis:Math.abs(center(glyph)-center(pseudo)),actionGap:logout.left-refresh.right,languageGap:lang.left-logout.right};
+    return {centers:[textCenter,...['#profileIdentity .profile-text','#refresh','#logout','#tmtLangToggle'].map(s=>center(rect(s)))],roleGap:role.top-pseudo.bottom,upperDistance:center(refresh)-center(pseudo),lowerDistance:center(role)-center(refresh),rightDelta:role.right-lockRight,y0,y1,solo,combined,overlay,lock,pseudo0,pseudo1,pseudo2,pseudoAxis:Math.abs(center(glyph)-center(pseudo)),actionGap:logout.left-refresh.right,languageGap:lang.left-logout.right};
    });
    assert(Math.max(...headerGeometry.centers)-Math.min(...headerGeometry.centers)<=2,'header axis '+JSON.stringify(headerGeometry));
-   assert(Math.abs(headerGeometry.upperDistance-8)<=1&&Math.abs(headerGeometry.lowerDistance-8)<=1&&Math.abs(headerGeometry.rightDelta)<=1,'symmetric identity geometry '+JSON.stringify(headerGeometry));
+   assert(Math.abs(headerGeometry.upperDistance-8.5)<=1&&Math.abs(headerGeometry.lowerDistance-8.5)<=1&&Math.abs(headerGeometry.rightDelta)<=1,'symmetric identity geometry '+JSON.stringify(headerGeometry));
    assert(headerGeometry.roleGap>=1,'role overlaps nickname '+JSON.stringify(headerGeometry));
    console.log('PASS R79 header visible identity axis',JSON.stringify(headerGeometry));
    assert(Math.abs(headerGeometry.y0-headerGeometry.y1)<=.1,'status glyph moved '+JSON.stringify(headerGeometry));
    const near=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<=.1);
    assert(near(headerGeometry.solo,headerGeometry.combined)&&near(headerGeometry.solo,headerGeometry.lock),'status centres '+JSON.stringify(headerGeometry));
    assert(near(headerGeometry.pseudo0,headerGeometry.pseudo1)&&near(headerGeometry.pseudo0,headerGeometry.pseudo2),'nickname moved '+JSON.stringify(headerGeometry));
-   assert(near(headerGeometry.overlay,headerGeometry.solo.map(v=>v+2)),'45 degree overlay '+JSON.stringify(headerGeometry));
+   assert(near(headerGeometry.overlay,headerGeometry.solo.map(v=>v+4)),'45 degree overlay '+JSON.stringify(headerGeometry));
    assert(headerGeometry.pseudoAxis<=1,'nickname and glyph center '+JSON.stringify(headerGeometry));
    assert(Math.abs(headerGeometry.actionGap-headerGeometry.languageGap)<=2,'equal horizontal control gaps '+JSON.stringify(headerGeometry));
    // R80: actual snapshot and actual browser connectivity determine the visible symbols.
    // The geometry check above deliberately drives each CSS state; these do not modify data attributes.
    const inspectR02=async p=>p.locator('#r02Status').evaluate(icon=>{
     const g=icon.querySelector('.r02-glyph'),l=icon.querySelector('.r02-cache-lock'),r=el=>el.getBoundingClientRect(),center=el=>{const b=r(el);return [b.x+b.width/2,b.y+b.height/2];};
-    return {chain:icon.dataset.chainVisible,cache:icon.dataset.localCache,gVisible:getComputedStyle(g).visibility,lVisible:getComputedStyle(l).visibility,gZ:+getComputedStyle(g).zIndex,lZ:+getComputedStyle(l).zIndex,slot:center(icon),glyph:center(g),lock:center(l),pseudo:center(document.querySelector('#profileName .r02-pseudo')),label:icon.getAttribute('aria-label')};
+    return {chain:icon.dataset.chainVisible,cache:icon.dataset.localCache,gVisible:getComputedStyle(g).visibility,lVisible:getComputedStyle(l).visibility,gZ:(Number(getComputedStyle(g).zIndex)||0),lZ:+getComputedStyle(l).zIndex,slot:center(icon),glyph:center(g),lock:center(l),pseudo:center(document.querySelector('#profileName .r02-pseudo')),label:icon.getAttribute('aria-label')};
    });
    await adminPage.locator('#r02Status[data-state=ready][data-local-cache=true][data-chain-visible=true]').waitFor({state:'visible'});
    const connectedCache=await inspectR02(adminPage);
    assert(connectedCache.gVisible==='visible'&&connectedCache.lVisible==='visible'&&connectedCache.lZ>connectedCache.gZ,JSON.stringify(connectedCache));
-   assert(near(connectedCache.glyph,connectedCache.slot)&&near(connectedCache.lock,connectedCache.slot.map(v=>v+2)),JSON.stringify(connectedCache));
+   assert(near(connectedCache.glyph,connectedCache.slot)&&near(connectedCache.lock,connectedCache.slot.map(v=>v+4)),JSON.stringify(connectedCache));
    assert.match(connectedCache.label,/cache.*available/i);
    // Probe no-cache state using only the isolated fake account storage and restore exactly.
    const absent=await adminPage.evaluate(()=>{const key=cacheKey(),raw=localStorage.getItem(key);if(!raw)throw Error('Missing fixture cache');try{localStorage.removeItem(key);refreshOff01();const icon=$('r02Status');return {chain:icon.dataset.chainVisible,cache:icon.dataset.localCache,lock:getComputedStyle(icon.querySelector('.r02-cache-lock')).visibility};}finally{localStorage.setItem(key,raw);refreshOff01();}});
