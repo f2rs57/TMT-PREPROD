@@ -21,6 +21,7 @@ function fixture(mode){
    if(mode==='diag-timeout')return;
    if(mode==='diag-init')return el.onload?.();
    if(mode==='diag-ready'){win.turnstile={ready(){throw Error('fixture');}};return el.onload?.();}
+   if(mode==='ready-fallback'){win.turnstile={...provider,ready(){throw Error('fixture');}};return el.onload?.();}
    if(mode==='diag-stall'){win.turnstile={ready(){}};return el.onload?.();}
    if(['script','warm-fail'].includes(mode)&&loads===1){el.onerror?.();return;}win.turnstile=provider;el.onload?.();});
  }}};
@@ -39,12 +40,17 @@ function fixture(mode){
    opts.callback('fresh-fixture-token-'+attempt);
   });return id;
  },remove(id){assert(!removed.includes(id),'widget removed twice');removed.push(id);}};
- if(!mode.startsWith("diag-")&&!['script','warm','warm-fail','warm-concurrent'].includes(mode))win.turnstile=provider;
+ if(!mode.startsWith("diag-")&&!['script','warm','warm-fail','warm-concurrent','ready-fallback'].includes(mode))win.turnstile=provider;
  const auth=new Function('window','document','navigator','localDemo','prodHost','TMTI18n','request','setTimeout','clearTimeout','console',code+';return {auth,warm:TMTAuthCaptcha.warm};')(
   win,doc,{onLine:true},false,()=>true,{lang:'en'},async(p,opts)=>{posts.push({p,opts});if(mode==='server')throw Object.assign(Error('fixture rejection'),{status:400,code:'captcha_failed'});return {ok:true};},retryTimer,clearTimeout,{warn:(...args)=>logs.push(args)});
  return {warm:auth.warm,run:()=>auth.auth('token?grant_type=password',{email:'fixture@example.invalid',password:'fictional'}),posts,removed,logs,get loads(){return loads},get renders(){return renders},get readyCalls(){return readyCalls},get dialog(){return dialog}};
 }
 (async()=>{
+ const fallback=fixture('ready-fallback');
+ assert.deepEqual(await fallback.run(),{ok:true});
+ assert.equal(fallback.loads,1);assert.equal(fallback.renders,1);assert.equal(fallback.posts.length,1);
+ assert.equal(fallback.posts[0].opts.body.gotrue_meta_security.captcha_token,'fresh-fixture-token-1');
+ console.log('PASS R86 CAPTCHA ready fallback');
  for(const [mode,stage] of Object.entries({error:'script-load-error',timeout:'script-timeout',init:'script-api-missing',ready:'script-ready-error',stall:'script-init-timeout'})){
   const f=fixture('diag-'+mode);
   await assert.rejects(f.run(),new RegExp('TMT CAPTCHA: '+stage));

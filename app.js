@@ -408,7 +408,10 @@ const TMTAuthCaptcha=(()=>{
    const ready=()=>{
     initializing=true;
     try{if(window.turnstile?.ready)window.turnstile.ready(()=>finish());else finish();}
-    catch{finish('script-ready-error');}
+    catch{
+     // Some browser contexts throw in ready() even though explicit rendering is available.
+     finish(typeof window.turnstile?.render==='function'?'':'script-ready-error');
+    }
    };
    if(window.turnstile?.render){ready();return;}
    try{
