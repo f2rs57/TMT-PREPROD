@@ -479,7 +479,7 @@ function scheduleBoardLayout(){
        const target=Math.max(32,Math.min(Math.ceil(innerHeight*.14/1.5),horizontal,laneRoom));
        const parts=['.p-pool.away','.p-team-edge.away','.p-layout','.p-team-edge.own','.p-pool.own','.p-bottom-dock'].map(sel=>board.querySelector(sel));
        const bc=getComputedStyle(board),gap=parseFloat(bc.rowGap)||0;
-       const chrome=(parseFloat(bc.getPropertyValue('--d16-focus-top'))||48)+(parseFloat(bc.getPropertyValue('--d16-focus-bottom'))||7);
+       const chrome=(parseFloat(bc.paddingTop)||0)+(parseFloat(bc.paddingBottom)||0);
        const outer=e=>{const c=getComputedStyle(e);return e.getBoundingClientRect().height+(parseFloat(c.marginTop)||0)+(parseFloat(c.marginBottom)||0);};
        const needed=()=>chrome+gap*(parts.length-1)+parts.reduce((sum,e)=>sum+(e?outer(e):0),0);
        const sizeKey=[innerWidth,innerHeight,document.body.classList.contains('workspace-focused'),active.n].join(':');
@@ -502,8 +502,10 @@ function scheduleBoardLayout(){
      const laneRoom=Math.floor(((center?.clientWidth||board.clientWidth/2)-66)/3);
      const vertical=focused?Math.floor((window.innerHeight-390)/6):Math.round(window.innerHeight*.13);
      const target=Math.max(32,Math.min(focused?126:138,vertical,horizontal,laneRoom));
-     board.style.setProperty('--card-width',target+'px');
-     if(focused){
+     const sizeKey=['short',innerWidth,innerHeight,focused,active.n].join(':');
+     const locked=active.r69CardKey===sizeKey&&Number.isFinite(active.r69CardWidth);
+     board.style.setProperty('--card-width',(locked?active.r69CardWidth:target)+'px');
+     if(focused&&!locked){
        const layout=board.querySelector('.p-layout');
        // Fit the whole centre, not just its visible scroll viewport. Keep a safe scroll fallback if the viewport is unusually short.
        let width=target;
@@ -513,6 +515,7 @@ function scheduleBoardLayout(){
          width=Math.max(32,width-Math.max(1,Math.ceil(overflow/6)));
          board.style.setProperty('--card-width',width+'px');
        }
+       active.r69CardKey=sizeKey;active.r69CardWidth=width;
      }
      }
    }
@@ -540,7 +543,7 @@ function cycleProgress(n,s){
  box.append(track,el('div',done?TMTI18n.t("Appariement terminé"):labels[phase],'p-cycle-status'));return box;
 }
 function syncPairingFocus(){const focused=document.body.classList.contains('workspace-focused');for(const b of dlg.querySelectorAll('.p-focus')){b.setAttribute('aria-pressed',String(focused));b.querySelector('span').textContent=focused?TMTI18n.t("Quitter le plein écran"):TMTI18n.t("Plein écran");b.title=focused?TMTI18n.t("Quitter le plein écran"):TMTI18n.t("Plein écran");b.setAttribute('aria-label',b.title);b.querySelector('path').setAttribute('d',focused?'M5 5l10 10M15 5L5 15':'M2 8V2h6m4 0h6v6m0 4v6h-6m-4 0H2v-6');}}
-function pairingFocusButton(){const b=button('',()=>{releaseMatrix();const focused=document.body.classList.toggle('workspace-focused');dlg.style.removeProperty('min-height');if(active){active.hintSizeKey=null;active.hintHeight=0;}dlg.querySelector('.p-active-board')?.style.removeProperty('--advice-reserve');if(active?.state.phase==='done'||livePreviewEnabled())render();syncPairingFocus();syncWorkspaceFocus();scheduleBoardLayout();if(phoneLayout()){window.scrollTo(0,0);return;}requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!focused){window.scrollTo({top:0,behavior:'instant'});return;}const board=dlg.querySelector('.p-active-board');if(!board)return;const a=board.querySelector('.p-pool.away'),z=board.querySelector('.p-pool.own');if(!a||!z)return;const top=a.getBoundingClientRect().top+window.scrollY,bottom=z.getBoundingClientRect().bottom+window.scrollY;const start=top;const span=bottom-start;window.scrollTo({top:Math.max(0,span<=window.innerHeight?start-(window.innerHeight-span)/2:top-8),behavior:'instant'});scheduleBoardLayout();}));},'p-focus');b.type='button';const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 20 20');svg.setAttribute('aria-hidden','true');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d','M2 8V2h6m4 0h6v6m0 4v6h-6m-4 0H2v-6');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.6');svg.append(path);b.append(svg,el('span',TMTI18n.t("Plein écran")));return b;}
+function pairingFocusButton(){const b=button('',()=>{releaseMatrix();const focused=document.body.classList.toggle('workspace-focused');dlg.style.removeProperty('min-height');if(active){active.hintSizeKey=null;active.hintHeight=0;}dlg.querySelector('.p-active-board')?.style.removeProperty('--advice-reserve');if(active?.state.phase==='done'||livePreviewEnabled())render();syncPairingFocus();syncWorkspaceFocus();scheduleBoardLayout();if(phoneLayout()){window.scrollTo(0,0);return;}requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!focused){window.scrollTo({top:0,behavior:'instant'});return;}const board=dlg.querySelector('.p-active-board');if(!board)return;const a=board.querySelector('.p-pool.away'),z=board.querySelector('.p-pool.own');if(!a||!z)return;const top=a.getBoundingClientRect().top+window.scrollY,bottom=z.getBoundingClientRect().bottom+window.scrollY;const start=board.querySelector('.p-live-focus-toggle')?board.getBoundingClientRect().top+window.scrollY:top;const span=bottom-start;window.scrollTo({top:Math.max(0,span<=window.innerHeight?start-(window.innerHeight-span)/2:start-8),behavior:'instant'});scheduleBoardLayout();}));},'p-focus');b.type='button';const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 20 20');svg.setAttribute('aria-hidden','true');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d','M2 8V2h6m4 0h6v6m0 4v6h-6m-4 0H2v-6');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.6');svg.append(path);b.append(svg,el('span',TMTI18n.t("Plein écran")));return b;}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')syncPairingFocus();});
 const phoneLayout=()=>matchMedia('(max-width:700px), (any-pointer:coarse) and (max-width:950px) and (max-height:600px)').matches;
 let guideReserve=0;
@@ -649,10 +652,37 @@ function ensureLivePresenceStyle(){
  #pairingDialog .p-live-toggle[aria-checked=true] .p-live-diamond{translate:15px 0;}
  #pairingDialog .p-live-toggle[data-connected=true] .p-live-diamond{background:#98ec61;border-color:#509e36;box-shadow:0 0 4px 1px #b4ff76,0 0 9px 2px #67cf39;}
  #pairingDialog .p-live-focus-toggle{display:none!important;}
- body.workspace-focused #pairingDialog .p-live-focus-toggle{display:inline-flex!important;position:absolute;z-index:55;
-  top:max(8px,var(--focus-safe-top,0px),env(safe-area-inset-top,0px));
-  right:calc(max(8px,var(--focus-safe-right,0px),env(safe-area-inset-right,0px)) + 42px);}
 
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board:has(>.p-live-focus-toggle){
+  --live-toolbar-top:max(8px,var(--focus-safe-top,0px),env(safe-area-inset-top,0px));
+  --live-toolbar-right:max(8px,var(--focus-safe-right,0px),env(safe-area-inset-right,0px));
+  --live-toolbar-height:32px;
+  padding-top:calc(var(--live-toolbar-top) + var(--live-toolbar-height) + 8px)!important;
+ }
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board:has(>.p-live-focus-toggle) > :is(.p-live-focus-toggle,.p-focus-exit){
+  position:absolute!important;z-index:55;top:var(--live-toolbar-top)!important;
+  box-sizing:border-box!important;height:var(--live-toolbar-height)!important;
+  min-height:var(--live-toolbar-height)!important;max-height:var(--live-toolbar-height)!important;
+ }
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board:has(>.p-live-focus-toggle) > .p-focus-exit{
+  right:var(--live-toolbar-right)!important;width:32px!important;min-width:32px!important;
+ }
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board > .p-live-focus-toggle{
+  display:inline-flex!important;right:calc(var(--live-toolbar-right) + 40px)!important;
+  max-width:calc(100% - var(--live-toolbar-right) - 48px);
+ }
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board:has(>.p-live-focus-toggle)>.p-mobile-focus-head{
+  top:var(--live-toolbar-top)!important;height:var(--live-toolbar-height)!important;
+ }
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board:has(>.p-live-focus-toggle) > .p-pool:is(.away,.own){
+  width:min(100%,calc(var(--board-roster-count,8) * (var(--card-width,52px) + 10px) + 8px))!important;
+ }
+ @media(max-width:850px){
+  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board:has(>.p-live-focus-toggle) > .p-pool:is(.away,.own){width:100%!important;}
+ }
+ html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board:has(>.p-live-focus-toggle) > .p-pool:is(.away,.own) > .p-cards.p-centered-pool{
+  width:100%!important;flex-wrap:nowrap!important;justify-content:safe center!important;overflow-x:auto!important;
+ }
  #pairingDialog .p-live-invitation{grid-column:1/-1;width:100%;margin:0 auto 6px;min-width:0;display:block;}
  #pairingDialog .p-live-invitation[hidden]{display:none!important;}
  #pairingDialog .p-live-invitation-menu{position:relative;width:max-content;max-width:100%;border:0;background:transparent;padding:0;margin:0;}
@@ -1084,7 +1114,7 @@ const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('
 
  ensureCenteredPoolStyle();
  if(active.liveDemo)ensureLivePreviewStyle();
- const board=el('div',null,'p-board');board.dataset.size=String(n);dlg.append(board);
+ const board=el('div',null,'p-board');board.dataset.size=String(n);board.style.setProperty('--board-roster-count',String(n));dlg.append(board);
  if(liveLobby&&s.phase!=='done'){board.append(livePreviewToggle(true));if(focusedLive)board.append(liveLobby);}
  if(s.phase!=='done'){
    board.classList.add('p-active-board');if(active.hintHeight)board.style.setProperty('--advice-reserve',active.hintHeight+'px');if(previousCardWidth)board.style.setProperty('--card-width',previousCardWidth);if(previousPhoneCard)board.style.setProperty('--phone-card',previousPhoneCard);
