@@ -73,6 +73,13 @@ async function check(browser,width,height){
   assert(await page.evaluate(()=>!('serviceWorker' in navigator)),'Service worker API must be disabled only for this UI suite');
   await page.locator('#publicDemo .a27-card').first().waitFor({state:'visible',timeout:15000});
   await upperCornerGeometry(page,'home');
+  if(width===390){
+   for(const compact of [480,540,768,1024,1199,1200]){
+    await page.setViewportSize({width:compact,height});
+    await upperCornerGeometry(page,'home');
+   }
+   await page.setViewportSize({width,height});
+  }
   const cards=page.locator('#publicDemo .a27-card input');
   assert.deepEqual(await cards.evaluateAll(es=>es.map(e=>e.value)),['offline:8','offline:6']);
   for(const size of [6,8])assert(await page.locator('#publicDemo input[value="offline:'+size+'"]').isDisabled(),'Demo requires an active verified SW');

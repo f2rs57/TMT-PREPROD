@@ -698,6 +698,12 @@ html body.workspace-focused main > .site-brand::after{display:none!important;con
 #tmtViewportCorners > .bl{bottom:0;left:0;transform:scaleY(-1);}
 #tmtViewportCorners > .br{bottom:0;right:0;transform:scale(-1,-1);}
 @media(max-width:480px){#tmtViewportCorners{--corner-size:34px;}}
+/* Keep the upper ornaments clear of the header icons on compact layouts. */
+@media(max-width:1199px){
+ #tmtViewportCorners > :is(.tl,.tr){width:18px;height:18px;}
+ #tmtViewportCorners > .tl{left:calc(50% - 50vw + 10px);}
+ #tmtViewportCorners > .tr{right:calc(50% - 50vw + 10px);}
+}
 /* A screenshot is visually distinct from the surrounding application. */
 #reportAdmin .tmt-report-body > img{display:block;box-sizing:border-box;max-width:100%;height:auto;border:1px solid #ad9876;border-radius:4px;padding:2px;background:#fffaf2;}
 #reportDialog .tmt-drop:has(img){border:1px solid #ad9876;}
