@@ -85,6 +85,8 @@ async function check(browser,width,height){
   assert.equal(await page.locator('#publicDemo .a27-card input:checked').count(),0,'shortcut must not select or launch a demo');
   assert.equal(await page.locator('#publicDemo .a30-preview').count(),5);
   assert(await page.locator('#tmtPublicAdminAccess').isVisible());
+  assert(!(await page.locator('#login').isVisible()));
+  assert(!(await page.locator('#app').isVisible()));
   const layout=await page.locator('#publicDemo .a30-preview').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};}));
   const columns=width>850?4:2;
   for(let i=1;i<columns;i++){near(layout[i].y,layout[0].y);near(layout[i].w,layout[0].w);}
@@ -137,14 +139,23 @@ async function check(browser,width,height){
   await page.locator('#email').fill('test@example.invalid');await page.locator('#password').fill('synthetic-password');await submit.click();
   await page.locator('#loginFeedback').filter({hasText:/incorrect/i}).waitFor();assert.equal(requests.filter(x=>x[0]==='POST'&&x[1]==='/auth/v1/token').length,1);assert(await submit.isEnabled());
   // Fake newer metadata; no worker is available in this isolated UI suite.
-  // Both the foreground refresh and the visible update banner must explain why no reload occurs.
+  // The account refresh reports the missing worker. The update button can confirm a normal navigation.
   const newer=url=>url.pathname.endsWith('/release.json');
   await page.route(newer,route=>route.fulfill({json:{schema:1,version:'9.9.9',release:'9.9.9-preprod-20261215-r99'}}));
   await page.evaluate(()=>TMTAppUpdate.refresh({}));
   await page.locator('#tmtReleaseUpdate').waitFor({state:'visible'});
   await page.locator('#tmtReleaseFeedback').filter({hasText:/Update not ready yet/}).waitFor();
-  await page.locator('#tmtReleaseUpdate').click();
-  await page.locator('#tmtReleaseFeedback').filter({hasText:/Update not ready yet/}).waitFor();
+  assert.match(await page.locator('#tmtReleaseUpdate').innerText(),/^Update\b/);
+  await page.locator('#email').fill('prefilled@example.invalid');
+  let confirmation='';
+  page.once('dialog',async dialog=>{confirmation=dialog.message();await dialog.accept();});
+  await Promise.all([
+   page.waitForResponse(response=>response.request().isNavigationRequest()&&response.url()===page.url()),
+   page.locator('#tmtReleaseUpdate').click()
+  ]);
+  assert.match(confirmation,/^Force update\?/);
+  await page.locator('#login').waitFor({state:'visible'});
+  assert(!(await page.locator('#app').isVisible()));
   assert.equal(new URL(page.url()).searchParams.get('admin'),'1');
   await page.unroute(newer);
   await page.locator('.a30-admin-back').click();await page.locator('#publicDemo .a27-card').first().waitFor({state:'visible'});
