@@ -87,11 +87,11 @@ function snapshot(){active.history.push(clone(active.state));}
 function previous(){if(!active.history.length)return;warnedPlayers.clear();clearSelectionToast();active.state=active.history.pop();persist();updateAdvice(true);}
 function remaining(side){return active[side].map((p,i)=>i).filter(i=>!active.state.matches.some(m=>m[side==='own'?0:1]===i));}
 function score(i,j){
- if(active.liveRoom?.seat===2){
-  const mirrored=value(active.m.id,active.away[j].id,active.own[i].id),band=labels.indexOf(mirrored);
-  return band>=0?labels[labels.length-1-band]:'';
- }
+ if(active.liveRoom?.seat===2)return labels[TMTOfflineDemo.opponentEstimate(i,j)]??'';
  return value(active.m.id,active.own[i].id,active.away[j].id);
+}
+function pairingRisk(own,away){
+ return active.liveRoom?.seat!==2&&explosive(active.m.id,own.id,away.id);
 }
 function matrix(){return active.own.map((p,i)=>active.away.map((q,j)=>labels.indexOf(score(i,j)))).map(r=>r.map(v=>v<0?null:estimateMidpoints[v]));}
 // The decision snapshot contains only information revealed in previous phases.
@@ -99,13 +99,16 @@ function adviceSnapshot(s){const out={phase:s.phase,matches:s.matches.map(m=>m.s
 function adviceDecisionKey(){return JSON.stringify([active.key,active.strategy,adviceSnapshot(active.state)]);}
 function currentAdvice(){return !loading&&!recError&&rec?.phase===active.state.phase&&decisionKey===adviceDecisionKey()?rec:null;}
 function updateAdvice(forceRender=false){if(!active||!isOpen())return;const s=active.state,mat=matrix(),n=active.n;
- const dk=adviceDecisionKey(),risk=active.own.map(u=>active.away.map(v=>explosive(active.m.id,u.id,v.id)));
+ const dk=adviceDecisionKey(),risk=active.own.map(u=>active.away.map(v=>pairingRisk(u,v)));
  const k=JSON.stringify([dk,mat,risk]);
  if(k===recKey&&(!retryAfter||Date.now()<retryAfter)){if(forceRender)render();return;}
  if(workerBusy)cancelAdvice();recKey=k;decisionKey=dk;rec=null;recError='';loading=false;retryAfter=0;const id=++serial;
  if(s.phase==='done'||n!==active.away.length||![3,4,5,6,8].includes(n)){render();return;}
  const missing=remaining('own').flatMap(i=>remaining('away').map(j=>mat[i][j])).filter(v=>v===null).length;
- if(missing){recError=missing+TMTI18n.t(" estimation(s) manquante(s) ou hors fourchette dans les joueurs restants. Suivi manuel possible ; aucune recommandation calculée.");render();return;}
+ if(missing){
+  recError=missing+TMTI18n.t(active.liveDemo?" estimation(s) manquante(s) · choix manuel":" estimation(s) manquante(s) ou hors fourchette dans les joueurs restants. Suivi manuel possible ; aucune recommandation calculée.");
+  render();return;
+ }
  const snapshot=adviceSnapshot(s),strategy=active.strategy;
  if(adviceCache.has(k)){const cached=adviceCache.get(k);adviceCache.delete(k);adviceCache.set(k,cached);rec=cached;render();return;}
  loading=true;render();
@@ -284,7 +287,7 @@ function formatUtility(v){
  if(active.strategy==='global'){const count=Math.max(0,Math.ceil(-v/200)),total=v+200*count;return count?count+' × ±5 · '+fmt(total)+TMTI18n.t(' points prudents'):fmt(total)+TMTI18n.t(" points collectifs estimés");}
  if(active.strategy==='balanced')return fmt(v)+TMTI18n.t(" points d’indice équilibré");
  const top=Math.floor(v/10000),rest=v-top*10000,good=Math.floor(rest/200);
- return top+' × 17-20, '+good+' × 14-16'+(active.own.some(u=>active.away.some(q=>explosive(active.m.id,u.id,q.id)))?' ('+TMTI18n.t('potentiel')+')':'')+', '+fmt(rest-good*200)+TMTI18n.t(" points estimés");
+ return top+' × 17-20, '+good+' × 14-16'+(active.own.some(u=>active.away.some(q=>pairingRisk(u,q)))?' ('+TMTI18n.t('potentiel')+')':'')+', '+fmt(rest-good*200)+TMTI18n.t(" points estimés");
 }
 function comparisonText(c){
  if(!c||!Number.isFinite(c.recommended))return '';
@@ -471,6 +474,9 @@ function scheduleBoardLayout(){
    const topPool=board.querySelector('.p-pool.away'),bottomPool=board.querySelector('.p-pool.own');
    if(!topPool||!bottomPool)return;
    if(window.matchMedia('(min-width:1024px)').matches&&!phoneLayout()){
+     const compactLive=active.liveDemo&&document.body.classList.contains('workspace-focused')&&innerHeight<=780;
+     const extra=compactLive?4:0;
+     const setWidth=width=>board.style.setProperty('--card-width',width+'px',compactLive?'important':'');
      if(innerHeight>=601){
        // D16: target 14% of the usable viewport in height, then fit the actual
        // common board geometry. No per-mode or per-phase hard-coded reservation.
@@ -479,21 +485,21 @@ function scheduleBoardLayout(){
        const lane=board.querySelector('.p-lane'),lc=lane&&getComputedStyle(lane);
        const tracks=lc?.gridTemplateColumns.split(/\s+/).map(parseFloat)||[];
        const laneRoom=tracks.length===4?Math.floor(Math.min(tracks[0],tracks[2],tracks[3])):Math.floor((available*.44-96)/3);
-       const target=Math.max(32,Math.min(Math.ceil(innerHeight*.14/1.5),horizontal,laneRoom));
+       const target=Math.max(32,Math.min(Math.ceil(innerHeight*.14/1.5)+extra,horizontal,laneRoom));
        const parts=['.p-pool.away','.p-team-edge.away','.p-layout','.p-team-edge.own','.p-pool.own','.p-bottom-dock'].map(sel=>board.querySelector(sel));
        const bc=getComputedStyle(board),gap=parseFloat(bc.rowGap)||0;
        const chrome=(parseFloat(bc.paddingTop)||0)+(parseFloat(bc.paddingBottom)||0);
        const outer=e=>{const c=getComputedStyle(e);return e.getBoundingClientRect().height+(parseFloat(c.marginTop)||0)+(parseFloat(c.marginBottom)||0);};
        const needed=()=>chrome+gap*(parts.length-1)+parts.reduce((sum,e)=>sum+(e?outer(e):0),0);
-       const sizeKey=[innerWidth,innerHeight,document.body.classList.contains('workspace-focused'),active.n].join(':');
+       const sizeKey=[innerWidth,innerHeight,document.body.classList.contains('workspace-focused'),active.n,extra].join(':');
        const locked=active.r69CardKey===sizeKey&&Number.isFinite(active.r69CardWidth);
        let width=locked?active.r69CardWidth:target;
-       board.style.setProperty('--card-width',width+'px');
+       setWidth(width);
        // Shrink only where the actual board cannot fit, keeping matrix minimums
        // and every control intact. Very short viewports may scroll rather than clip.
        while(!locked&&width>32&&needed()>innerHeight-2){
          width=Math.max(32,width-Math.max(1,Math.ceil((needed()-innerHeight+2)/6)));
-         board.style.setProperty('--card-width',width+'px');
+         setWidth(width);
        }
        active.r69CardKey=sizeKey;active.r69CardWidth=width;board.dataset.d16Fit=needed()<=innerHeight-2?'fit':'scroll';
      }else{
@@ -504,19 +510,22 @@ function scheduleBoardLayout(){
      const center=board.querySelector('.p-center');
      const laneRoom=Math.floor(((center?.clientWidth||board.clientWidth/2)-66)/3);
      const vertical=focused?Math.floor((window.innerHeight-390)/6):Math.round(window.innerHeight*.13);
-     const target=Math.max(32,Math.min(focused?126:138,vertical,horizontal,laneRoom));
-     const sizeKey=['short',innerWidth,innerHeight,focused,active.n].join(':');
+     const compactTarget=compactLive?Math.floor(Math.min(60,innerHeight*.105)):vertical;
+     const target=Math.max(32,Math.min(focused?126:138,compactTarget+extra,horizontal,laneRoom));
+     const sizeKey=['short',innerWidth,innerHeight,focused,active.n,extra].join(':');
      const locked=active.r69CardKey===sizeKey&&Number.isFinite(active.r69CardWidth);
-     board.style.setProperty('--card-width',(locked?active.r69CardWidth:target)+'px');
+     setWidth(locked?active.r69CardWidth:target);
      if(focused&&!locked){
        const layout=board.querySelector('.p-layout');
        // Fit the whole centre, not just its visible scroll viewport. Keep a safe scroll fallback if the viewport is unusually short.
        let width=target;
        for(let i=0;i<30&&layout&&center;i++){
-         const overflow=Math.max(layout.scrollHeight-layout.clientHeight,center.scrollHeight-center.clientHeight,board.scrollHeight-board.clientHeight);
+         const decision=center.querySelector('.p-decision'),edge=board.querySelector('.p-team-edge.own');
+         const overlap=compactLive&&decision&&edge?decision.getBoundingClientRect().bottom-edge.getBoundingClientRect().top+3:0;
+         const overflow=Math.max(overlap,layout.scrollHeight-layout.clientHeight,center.scrollHeight-center.clientHeight,board.scrollHeight-board.clientHeight);
          if(overflow<=1||width<=32)break;
          width=Math.max(32,width-Math.max(1,Math.ceil(overflow/6)));
-         board.style.setProperty('--card-width',width+'px');
+         setWidth(width);
        }
        active.r69CardKey=sizeKey;active.r69CardWidth=width;
      }
@@ -718,7 +727,26 @@ function ensureLivePresenceStyle(){
  #pairingDialog .p-live-invite-link{display:block;flex:1;min-width:0;padding:5px 7px;border:1px solid #d5c7aa;border-radius:4px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#664923;background:#fffaf0;}
  #pairingDialog .p-live-invitation-actions button{flex:none;padding:5px 7px;}
+ #pairingDialog .p-live-invitation-footer{display:flex;justify-content:flex-end;margin-top:6px;}
+ #pairingDialog .p-live-invitation-footer button{font-size:.875em;padding:4px 7px;}
  #pairingDialog .p-live-cycle-preview{margin:0;line-height:1.25;overflow-wrap:anywhere;}
+ #pairingDialog .p-live-decision .p-help:empty{display:none!important;}
+ @media(min-width:1024px) and (max-height:780px){
+  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated.p-live-decision{
+   display:grid!important;grid-template-columns:minmax(0,1fr) max-content;align-items:center!important;
+   align-content:center;gap:4px 8px!important;padding:4px 6px!important;
+  }
+  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated.p-live-decision > .p-decision-hints{
+   height:auto!important;min-height:0!important;max-height:none!important;gap:2px!important;justify-content:center!important;
+  }
+  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated.p-live-decision > .p-controls{
+   min-height:0!important;align-self:center;max-width:180px;
+  }
+  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated.p-live-decision .p-controls button{
+   height:auto!important;min-height:32px!important;max-height:none!important;
+  }
+ }
+
  .p-live-leave-dialog{max-width:min(27rem,calc(100% - 24px));}
  .p-live-leave-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:14px;}
  #pairingDialog .p-live-presence{display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle;background:transparent!important;border:0!important;box-shadow:none!important;}
@@ -807,7 +835,7 @@ function liveDemoControls(bar){
  status.setAttribute('role','status');
  const message=active.liveError||(!active.liveSnapshot?.present?"En attente du capitaine adverse":
   active.liveOwnLocked?"Choix verrouillé. En attente de la révélation.":
-  active.liveAwayLocked?"Choix adverse verrouillé":"Sélectionne puis verrouille ton choix.");
+  active.liveAwayLocked?"Choix adverse verrouillé":state.phase==='accept'?"":"Sélectionne puis verrouille ton choix.");
  status.textContent=TMTI18n.t(message);
  const own=button(TMTI18n.t(active.liveOwnLocked?"Choix verrouillé":"Verrouiller mon choix"),()=>sendLiveAction('lock'),'primary');
  own.disabled=active.liveBusy||active.liveOwnLocked||active.liveRevealing||!active.liveSnapshot?.present||
@@ -822,7 +850,7 @@ function liveDemoControls(bar){
    name(active.own[state.d])+TMTI18n.t(" contre ")+name(active.away[state.y])+' · '+(score(state.d,state.y)||'…')));
   hints.append(preview);
  }
- bar.classList.add('p-validation-integrated');
+ bar.classList.add('p-validation-integrated','p-live-decision');
  actions.append(own);bar.append(hints,actions);return bar;
 }
 function selectLiveCard(i){
@@ -843,6 +871,10 @@ async function sendLiveAction(op,selection=null,feedbackCard=null){
   if(polling)room.liveReadPromise=request;else room.liveWritePromise=request;
   const snapshot=await request;
   if(active!==room||room.liveRoom!==credentials||polling&&(room.liveBusy||(room.liveGeneration??0)!==generation))return;
+  if(op==='renew'&&snapshot.invite){
+   credentials.invite=snapshot.invite;delete snapshot.invite;
+   try{sessionStorage.setItem(liveStorageKey,JSON.stringify(credentials));}catch{}
+  }
   const changed=room.liveError||JSON.stringify(snapshot)!==JSON.stringify(room.liveSnapshot);
   room.liveError='';
   if(changed)await applyLiveSnapshot(room,snapshot);
@@ -1131,7 +1163,12 @@ function livePreviewLobby(){
    catch{const selection=getSelection(),range=document.createRange();range.selectNodeContents(link);selection.removeAllRanges();selection.addRange(range);}
   });
   const label=el('strong',TMTI18n.t("Lien d’invitation"));
-  const actions=el('div',null,'p-live-invitation-actions');actions.append(link,copy);panel.append(label,actions);
+  const actions=el('div',null,'p-live-invitation-actions');actions.append(link,copy);
+  const footer=el('div',null,'p-live-invitation-footer');
+  const renew=button(TMTI18n.t("Renouveler le lien"),()=>sendLiveAction('renew'));
+  renew.disabled=!!active.liveBusy||!!active.liveBotStarting;
+  renew.title=TMTI18n.t("Le lien précédent sera désactivé.");
+  footer.append(renew);panel.append(label,actions,footer);
  }else if(active.liveBusy){
   panel.append(el('span',TMTI18n.t("Connexion à la salle…"),'muted'));
  }else if(!active.liveRoom&&entry.invite&&!active.liveError){
