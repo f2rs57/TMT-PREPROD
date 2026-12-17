@@ -653,11 +653,24 @@ function ensureLivePresenceStyle(){
  body.workspace-focused #pairingDialog .p-live-focus-toggle{display:inline-flex!important;position:absolute;z-index:55;
   top:max(8px,var(--focus-safe-top,0px),env(safe-area-inset-top,0px));
   right:calc(max(8px,var(--focus-safe-right,0px),env(safe-area-inset-right,0px)) + 42px);}
- #pairingDialog .p-live-invitation{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:4px 0;margin:0 0 8px;min-width:0;}
+
+ #pairingDialog .p-live-invitation{grid-column:1/-1;width:100%;margin:0 auto 6px;min-width:0;display:block;}
  #pairingDialog .p-live-invitation[hidden]{display:none!important;}
- #pairingDialog .p-live-invite-link{display:block;min-width:0;max-width:min(100%,36rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
- #pairingDialog .p-live-invitation button{flex:none;}
- body.workspace-focused #pairingDialog .p-active-board > .p-live-invitation{position:absolute;z-index:56;top:calc(max(8px,var(--focus-safe-top,0px)) + 35px);right:10px;max-width:calc(100% - 20px);padding:4px 7px;background:#faf5e8;border:1px solid #c9b68f;border-radius:6px;}
+ #pairingDialog .p-live-invitation-menu{position:relative;width:max-content;max-width:100%;border:0;background:transparent;padding:0;margin:0;}
+ #pairingDialog .p-live-invitation-menu summary{cursor:pointer;width:max-content;padding:4px 8px;border:1px solid #c9b68f;
+  border-radius:5px;background:#f4ead6;color:#604831;font-weight:650;}
+ #pairingDialog .p-live-invitation-panel{position:absolute;z-index:65;left:0;top:calc(100% + 5px);
+  width:min(340px,calc(100vw - 32px));padding:10px;border:1px solid #c9b68f;border-radius:6px;
+  background:#faf5e8;color:#403527;box-shadow:0 6px 16px #43331f30;}
+ #pairingDialog .p-live-invitation-actions{display:flex;align-items:center;gap:8px;margin-top:6px;min-width:0;}
+ #pairingDialog .p-live-invite-link{display:block;flex:1;min-width:0;padding:5px 7px;border:1px solid #d5c7aa;border-radius:4px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#664923;background:#fffaf0;}
+ #pairingDialog .p-live-invitation-actions button{flex:none;padding:5px 7px;}
+ @media(min-width:851px){body.team-workspace #pairingDialog>.p-live-invitation{width:calc(100% - 96px);max-width:1120px;}}
+ body.workspace-focused #pairingDialog .p-active-board > .p-live-invitation{position:absolute;z-index:66;
+  top:calc(max(8px,var(--focus-safe-top,0px)) + 35px);left:max(8px,var(--focus-safe-left,0px));right:auto;width:max-content;margin:0;}
+ .p-live-leave-dialog{max-width:min(27rem,calc(100% - 24px));}
+ .p-live-leave-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:14px;}
  #pairingDialog .p-live-presence{display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle;background:transparent!important;border:0!important;box-shadow:none!important;}
  #pairingDialog .p-live-presence svg{display:block;width:100%;height:100%;background:transparent!important;box-shadow:none!important;}
  #pairingDialog .p-live-presence-small{width:.68rem;height:.68rem;}
@@ -764,7 +777,7 @@ async function sendLiveAction(op,selection=null){
  else{room.liveBusy=true;room.liveGeneration=generation+1;}
  try{
   const request=liveRequest(op,credentials,room.liveSnapshot?.step,selection);
-  if(polling)room.liveReadPromise=request;
+  if(polling)room.liveReadPromise=request;else room.liveWritePromise=request;
   const snapshot=await request;
   if(active!==room||room.liveRoom!==credentials||polling&&(room.liveBusy||(room.liveGeneration??0)!==generation))return;
   const changed=room.liveError||JSON.stringify(snapshot)!==JSON.stringify(room.liveSnapshot);
@@ -792,7 +805,7 @@ async function animateLiveReveal(room,reveal){
   {transform:'perspective(500px) translateY(0) rotateY(0deg)'},
   {transform:'perspective(500px) translateY(-7px) rotateY(90deg)',boxShadow:'0 9px 10px #20160f66'}
  ],{duration:190,easing:'ease-in',fill:'forwards'}).finished));
- if(active!==room)return;
+ if(active!==room||!room.liveRoom)return;
  const faces=backs.map(back=>{
   const [side,slot]=back.dataset.liveSlot.split(':'),values=side==='own'?own:away;
   const face=card(side,values[slot==='def'?0:Number(slot)],true);
@@ -823,9 +836,9 @@ function attachLiveRoom(room,saved){
  }
 }
 async function applyLiveSnapshot(room,next,cached=false){
- const prior=room.liveSnapshot;
+ const prior=room.liveSnapshot,credentials=room.liveRoom;
  if(prior&&next.step===prior.step+1)await animateLiveReveal(room,next.reveal);
- if(active!==room)return;
+ if(active!==room||room.liveRoom!==credentials)return;
  const first=room.liveRoom.seat===1,def=next.defenders??[];
  if(!cached)cacheLiveSnapshot(next);
  room.liveSnapshot=next;room.liveRevealing=false;
@@ -841,9 +854,13 @@ async function applyLiveSnapshot(room,next,cached=false){
 async function beginLiveRoom(op=null,credentials=null){
  const room=active;if(!room||room.liveBusy)return;
  room.liveWaiting=true;room.liveBusy=true;room.liveError='';render();
+ const generation=room.liveGeneration??0;
  try{
   const snapshot=await liveRequest(op??'read',credentials);
-  if(active!==room)return;
+  if(active!==room||!room.liveWaiting||(room.liveGeneration??0)!==generation){
+   if(snapshot.token)liveRequest('leave',{id:snapshot.id,token:snapshot.token}).catch(()=>{});
+   return;
+  }
   const saved={id:snapshot.id,seat:snapshot.seat,token:snapshot.token??credentials?.token,invite:snapshot.invite??credentials?.invite};
   attachLiveRoom(room,saved);
   try{sessionStorage.setItem(liveStorageKey,JSON.stringify(saved));}catch{}
@@ -851,9 +868,9 @@ async function beginLiveRoom(op=null,credentials=null){
   await applyLiveSnapshot(room,snapshot);
   if(active===room)room.liveTimer=setInterval(()=>liveTick(room),2200);
  }catch{
-  if(active===room)room.liveError="Impossible d’ouvrir cette salle. Vérifie le lien ou réessaie.";
+  if(active===room&&(room.liveGeneration??0)===generation)room.liveError="Impossible d’ouvrir cette salle. Vérifie le lien ou réessaie.";
  }finally{
-  room.liveBusy=false;if(active===room)render();
+  if(active===room&&(room.liveGeneration??0)===generation){room.liveBusy=false;render();}
  }
 }
 function resumeLiveRoom(){
@@ -878,9 +895,25 @@ function resumeLiveRoom(){
  render();
 }
 
+function confirmDisconnectLiveRoom(trigger){
+ if(document.getElementById('tmtConfirmLeaveLive'))return;
+ const room=active, dialog=el('dialog',null,'p-live-leave-dialog');
+ dialog.id='tmtConfirmLeaveLive';dialog.setAttribute('aria-labelledby','tmtLeaveLiveTitle');
+ const title=el('h2',TMTI18n.t("Quitter l’appariement en direct ?"));title.id='tmtLeaveLiveTitle';
+ const actions=el('div',null,'p-live-leave-actions');
+ const cancel=button(TMTI18n.t("Rester en direct"),()=>dialog.close());
+ const leave=button(TMTI18n.t("Revenir au mode local"),()=>{
+  dialog.close();
+  if(active===room)disconnectLiveRoom();
+  requestAnimationFrame(()=>dlg.querySelector(document.body.classList.contains('workspace-focused')?'#livePairingFocusToggle':'#livePairingPreviewToggle')?.focus());
+ },'primary');
+ actions.append(cancel,leave);
+ dialog.append(title,el('p',TMTI18n.t("La connexion à la salle sera coupée. Tes cartes reviendront recto visible en mode local.")),actions);
+ dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus();},{once:true});
+ document.body.append(dialog);dialog.showModal();cancel.focus();
+}
 function disconnectLiveRoom(){
  const room=active;
- if(!confirm(TMTI18n.t("La connexion à la salle va être coupée. Veux-tu désactiver l’appariement en direct ?")))return;
  const credentials=room.liveRoom,bot=room.liveBot;
  clearInterval(room.liveTimer);
  room.liveTimer=null;room.liveGeneration=(room.liveGeneration??0)+1;
@@ -892,15 +925,15 @@ function disconnectLiveRoom(){
   liveBusy:false,livePolling:false,liveOwnLocked:false,liveAwayLocked:false,liveRevealing:false,liveError:''});
  try{sessionStorage.removeItem(liveStorageKey);}catch{}
  const address=new URL(location.href);address.hash='offline-demo=8';history.replaceState(null,'',address);
- if(credentials)Promise.resolve(room.liveReadPromise).catch(()=>{}).then(()=>liveRequest('leave',credentials)).catch(()=>{});
+ if(credentials)Promise.allSettled([room.liveReadPromise,room.liveWritePromise]).then(()=>liveRequest('leave',credentials)).catch(()=>{});
  if(bot)liveRequest('leave',bot).catch(()=>{});
  updateAdvice(true);
 }
 function livePreviewToggle(focus=false){
  const toggle=button('',()=>{
-  if(active.liveBusy||active.liveRevealing)return;
-  if(active.liveWaiting){disconnectLiveRoom();return;}
-  active.liveWaiting=true;
+  if(active.liveWaiting){confirmDisconnectLiveRoom(toggle);return;}
+  if(active.liveBusy)return;
+  active.liveWaiting=true;active.liveInviteOpen=true;
   const entry=liveEntry();
   if(entry.invite)beginLiveRoom('join',{id:entry.id,token:entry.invite});
   else beginLiveRoom('create');
@@ -978,11 +1011,16 @@ function liveTeamConnection(){
  wrap.append(trigger,panel);return wrap;
 }
 function livePreviewLobby(){
- const lobby=el('section',null,'p-live-invitation');
+ const lobby=el('div',null,'p-live-invitation');
  lobby.id='livePairingPreviewLobby';
- lobby.setAttribute('aria-label',TMTI18n.t("Invitation à l’appariement"));
- const entry=liveEntry();
- if(active.liveWaiting&&active.liveRoom?.invite){
+ lobby.hidden=!active.liveWaiting;
+ if(lobby.hidden)return lobby;
+ const details=el('details',null,'p-live-invitation-menu');
+ details.open=active.liveInviteOpen!==false;
+ details.addEventListener('toggle',()=>{if(details.isConnected)active.liveInviteOpen=details.open;});
+ const summary=el('summary',TMTI18n.t("Invitation en direct"));
+ const panel=el('div',null,'p-live-invitation-panel'),entry=liveEntry();
+ if(active.liveRoom?.invite){
   const link=el('a',null,'p-live-invite-link');
   link.href=liveAddress(active.liveRoom.id,active.liveRoom.invite);link.target='_blank';link.rel='noopener noreferrer';
   link.textContent=link.href;
@@ -991,14 +1029,17 @@ function livePreviewLobby(){
    try{await navigator.clipboard.writeText(link.href);copy.textContent=TMTI18n.t("Lien copié");}
    catch{const selection=getSelection(),range=document.createRange();range.selectNodeContents(link);selection.removeAllRanges();selection.addRange(range);}
   });
-  lobby.append(link,copy);
- }else if(active.liveWaiting&&active.liveBusy){
-  lobby.append(el('span',TMTI18n.t("Connexion à la salle…"),'muted'));
- }else if(active.liveWaiting&&!active.liveRoom&&entry.invite&&!active.liveError){
-  lobby.append(button(TMTI18n.t("Rejoindre la salle"),()=>beginLiveRoom('join',{id:entry.id,token:entry.invite}),'primary'));
+  const label=el('strong',TMTI18n.t("Lien d’invitation"));
+  const actions=el('div',null,'p-live-invitation-actions');actions.append(link,copy);panel.append(label,actions);
+ }else if(active.liveBusy){
+  panel.append(el('span',TMTI18n.t("Connexion à la salle…"),'muted'));
+ }else if(!active.liveRoom&&entry.invite&&!active.liveError){
+  panel.append(button(TMTI18n.t("Rejoindre la salle"),()=>beginLiveRoom('join',{id:entry.id,token:entry.invite}),'primary'));
  }
- if(active.liveWaiting&&active.liveError)lobby.append(el('p',TMTI18n.t(active.liveError),'warning'));
- lobby.hidden=!lobby.childElementCount;
+ if(active.liveError)panel.append(el('p',TMTI18n.t(active.liveError),'warning'));
+ lobby.hidden=!panel.childElementCount;
+ details.addEventListener('keydown',event=>{if(event.key==='Escape'){details.open=false;summary.focus();}});
+ details.append(summary,panel);lobby.append(details);
  return lobby;
 }
 
