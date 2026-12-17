@@ -175,7 +175,12 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
    try{
     await normal.addInitScript(()=>{if(window===window.top){const d=Object.getOwnPropertyDescriptor(Navigator.prototype,'serviceWorker');if(d?.configurable)delete Navigator.prototype.serviceWorker;}});
     await normal.route('**/*',routeHandler);
-    const p=await normal.newPage();p.on('pageerror',e=>errors.push(String(e)));p.on('dialog',d=>d.accept());
+    const p=await normal.newPage();p.on('pageerror',e=>errors.push(String(e)));
+    let cancelLink=false,linkConfirmation='';
+    p.on('dialog',d=>{
+     if(/privacy notice/.test(d.message())){linkConfirmation=d.message();if(cancelLink)return d.dismiss();}
+     return d.accept();
+    });
     await p.goto(HOME,{waitUntil:'domcontentloaded'});
     await p.locator('#teamRoster .r35-roster-row').first().waitFor({state:'visible',timeout:20000});
     // Real mobile team profile: opening the existing account menu exposes the same diagonal overlay.
@@ -204,6 +209,11 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     await p.locator('#teamRoster .r35-army-list').first().click();await p.locator('#listDialog[open]').waitFor();
     assert.match(await p.locator('#listText').textContent(),/Synthetic test army/);await p.locator('#closeList').click();
     if(captain){
+     cancelLink=true;
+     await p.locator('#inviteTeam').click();
+     assert.match(linkConfirmation,/privacy notice with all players on your team/);
+     assert(!(await p.locator('#inviteResult').isVisible()),'cancelling the confirmation must not create a link');
+     cancelLink=false;
      await p.locator('#inviteTeam').click();await p.locator('#inviteResult').waitFor({state:'visible'});
      assert.equal(new URL(await p.locator('#inviteLink').inputValue()).hash,'#join='+'b'.repeat(64));
      // Exercise combined validation through the regular captain API/IndexedDB path.
@@ -485,6 +495,7 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
      assert.equal(await p.locator('#inviteLink').inputValue(),original,'individual revocation preserves common link');
      p.once('dialog',d=>d.accept());await p.locator('#revokeTeam').click();assert(!(await p.locator('#inviteResult').isVisible()));
      assert.equal(await revokePlayers.count(),count-1,'common link revocation preserves individual accesses');
+     p.once('dialog',d=>{assert.match(d.message(),/privacy notice with all players on your team/);return d.accept();});
      await p.locator('#inviteTeam').click();assert(await p.locator('#inviteResult').isVisible());
      const regenerated=await p.locator('#inviteLink').inputValue();assert.notEqual(original,regenerated);assert.equal(new URL(regenerated).hostname,'example.invalid');
     }

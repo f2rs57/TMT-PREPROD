@@ -1621,7 +1621,23 @@ function renderPreviewSharedLink(){
 function showLink(type,token){const u=new URL(location.href);u.hash=new URLSearchParams({[type]:token,...(tour()?.demo_number!=null?{demo:demoId(tour().demo_number)}:{})}).toString();$('inviteLink').value=u.href;$('inviteResult').hidden=false;if(type==='join'){r48SharedLinks.set(r48LinkKey(),{url:u.href});renderSharedLinkStatus();}notify(TMTI18n.t("Lien créé. Copie-le maintenant."))}
 $('inviteCaptain').onclick=()=>action(async()=>{if(!adminLinkMode()||$('inviteCaptain').disabled)return;const selected=linkTeam;if(!confirm((linkStatuses.get(selected)===true?TMTI18n.t("Renouveler le lien d’équipe pour "):TMTI18n.t("Générer un lien d’équipe pour "))+(data.teams.find(t=>t.id===selected)?.name||TMTI18n.t("cette équipe"))+TMTI18n.t(" ? Le précédent lien sera désactivé. Les accès actifs, les rencontres et les estimations synchronisées sont conservés.")))return;linkBusy=true;linkStatusEpoch++;linkStatusBusy=false;adminButtonStates();renderAdminAccessList();try{const j=await rpc('t9a_create_captain_link',{p_team:selected});if(!j?.[0]?.token)throw Error(TMTI18n.t("Lien non confirmé par le serveur."));const u=new URL(location.href);u.hash=new URLSearchParams({invite:j[0].token}).toString();captainLinks.set(selected,u.href);linkStatuses.set(selected,true);showAdminLink();notify(TMTI18n.t("Lien créé. Tu peux le récupérer dans Détails."));}finally{linkBusy=false;$('linkStatusNotice').textContent='';renderAdminLinkSelectors();renderMembers();updateManagerButtons();}});
 $('revokeCaptain').onclick=()=>action(async()=>{if(!adminLinkMode()||$('revokeCaptain').disabled)return;const selected=linkTeam;if(!confirm(TMTI18n.t("Désactiver le lien d’équipe pour ")+(data.teams.find(t=>t.id===selected)?.name||TMTI18n.t("cette équipe"))+TMTI18n.t(" ? Les accès déjà actifs restent valables ; révoque le membre pour les retirer.")))return;linkBusy=true;linkStatusEpoch++;linkStatusBusy=false;adminButtonStates();renderAdminAccessList();try{await rpc('t9a_revoke_captain_link',{p_team:selected});captainLinks.delete(selected);linkStatuses.set(selected,false);showAdminLink();notify(TMTI18n.t("Lien d’équipe désactivé."));}finally{linkBusy=false;$('linkStatusNotice').textContent='';renderAdminLinkSelectors();renderMembers();updateManagerButtons();}});
-$('inviteTeam').onclick=()=>action(async()=>{if(adminPreviewRequested){if(who()?.role!=='captain')return;write('preview-shared-link','https://example.invalid/tmt#demo-link='+uid());renderPreviewSharedLink();return;}if(localDemo)return;const p=$('captainPlayer').value;if(!p)throw Error(TMTI18n.t("Sélectionne ton profil de capitaine."));if(!confirm(TMTI18n.t("Créer un nouveau lien commun ? Le précédent lien sera désactivé. Les profils et les estimations synchronisées restent conservés.")))return;const j=await rpc('t9a_create_shared_link',{p_team:context.team,p_captain:p});await reload();showLink('join',j[0].token)});
+$('inviteTeam').onclick=()=>action(async()=>{
+ const preview=adminPreviewRequested;
+ if(preview?who()?.role!=='captain':localDemo)return;
+ const player=$('captainPlayer').value;
+ if(!preview&&!player)throw Error(TMTI18n.t("Sélectionne ton profil de capitaine."));
+ const create=TMTI18n.t("Créer un nouveau lien commun ? Le précédent lien sera désactivé. Les profils et les estimations synchronisées restent conservés.");
+ const privacy=TMTI18n.t("En confirmant, tu t’engages à transmettre le lien Confidentialité de TMT à tous les joueurs de ton équipe avec le lien commun.");
+ if(!confirm(create+'\n\n'+privacy))return;
+ if(preview){
+  write('preview-shared-link','https://example.invalid/tmt#demo-link='+uid());
+  renderPreviewSharedLink();
+  return;
+ }
+ const result=await rpc('t9a_create_shared_link',{p_team:context.team,p_captain:player});
+ await reload();
+ showLink('join',result[0].token);
+});
 $('revokeTeam').onclick=()=>action(async()=>{if(adminPreviewRequested){if(who()?.role!=='captain'||!previewSharedLink())return;if(!confirm(TMTI18n.t("Désactiver le lien commun ? Les accès déjà activés restent actifs.")))return;write('preview-shared-link','');renderPreviewSharedLink();return;}if(localDemo)return;if(confirm(TMTI18n.t("Désactiver le lien commun ? Les accès déjà activés restent actifs."))){await rpc('t9a_revoke_shared_link',{p_team:context.team});r48SharedLinks.set(r48LinkKey(),{url:''});renderSharedLinkStatus();notify(TMTI18n.t("Lien commun désactivé."))}});
 $('copyLink').onclick=()=>action(async()=>{const url=data?.admin?await retrieveCaptainLink(linkTeam):$('inviteLink').value;if(!url)throw Error(TMTI18n.t("Lien indisponible."));await navigator.clipboard.writeText(url);notify(TMTI18n.t("Lien copié."))});
 // Gestion administrative : les politiques RLS existantes autorisent les opérations.
