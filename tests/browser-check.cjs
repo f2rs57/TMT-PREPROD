@@ -80,6 +80,9 @@ async function check(browser,width,height){
    }
    await page.setViewportSize({width,height});
   }
+  const version=JSON.parse(fs.readFileSync(path.join(ROOT,'release.json'),'utf8')).version;
+  assert.equal(await page.locator('#tmtReleaseLabel').textContent(),'Version '+version);
+  assert(await page.getByText('Préproduction',{exact:true}).isVisible());
   const cards=page.locator('#publicDemo .a27-card input');
   assert.deepEqual(await cards.evaluateAll(es=>es.map(e=>e.value)),['offline:8','offline:6']);
   for(const size of [6,8])assert(await page.locator('#publicDemo input[value="offline:'+size+'"]').isDisabled(),'Demo requires an active verified SW');
@@ -155,7 +158,7 @@ async function check(browser,width,height){
   await page.evaluate(()=>TMTAppUpdate.refresh({}));
   await page.locator('#tmtReleaseUpdate').waitFor({state:'visible'});
   await page.locator('#tmtReleaseFeedback').filter({hasText:/Update not ready yet/}).waitFor();
-  assert.match(await page.locator('#tmtReleaseUpdate').innerText(),/^Update\b/);
+  assert.equal(await page.locator('#tmtReleaseUpdate').innerText(),'Update available: 9.9.9');
   await page.locator('#email').fill('prefilled@example.invalid');
   let confirmation='';
   page.once('dialog',async dialog=>{confirmation=dialog.message();await dialog.accept();});

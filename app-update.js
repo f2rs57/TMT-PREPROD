@@ -81,7 +81,7 @@
   if(status&&button){
    button.hidden=!remote;
    status.hidden=!installed||!config?.hostOK()||(!remote&&(!feedback||feedback.hidden));
-   button.textContent=remote?w[0]+latest.release.split('-').at(-1).toUpperCase():w[1];
+   button.textContent=remote?w[0]+latest.version:w[1];
   }
  }
  async function waiting(reg){if(reg.waiting)return reg.waiting;if(!reg.installing)return null;const worker=reg.installing;await timeout(new Promise(resolve=>{const done=()=>{if(['installed','activated','redundant'].includes(worker.state)){worker.removeEventListener('statechange',done);resolve();}};worker.addEventListener('statechange',done);done();}),20000);return reg.waiting;}
@@ -125,7 +125,7 @@
   if(!expected)return;
   if(expected!==installed){inform(options,detail(5));return;}
   const text=reloaded[document.documentElement.lang.split('-')[0]]||reloaded.en;
-  inform(options,text+' '+installed.split('-').at(-1).toUpperCase()+'.');
+  inform(options,text+' '+installedVersion+'.');
  }
  async function check({manual=false,force=false,forceLoginReload=false,options=config}={}){
   const report=(text,result='blocked')=>{if(manual)inform(options,text);return result;};
