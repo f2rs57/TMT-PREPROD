@@ -698,12 +698,6 @@ html body.workspace-focused main > .site-brand::after{display:none!important;con
 #tmtViewportCorners > .bl{bottom:0;left:0;transform:scaleY(-1);}
 #tmtViewportCorners > .br{bottom:0;right:0;transform:scale(-1,-1);}
 @media(max-width:480px){#tmtViewportCorners{--corner-size:34px;}}
-/* Keep the upper ornaments clear of the header icons on compact layouts. */
-@media(max-width:1199px){
- #tmtViewportCorners > :is(.tl,.tr){width:18px;height:18px;}
- #tmtViewportCorners > .tl{left:calc(50% - 50vw + 10px);}
- #tmtViewportCorners > .tr{right:calc(50% - 50vw + 10px);}
-}
 /* A screenshot is visually distinct from the surrounding application. */
 #reportAdmin .tmt-report-body > img{display:block;box-sizing:border-box;max-width:100%;height:auto;border:1px solid #ad9876;border-radius:4px;padding:2px;background:#fffaf2;}
 #reportDialog .tmt-drop:has(img){border:1px solid #ad9876;}
@@ -856,3 +850,12 @@ html body main>header #profileName>.r02-status[data-local-cache=false] .r02-glyp
 #tmtAdminMfa .mfa-copy-row button{width:100%;height:auto;max-height:none;min-height:44px;padding:8px 10px;line-height:1.2}
 #tmtAdminMfa .mfa-mobile-help{width:100%;font-size:13px;margin:0;text-align:left}
 @media(max-width:360px){#tmtAdminMfa .mfa-copy-row{gap:8px}#tmtAdminMfa .mfa-copy-row button{padding:8px 6px}}
+
+
+/* Clear the original corner ornaments without changing the header's internal alignment. */
+@media(max-width:1320px){
+ html body:not(.workspace-focused) main > header{margin-block-start:60px!important;}
+}
+@media(max-width:480px){
+ html body:not(.workspace-focused) main > header{margin-block-start:30px!important;}
+}

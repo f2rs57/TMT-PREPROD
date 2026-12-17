@@ -74,7 +74,7 @@ async function check(browser,width,height){
   await page.locator('#publicDemo .a27-card').first().waitFor({state:'visible',timeout:15000});
   await upperCornerGeometry(page,'home');
   if(width===390){
-   for(const compact of [480,540,768,1024,1199,1200]){
+   for(const compact of [480,481,540,768,1024,1200,1320,1321]){
     await page.setViewportSize({width:compact,height});
     await upperCornerGeometry(page,'home');
    }
