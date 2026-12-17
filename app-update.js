@@ -57,7 +57,10 @@
  function render(){
   const w=words(),remote=latest&&latest.release!==installed;
   if(label)label.title=w[2]+installedVersion+(latest?' · '+w[3]+latest.version:'');
-  if(status&&button){status.hidden=!remote;button.textContent=remote?w[0]+latest.version+' — '+w[1]:w[1];}
+  if(status&&button){
+   status.hidden=!installed||!config?.hostOK();
+   button.textContent=remote?w[1]+' · '+latest.release.split('-').at(-1):w[1];
+  }
  }
  async function waiting(reg){if(reg.waiting)return reg.waiting;if(!reg.installing)return null;const worker=reg.installing;await timeout(new Promise(resolve=>{const done=()=>{if(['installed','activated','redundant'].includes(worker.state)){worker.removeEventListener('statechange',done);resolve();}};worker.addEventListener('statechange',done);done();}),20000);return reg.waiting;}
  async function message(worker,data){
