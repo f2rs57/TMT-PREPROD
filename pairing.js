@@ -407,6 +407,64 @@ function confirmRound(){const s=active.state,add=PairingRules.resolve(active.n,s
 }
 function validate(){if(matrixHolding||!valid())return;clearSelectionToast();const s=active.state;if(s.phase==='accept'){confirmRound();return;}snapshot();delete s.truckNotice;delete s.basherNotice;s.phase=s.phase==='def'?'offer':'accept';persist();updateAdvice(true);}
 function results(){const s=active.state,box=el('details',null,'p-results');box.open=s.phase==='done';box.append(el('summary',s.matches.length+' / '+active.n+TMTI18n.t(" matchs validés")));let lo=0,hi=0,known=0;for(const [i,j] of s.matches){const v=score(i,j),index=labels.indexOf(v),row=el('div',null,'p-result');if(index>=0){lo+=estimateBounds[index][0];hi+=estimateBounds[index][1];known++;}row.append(el('span',name(active.own[i]),'p-result-own'),el('span','VS','p-result-versus'),el('span',name(active.away[j]),'p-result-away'),el('span',v||'…',(color(v)||'')+' p-result-score'));box.append(row);}if(s.matches.length)box.append(el('p',known===s.matches.length?TMTI18n.t("Somme des fourchettes : ")+lo+'–'+hi+' / '+(20*active.n):TMTI18n.t("Total non calculable : estimation(s) manquante(s)."),'p-footnote'));return box;}
+function pairingHistory(open) {
+ const {own,away,ownName,awayName,state,history,liveSnapshot,liveRoom}=active;
+ const panel=el('details',null,'p-results p-pairing-history');
+ panel.open=!!open;
+ panel.append(el('summary',TMTI18n.t("Historique de l’appariement")));
+ const list=el('ol');
+ const duel=([i,j])=>name(own[i])+TMTI18n.t(" contre ")+name(away[j]);
+ const teamLine=(team,roster,choices)=>team+' · '+choices.map(i=>name(roster[i])).join(', ');
+ const stage=(title,lines)=>{
+  const item=el('li'),details=el('ul');
+  item.append(el('strong',TMTI18n.t(title)),details);
+  for(const line of lines)details.append(el('li',line));
+  list.append(item);
+ };
+ let offers=null;
+ function describe(reveal,matches) {
+  if(reveal.phase==='def'){
+   offers=null;
+   stage("Défenseurs révélés",[teamLine(ownName,own,reveal.a),teamLine(awayName,away,reveal.b)]);
+  }else if(reveal.phase==='offer'){
+   offers=reveal;
+   stage("Attaquants proposés",[teamLine(ownName,own,reveal.a),teamLine(awayName,away,reveal.b)]);
+  }else if(reveal.phase==='accept'&&matches.length){
+   stage("Duels retenus",matches.map(duel));
+   if(offers){
+    const returnedOwn=offers.a.filter(i=>!matches.some(([paired])=>paired===i));
+    const returnedAway=offers.b.filter(j=>!matches.some(([,paired])=>paired===j));
+    const returned=[];
+    if(returnedOwn.length)returned.push(teamLine(ownName,own,returnedOwn));
+    if(returnedAway.length)returned.push(teamLine(awayName,away,returnedAway));
+    if(returned.length)stage("Retour au pool",returned);
+   }
+   offers=null;
+  }
+ }
+ if(liveRoom){
+  const events=liveSnapshot?.revealHistory??[];
+  const flip=liveRoom.seat===2;
+  for(const {reveal,matches} of events){
+   describe(flip?{phase:reveal.phase,a:reveal.b,b:reveal.a}:reveal,
+    (matches??[]).map(([a,b])=>flip?[b,a]:[a,b]));
+  }
+  if(events.length!==(liveSnapshot?.step??0)||!events.length){
+   panel.append(el('p',TMTI18n.t("Les étapes antérieures à l’enregistrement de l’historique sont indisponibles."),'p-footnote'));
+  }
+ }else{
+  history.forEach((entry,index)=>{
+   const next=history[index+1]??state;
+   describe({
+    phase:entry.phase,
+    a:entry.phase==='def'?[entry.d]:entry.ours,
+    b:entry.phase==='def'?[entry.e]:entry.theirs
+   },next.matches.slice(entry.matches.length));
+  });
+ }
+ panel.append(list);
+ return panel;
+}
 function matrixPanel(){if(active.liveRoom?.guest){const panel=el('aside',null,'p-matrix-panel');panel.style.setProperty('display','none','important');return panel;}const panel=el('aside',null,'p-matrix-panel'),h=el('div',null,'p-matrix-heading');h.append(el('h3',TMTI18n.t("Matrice de l’équipe")),el('span',localDemo?TMTI18n.t("Démonstration · données locales"):online?TMTI18n.t("Synchronisation automatique"):TMTI18n.t("Hors ligne · données locales"),'p-sync'));panel.dataset.size=String(active.n);panel.style.setProperty('--matrix-rows',String(active.own.length+1));panel.append(h,el('p',active.ownName+' / '+active.awayName,'p-footnote'));const wrap=el('div',null,'p-matrix-wrap matrix-scroll'),tbl=el('table',null,'p-matrix');wrap.setAttribute('role','region');wrap.setAttribute('aria-label',TMTI18n.t("Matrice des estimations, adversaires en colonnes"));tbl.setAttribute('aria-label',TMTI18n.t("Matrice de l’équipe — estimations"));tbl.style.setProperty('--cols',active.away.length+1);const header=el('tr');header.append(el('th',''));const a=remaining('own'),b=remaining('away');for(let j=0;j<active.away.length;j++){const th=el('th');th.scope='col';th.append(livePreviewName(active.away[j],'away'));if(!b.includes(j))th.classList.add('p-paired');header.append(th)}const thead=el('thead');thead.append(header);tbl.append(thead);const body=el('tbody');for(let i=0;i<active.own.length;i++){const tr=el('tr'),th=el('th');th.scope='row';th.append(livePreviewName(active.own[i],'own'));if(!a.includes(i))th.classList.add('p-paired');tr.append(th);for(let j=0;j<active.away.length;j++){const v=score(i,j),needed=a.includes(i)&&b.includes(j),paired=active.state.matches.some(m=>m[0]===i&&m[1]===j);const td=el('td',v||'…',color(v)|| (v?'legacy':'empty'));if(!needed)td.classList.add('p-paired');if(needed&&!labels.includes(v))td.classList.add('p-missing');markCaptainEstimate(td,active.m.id,active.own[i].id,active.away[j].id);if(paired){td.classList.add('p-confirmed');td.append(el('span','✓','p-matrix-check'))}td.title=name(active.own[i])+' / '+name(active.away[j])+': '+(v||TMTI18n.t("à renseigner"))+(v&&!labels.includes(v)?TMTI18n.t(" (ancienne fourchette)"):'');if(needed&&!paired)wireMissingEstimate(td,active.m,active.own[i],active.away[j]);tr.append(td)}body.append(tr)}tbl.append(body);wrap.append(tbl);panel.append(wrap);panel.append(el('p',TMTI18n.t("Contour rouge : estimation à actualiser. ✓ : match validé. Survole un pseudo pour lire sa liste d’armée, ou clique pour ouvrir la fiche."),'p-footnote'));return panel;}
 let layoutRequest=0;
 // R01 card captions: one responsive font for the entire board, including
@@ -954,12 +1012,12 @@ async function animateLiveReveal(room,reveal){
 function liveHistoryKey(id){return liveStorageKey+':public:'+id;}
 function cacheLiveSnapshot(snapshot){
  // Only already revealed information can survive a reload offline.
- const {id,seat,step,phase,joined,defenders,offersA,offersB,matches,reveal}=snapshot;
+ const {id,seat,step,phase,joined,defenders,offersA,offersB,matches,reveal,revealHistory}=snapshot;
  try{
   const key=liveHistoryKey(id),previous=JSON.parse(sessionStorage.getItem(key))??{};
   const history=previous.history??[];
   if(reveal&&history.at(-1)?.step!==step)history.push({step,reveal});
-  sessionStorage.setItem(key,JSON.stringify({id,seat,step,phase,joined,defenders,offersA,offersB,matches,history}));
+  sessionStorage.setItem(key,JSON.stringify({id,seat,step,phase,joined,defenders,offersA,offersB,matches,history,revealHistory}));
  }catch{}
 }
 function attachLiveRoom(room,saved){
@@ -1219,7 +1277,7 @@ function livePreviewLobby(){
 
 function render(reuseMatrix=false){if(!active||!isOpen()||active.liveRevealing)return;if(matrixHolding){renderPending=true;return;}
  prepareReveal();
-const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('.p-matrix-wrap'),matrixScroll=oldWrap?.scrollLeft||0,resultsOpen=dlg.querySelector('.p-results')?.open,guideOpen=dlg.querySelector('.p-demo-guide')?.open;
+const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('.p-matrix-wrap'),matrixScroll=oldWrap?.scrollLeft||0,resultsOpen=dlg.querySelector('.p-results')?.open,guideOpen=dlg.querySelector('.p-demo-guide')?.open,historyOpen=dlg.querySelector('.p-pairing-history')?.open;
  const previousBoard=dlg.querySelector('.p-active-board');
  const phaseChanged=previousBoard&&dlg.dataset.phase!==s.phase;
  const retainedMatrix=reuseMatrix?previousBoard?.querySelector('.p-matrix-panel'):null;
@@ -1289,6 +1347,7 @@ const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('
  }
  const result=results();if((active.liveShowRecap??resultsOpen)&&s.phase!=='done')result.open=true;active.liveShowRecap=null;if(completedFocus){const rows=el('div',null,'p-completed-rows');for(const row of result.querySelectorAll('.p-result'))rows.append(row);result.querySelector('summary').after(rows);}board.append(result);
  if(s.phase==='done'){
+   result.after(pairingHistory(historyOpen));
    const controls=el('div',null,'p-controls');
    const back=button(TMTI18n.t("← Retour"),previous);back.disabled=!!active.liveDemo||!active.history.length||livePreviewSpectator();
    controls.append(back);if(!completedFocus)controls.append(button(inWorkspace()?TMTI18n.t("Retour au résumé"):TMTI18n.t("Fermer"),close,'primary'));board.append(controls);

@@ -3532,3 +3532,37 @@ html body .mark.a14-risk-cell .a14-risk-stack .a14-risk-label{position:static;in
 }
 html body :is(#matrixSection #matrix,#pairingDialog .p-board .p-matrix) .a14-risk-stack .a14-risk-label{color:#982d21;}
 html body :is(.workspace-tab,.p-card,.p-matrix-hold,.p-focus,.p-focus-exit,.foe,#accountToggle,#tmtLangToggle):focus-visible{outline:2px solid #67501e!important;outline-offset:2px!important;}
+
+/* Use the suggested-card highlight for the application update action. */
+#tmtReleaseUpdate:enabled:not([hidden]) {
+ position:relative;
+ border-color:#bf9750;
+ background:#f8f2e4;
+ color:#493b25;
+ box-shadow:0 0 10px #d5ab5270;
+}
+#tmtReleaseUpdate:enabled:not([hidden])::before {
+ content:'';
+ position:absolute;
+ inset:-2px;
+ border:2px solid transparent;
+ border-radius:inherit;
+ background:conic-gradient(from var(--angle), #c69a4b20, #fff9d1, #c69a4b20 30%, #c69a4b20 75%, #e0b65c, #c69a4b20) border-box;
+ mask:linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+ mask-composite:exclude;
+ pointer-events:none;
+ animation:p-orbit 2.8s linear infinite;
+}
+@media (prefers-reduced-motion:reduce) {
+ #tmtReleaseUpdate:enabled:not([hidden])::before {animation:none;}
+}
+
+#pairingDialog .p-pairing-history > ol {
+ margin-block:8px;
+ padding-inline-start:24px;
+}
+#pairingDialog .p-pairing-history > ol > li + li {margin-block-start:8px;}
+#pairingDialog .p-pairing-history ul {padding-inline-start:18px;}
+body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-focus-completed > .p-pairing-history {
+ order:3;
+}
