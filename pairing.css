@@ -3608,10 +3608,11 @@ dialog.p-live-welcome::backdrop {background:rgb(32 24 18 / .68);}
 
 #pairingDialog .p-active-board .p-bottom-dock .p-matrix-hold:disabled {
  background:#e4e1da!important;
- border-color:#c5c0b7!important;
- color:#5f5c55!important;
+ border-color:#a9a49a!important;
+ color:#47443e!important;
  box-shadow:none!important;
  cursor:default;
+ opacity:1!important;
 }
 
 html body #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated.p-live-decision > .p-controls {
@@ -3660,3 +3661,7 @@ dialog.p-live-leave-dialog > .p-selection-message {margin-block:8px;}
 .p-live-external-browser > summary {cursor:pointer;}
 .p-live-external-browser > p {margin-block:8px;}
 .p-live-external-browser > input {width:100%;margin-top:8px;}
+
+#pairingDialog .p-active-board .p-bottom-dock .p-matrix-hold:disabled :is(b, small, svg) {
+ color:inherit!important;
+}

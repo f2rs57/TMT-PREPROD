@@ -152,16 +152,17 @@ function isRecommended(side,i){const a=currentAdvice(),phase=active.state.phase;
 // A11r3: advance from the first browser frame with the new cards, not
 // from result arrival or a CSS animation that can elapse during a redraw.
 // A single clock serves all recommended cards and survives ordinary renders.
+const cardHighlightDuration=1250;
 function prepareReveal(){
  const advice=currentAdvice();
  if(active.revealAdvice===advice)return;
  cancelAnimationFrame(revealFrame);revealFrame=0;
  active.revealAdvice=advice;
- active.revealElapsed=advice&&!matchMedia('(prefers-reduced-motion: reduce)').matches?0:1000;
+ active.revealElapsed=advice&&!matchMedia('(prefers-reduced-motion: reduce)').matches?0:cardHighlightDuration;
  active.revealTick=null;
- if(active.revealElapsed<1000)queueRevealFrame();
+ if(active.revealElapsed<cardHighlightDuration)queueRevealFrame();
 }
-function revealIntensity(){const t=Math.min(1,active.revealElapsed/1000);return t*t*(3-2*t);}
+function revealIntensity(){const t=Math.min(1,active.revealElapsed/cardHighlightDuration);return t*t*(3-2*t);}
 function queueRevealFrame(){
  if(revealFrame)return;
  const owner=active,advice=active.revealAdvice;
@@ -170,20 +171,20 @@ function queueRevealFrame(){
   if(!isOpen()||active!==owner||currentAdvice()!==advice)return;
   const cards=dlg.querySelectorAll('.p-card.a11-reveal');
   if(!cards.length||document.hidden||matrixHolding){owner.revealTick=null;queueRevealFrame();return;}
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)owner.revealElapsed=1000;
-  else if(owner.revealTick!==null)owner.revealElapsed=Math.min(1000,owner.revealElapsed+Math.max(0,Math.min(50,now-owner.revealTick)));
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)owner.revealElapsed=cardHighlightDuration;
+  else if(owner.revealTick!==null)owner.revealElapsed=Math.min(cardHighlightDuration,owner.revealElapsed+Math.max(0,Math.min(50,now-owner.revealTick)));
   owner.revealTick=now;
   const intensity=revealIntensity();
   for(const card of cards){
-   if(owner.revealElapsed>=1000){card.classList.remove('a11-reveal');card.style.removeProperty('--a11-glow');}
+   if(owner.revealElapsed>=cardHighlightDuration){card.classList.remove('a11-reveal');card.style.removeProperty('--a11-glow');}
    else card.style.setProperty('--a11-glow',String(intensity));
   }
-  if(owner.revealElapsed<1000)queueRevealFrame();
+  if(owner.revealElapsed<cardHighlightDuration)queueRevealFrame();
  });
 }
 function setCardReveal(b,suggested){
  b.classList.toggle('recommended',suggested);
- if(!suggested||active.revealElapsed>=1000){b.classList.remove('a11-reveal');b.style.removeProperty('--a11-glow');return;}
+ if(!suggested||active.revealElapsed>=cardHighlightDuration){b.classList.remove('a11-reveal');b.style.removeProperty('--a11-glow');return;}
  b.style.setProperty('--a11-glow',String(revealIntensity()));b.classList.add('a11-reveal');
  queueRevealFrame();
 }
@@ -1532,8 +1533,9 @@ function render(reuseMatrix=false){if(!active||!isOpen()||active.liveRevealing)r
 const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('.p-matrix-wrap'),matrixScroll=oldWrap?.scrollLeft||0,resultsOpen=dlg.querySelector('.p-results')?.open,guideOpen=dlg.querySelector('.p-demo-guide')?.open,historyOpen=dlg.querySelector('.p-pairing-history')?.open;
  const previousBoard=dlg.querySelector('.p-active-board');
  const phaseChanged=previousBoard&&dlg.dataset.phase!==s.phase;
+ const lockChanged=previousBoard&&previousBoard.dataset.ownLocked!==String(!!active.liveOwnLocked);
  const priorCardTones=new Map();
- if(phaseChanged&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ if((phaseChanged||lockChanged)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   for(const card of previousBoard.querySelectorAll(cardToneSelector)){
    priorCardTones.set(cardToneKey(card),cardTone(card));
   }
@@ -1577,7 +1579,7 @@ const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('
 
  ensureCenteredPoolStyle();
  if(active.liveDemo)ensureLivePreviewStyle();
- const board=el('div',null,'p-board');board.classList.toggle('p-live-editable-matrix',!!active.liveRoom&&!active.liveRoom.guest);board.dataset.size=String(n);board.style.setProperty('--board-roster-count',String(n));dlg.append(board);
+ const board=el('div',null,'p-board');board.dataset.ownLocked=String(!!active.liveOwnLocked);board.classList.toggle('p-live-editable-matrix',!!active.liveRoom&&!active.liveRoom.guest);board.dataset.size=String(n);board.style.setProperty('--board-roster-count',String(n));dlg.append(board);
  if(showLive&&focused&&s.phase!=='done')board.append(livePreviewToggle(true));
  if(s.phase!=='done'){
    board.classList.add('p-active-board');if(active.hintHeight)board.style.setProperty('--advice-reserve',active.hintHeight+'px');if(previousCardWidth)board.style.setProperty('--card-width',previousCardWidth);if(previousPhoneCard)board.style.setProperty('--phone-card',previousPhoneCard);
@@ -1618,7 +1620,7 @@ const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('
    if(!from||typeof card.animate!=='function')continue;
    const to=cardTone(card);
    if(Object.keys(to).some(property=>from[property]!==to[property])){
-    card.animate([from,to],{duration:360,easing:'ease-in-out'});
+    card.animate([from,to],{duration:cardHighlightDuration,easing:'cubic-bezier(.333,0,.667,1)'});
    }
   }
  }
@@ -1637,7 +1639,7 @@ const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('
 if(location.pathname.endsWith('/pairing-preview.html')&&window.TMTPreviewFixture&&!session&&!data){
  active=window.TMTPreviewFixture;active.history=[fresh()];
  decisionKey=adviceDecisionKey();rec={phase:'offer',own:[2,3],away:[],comparison:{recommended:10,alternative:10,alternativeChoice:[2,4]}};
- active.revealAdvice=rec;active.revealElapsed=1000;dlg.hidden=false;render();dlg.inert=true;
+ active.revealAdvice=rec;active.revealElapsed=cardHighlightDuration;dlg.hidden=false;render();dlg.inert=true;
  document.fonts.ready.then(()=>{scheduleBoardLayout();updateMatrixLayout();});return;
 }
 open.onclick=launch;window.PairingUI={refresh,isOpen,setGuideReserve,syncStatus:()=>{const t=dlg.querySelector('.p-sync');if(t)t.textContent=localDemo?TMTI18n.t("Démonstration · données locales"):online?TMTI18n.t("Synchronisation automatique"):TMTI18n.t("Hors ligne · données locales");if(isOpen())updateAdvice();}};if(session&&data)refresh();
