@@ -20,6 +20,7 @@ function fixture(mode){
    if(mode==='diag-error')return el.onerror?.();
    if(mode==='diag-timeout')return;
    if(mode==='diag-init')return el.onload?.();
+   if(mode==='diag-ready'){win.turnstile={ready(){throw Error('fixture');}};return el.onload?.();}
    if(mode==='diag-stall'){win.turnstile={ready(){}};return el.onload?.();}
    if(['script','warm-fail'].includes(mode)&&loads===1){el.onerror?.();return;}win.turnstile=provider;el.onload?.();});
  }}};
@@ -44,7 +45,7 @@ function fixture(mode){
  return {warm:auth.warm,run:()=>auth.auth('token?grant_type=password',{email:'fixture@example.invalid',password:'fictional'}),posts,removed,logs,get loads(){return loads},get renders(){return renders},get readyCalls(){return readyCalls},get dialog(){return dialog}};
 }
 (async()=>{
- for(const [mode,stage] of Object.entries({error:'script-load-error',timeout:'script-timeout',init:'script-init-error',stall:'script-init-timeout'})){
+ for(const [mode,stage] of Object.entries({error:'script-load-error',timeout:'script-timeout',init:'script-api-missing',ready:'script-ready-error',stall:'script-init-timeout'})){
   const f=fixture('diag-'+mode);
   await assert.rejects(f.run(),new RegExp('TMT CAPTCHA: '+stage));
   assert.equal(f.loads,2);assert.equal(f.logs.length,2);assert.equal(f.renders,0);assert.equal(f.posts.length,0);assert.equal(f.dialog.open,false);

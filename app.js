@@ -402,13 +402,13 @@ const TMTAuthCaptcha=(()=>{
     done=true;clearTimeout(timer);
     if(script)script.onload=script.onerror=null;
     if(!stage&&typeof window.turnstile?.render==='function'){readyAPI=window.turnstile;resolve(readyAPI);}
-    else{readyAPI=null;script?.remove();reject(stage||'script-init-error');}
+    else{readyAPI=null;script?.remove();reject(stage||'script-api-missing');}
    };
    const timer=setTimeout(()=>finish(initializing?'script-init-timeout':'script-timeout'),15000);
    const ready=()=>{
     initializing=true;
     try{if(window.turnstile?.ready)window.turnstile.ready(()=>finish());else finish();}
-    catch{finish('script-init-error');}
+    catch{finish('script-ready-error');}
    };
    if(window.turnstile?.render){ready();return;}
    try{
@@ -473,7 +473,7 @@ const TMTAuthCaptcha=(()=>{
         'error-callback':value=>{const code=safeCode(value);retry(g,'widget-error',code,retryableCode(code));return true;},'expired-callback':()=>retry(g,'expired','',true),'timeout-callback':()=>retry(g,'interaction-timeout','',true),'unsupported-callback':()=>retry(g,'unsupported','',false)});
        if(current(g)){widget=id;schedulePlace();}else remove(id);
       }catch{retry(g,'render-error','',true);}
-     },stage=>retry(g,['script-load-error','script-timeout','script-init-timeout','script-init-error'].includes(stage)?stage:'script-init-error','',true));
+     },stage=>retry(g,['script-load-error','script-timeout','script-init-timeout','script-init-error','script-api-missing','script-ready-error'].includes(stage)?stage:'script-init-error','',true));
     }
     cancel.onclick=()=>finish(null,failure(true));dialog.addEventListener('cancel',e=>{e.preventDefault();finish(null,failure(true));});
     dialog.addEventListener('close',()=>finish(null,failure(true)));
