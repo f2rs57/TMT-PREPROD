@@ -132,8 +132,14 @@ async function check(browser,width,height){
   assert.equal(await sf.locator('.p-strategies input:checked').getAttribute('value'),'balanced');
   const pf=page.locator('iframe.a35-real-pairing');await pf.scrollIntoViewIfNeeded();const pframe=pf.contentFrame();
   await pframe.locator('.p-matrix').waitFor({state:'visible',timeout:15000});
-  assert.equal(await pframe.locator('.p-pool.own .p-card').count(),6);
-  assert.equal(await pframe.locator('.p-pool.away .p-card').count(),6);
+  for(const side of ['own','away']){
+   const pool=pframe.locator('.p-pool.'+side+' .p-card');
+   const staged=pframe.locator('.p-lane .p-card[data-pairing-side="'+side+'"]');
+   assert.equal(await pool.count(),3);
+   assert.equal(await staged.count(),3);
+   const ids=await pool.or(staged).evaluateAll(cards=>cards.map(card=>card.dataset.pairingIndex).sort());
+   assert.deepEqual(ids,['0','1','2','3','4','5']);
+  }
   for(const f of [strategy,pf])assert.equal(await f.getAttribute('sandbox'),'allow-scripts');
   const footer=await page.evaluate(()=>{const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};return [rect('#reportBug'),rect('#tmtSupport'),rect('.tmt-community-divider')];});
   for(const r of footer.slice(0,2)){near(r.w,38);near(r.h,38);}near(footer[0].y,footer[1].y);near((footer[0].x+19+footer[1].x+19)/2,footer[2].x+.5);assert(footer[1].x-footer[0].x<=120);
