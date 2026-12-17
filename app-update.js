@@ -56,6 +56,7 @@
  const detail=i=>(extra[document.documentElement.lang.split('-')[0]]||extra.en)[i];
  function inform(options,text){
   if(feedback){feedback.textContent=text;feedback.hidden=!text;}
+  render();
   options?.notify?.(text);
  }
  for(const event of ['pointerdown','keydown','input','touchstart'])document.addEventListener(event,()=>{interacted=true;},{capture:true,passive:true});
@@ -67,11 +68,19 @@
   if(!r.ok||r.redirected)throw Error('Release metadata unavailable');
   const m=await r.json();if(!valid(m))throw Error('Invalid release metadata');return m;
  }
+ function hasNewRelease(){
+  if(!latest||!installed)return false;
+  const remote=latest.release.match(/\d+/g).map(Number);
+  const local=(installed.match(/\d+/g)||[]).map(Number);
+  const difference=remote.findIndex((part,index)=>part!==local[index]);
+  return difference!==-1&&remote[difference]>local[difference];
+ }
  function render(){
-  const w=words(),remote=latest&&latest.release!==installed;
+  const w=words(),remote=hasNewRelease();
   if(label)label.title=w[2]+installedVersion+(latest?' · '+w[3]+latest.version:'');
   if(status&&button){
-   status.hidden=!installed||!config?.hostOK();
+   button.hidden=!remote;
+   status.hidden=!installed||!config?.hostOK()||(!remote&&(!feedback||feedback.hidden));
    button.textContent=remote?w[1]+' · '+latest.release.split('-').at(-1):w[1];
   }
  }
@@ -128,8 +137,8 @@
   running=true;let done;checkDone=new Promise(resolve=>{done=resolve;});lastCheck=Date.now();
   try{
    latest=await metadata();render();
-   if(latest.release===installed&&!forceLoginReload)return 'current';
-   if(forceLoginReload&&(latest.release===installed||!navigator.serviceWorker?.controller)){
+   if(!hasNewRelease())return 'current';
+   if(forceLoginReload&&!navigator.serviceWorker?.controller){
     if(!reloadAllowed())return report(msg(1));
     if(!confirmReload())return report(detail(6),'cancelled');
     if(!navigator.onLine)return report(detail(1));
