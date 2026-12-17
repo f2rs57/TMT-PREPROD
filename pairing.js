@@ -733,7 +733,8 @@ async function sendLiveAction(op,selection=null){
   if(changed)await applyLiveSnapshot(room,snapshot);
  }catch{
   if(active===room&&(!polling||(!room.liveBusy&&(room.liveGeneration??0)===generation))){
-   room.liveError="Connexion indisponible. Réessaie dans un instant.";
+   room.liveError="Connexion indisponible. Les choix sont en pause.";
+   if(room.liveSnapshot)room.liveSnapshot={...room.liveSnapshot,present:false};
    render();
   }
  }finally{
@@ -764,11 +765,30 @@ async function animateLiveReveal(room,reveal){
   {transform:'perspective(500px) translateY(0) rotateY(0deg)'}
  ],{duration:210,easing:'ease-out'}).finished));
 }
-async function applyLiveSnapshot(room,next){
+function liveHistoryKey(id){return liveStorageKey+':public:'+id;}
+function cacheLiveSnapshot(snapshot){
+ // Only already revealed information can survive a reload offline.
+ const {id,seat,step,phase,joined,defenders,offersA,offersB,matches,reveal}=snapshot;
+ try{
+  const key=liveHistoryKey(id),previous=JSON.parse(sessionStorage.getItem(key))??{};
+  const history=previous.history??[];
+  if(reveal&&history.at(-1)?.step!==step)history.push({step,reveal});
+  sessionStorage.setItem(key,JSON.stringify({id,seat,step,phase,joined,defenders,offersA,offersB,matches,history}));
+ }catch{}
+}
+function attachLiveRoom(room,saved){
+ if(room.liveRoom)return;
+ room.liveRoom=saved;room.liveDemo=true;room.liveOriginal=room.state;
+ if(saved.seat===2){
+  [room.own,room.away]=[room.away,room.own];[room.ownName,room.awayName]=[room.awayName,room.ownName];
+ }
+}
+async function applyLiveSnapshot(room,next,cached=false){
  const prior=room.liveSnapshot;
  if(prior&&next.step===prior.step+1)await animateLiveReveal(room,next.reveal);
  if(active!==room)return;
  const first=room.liveRoom.seat===1,def=next.defenders??[];
+ if(!cached)cacheLiveSnapshot(next);
  room.liveSnapshot=next;room.liveRevealing=false;
  room.liveOwnLocked=next.locked;room.liveAwayLocked=next.otherLocked;
  room.state={...fresh(),phase:next.phase,matches:first?next.matches:next.matches.map(([a,b])=>[b,a]),
@@ -786,10 +806,7 @@ async function beginLiveRoom(op=null,credentials=null){
   const snapshot=await liveRequest(op??'read',credentials);
   if(active!==room)return;
   const saved={id:snapshot.id,seat:snapshot.seat,token:snapshot.token??credentials?.token,invite:snapshot.invite??credentials?.invite};
-  room.liveRoom=saved;room.liveDemo=true;room.liveOriginal=room.state;
-  if(saved.seat===2){
-   [room.own,room.away]=[room.away,room.own];[room.ownName,room.awayName]=[room.awayName,room.ownName];
-  }
+  attachLiveRoom(room,saved);
   try{sessionStorage.setItem(liveStorageKey,JSON.stringify(saved));}catch{}
   history.replaceState(null,'',liveAddress(saved.id));
   await applyLiveSnapshot(room,snapshot);
@@ -807,7 +824,16 @@ function resumeLiveRoom(){
  if(entry.invite){render();return;}
  try{
   const saved=JSON.parse(sessionStorage.getItem(liveStorageKey));
-  if(saved?.id===entry.id){beginLiveRoom(null,saved);return;}
+  if(saved?.id===entry.id){
+   const room=active,cached=JSON.parse(sessionStorage.getItem(liveHistoryKey(saved.id)));
+   if(cached){
+    attachLiveRoom(room,saved);
+    applyLiveSnapshot(room,{...cached,selected:[],locked:false,otherLocked:false,present:false},true);
+    sendLiveAction('read');
+    room.liveTimer=setInterval(()=>sendLiveAction('read'),2200);
+   }else beginLiveRoom(null,saved);
+   return;
+  }
  }catch{}
  active.liveError="Ouvre le lien d’invitation dans cette fenêtre.";
  render();
