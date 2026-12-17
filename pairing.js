@@ -642,8 +642,20 @@ function ensureLivePresenceStyle(){
  const style=el('style');style.id='tmtLivePresenceStyle';
  style.textContent=`
 
- #pairingDialog .p-live-heading-controls{display:flex;align-items:center;gap:8px;margin-inline-start:auto;}
- #pairingDialog .p-live-heading-controls > .p-focus{margin:0!important;height:var(--p-live-header-h,34px)!important;}
+ #pairingDialog .p-live-heading-row{--p-live-header-h:34px;gap:8px 16px;}
+ #pairingDialog .p-live-heading-row .p-summary:empty{display:none;}
+ #pairingDialog .p-live-heading-row .p-head h2{display:flex;align-items:center;margin-block:0;}
+ #pairingDialog .p-live-heading-controls{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:8px;max-width:100%;margin-inline-start:auto;}
+ #pairingDialog .p-live-heading-controls > :is(.p-focus,.p-live-toggle){margin:0!important;
+  height:var(--p-live-header-h)!important;min-height:var(--p-live-header-h)!important;}
+ @media(max-width:850px){
+  #pairingDialog .p-live-heading-row{--p-live-header-h:32px;}
+  #pairingDialog .p-live-heading-controls{width:100%;padding-block:2px;}
+ }
+ @media(max-width:480px){
+  #pairingDialog .p-live-heading-controls > .p-focus{min-width:32px!important;padding-inline:6px!important;}
+  #pairingDialog .p-live-heading-controls > .p-focus > span{display:none;}
+ }
  #pairingDialog .p-live-heading-icon{width:var(--p-live-header-h,34px);height:var(--p-live-header-h,34px);object-fit:contain;vertical-align:middle;margin-inline-end:.4rem;}
  #pairingDialog .p-live-toggle{display:inline-flex!important;align-items:center;justify-content:center;gap:.45rem;white-space:nowrap;min-width:0;padding:3px 7px!important;}
  #pairingDialog .p-live-track{display:block;position:relative;flex:0 0 34px;width:34px;height:17px;border-radius:20px;
@@ -684,19 +696,22 @@ function ensureLivePresenceStyle(){
  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board:has(>.p-live-focus-toggle) > .p-pool:is(.away,.own) > .p-cards.p-centered-pool{
   width:100%!important;flex-wrap:nowrap!important;justify-content:safe center!important;overflow-x:auto!important;
  }
- #pairingDialog .p-live-invitation{grid-column:1/-1;width:100%;margin:0 auto 6px;min-width:0;display:block;}
+ #pairingDialog .p-live-invitation{flex:none;min-width:0;}
  #pairingDialog .p-live-invitation[hidden]{display:none!important;}
- #pairingDialog .p-live-invitation-menu{position:relative;width:max-content;max-width:100%;border:0;background:transparent;padding:0;margin:0;}
- #pairingDialog .p-live-invitation-menu summary{cursor:pointer;width:max-content;padding:4px 8px;border:1px solid #c9b68f;
-  border-radius:5px;background:#f4ead6;color:#604831;font-weight:650;}
- #pairingDialog .p-live-invitation-panel{position:absolute;z-index:65;left:0;top:calc(100% + 5px);
-  width:min(340px,calc(100vw - 32px));padding:10px;border:1px solid #c9b68f;border-radius:6px;
+ #pairingDialog .p-live-invitation-menu{border:0;background:transparent;padding:0;margin:0;}
+ #pairingDialog .p-live-invitation-menu summary{display:flex;align-items:center;justify-content:center;gap:5px;
+  cursor:pointer;height:var(--p-live-header-h,34px);box-sizing:border-box;padding:0 8px;border:1px solid #c9b68f;
+  border-radius:5px;background:#f4ead6;color:#604831;font-weight:650;white-space:nowrap;list-style:none;}
+ #pairingDialog .p-live-invitation-menu summary::-webkit-details-marker{display:none;}
+ #pairingDialog .p-live-invitation-menu summary::after{content:'';width:5px;height:5px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:translateY(-1px) rotate(45deg);}
+ #pairingDialog .p-live-invitation-menu[open] summary::after{transform:translateY(1px) rotate(225deg);}
+ #pairingDialog .p-live-invitation-panel{position:absolute;z-index:65;inset-inline-end:0;top:calc(100% + 5px);
+  width:min(340px,calc(100vw - 32px));box-sizing:border-box;padding:10px;border:1px solid #c9b68f;border-radius:6px;
   background:#faf5e8;color:#403527;box-shadow:0 6px 16px #43331f30;}
  #pairingDialog .p-live-invitation-actions{display:flex;align-items:center;gap:8px;margin-top:6px;min-width:0;}
  #pairingDialog .p-live-invite-link{display:block;flex:1;min-width:0;padding:5px 7px;border:1px solid #d5c7aa;border-radius:4px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#664923;background:#fffaf0;}
  #pairingDialog .p-live-invitation-actions button{flex:none;padding:5px 7px;}
- @media(min-width:851px){body.team-workspace #pairingDialog>.p-live-invitation{width:calc(100% - 96px);max-width:1120px;}}
  #pairingDialog .p-live-cycle-preview{margin:0;line-height:1.25;overflow-wrap:anywhere;}
  .p-live-leave-dialog{max-width:min(27rem,calc(100% - 24px));}
  .p-live-leave-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:14px;}
@@ -1001,8 +1016,8 @@ function livePreviewToggle(focus=false){
  const toggle=button('',()=>{
   if(active.liveWaiting){confirmDisconnectLiveRoom(toggle);return;}
   if(active.liveBusy)return;
-  active.liveWaiting=true;active.liveInviteOpen=true;
-  const entry=liveEntry();
+  active.liveWaiting=true;
+  const entry=liveEntry();active.liveInviteOpen=!!entry.invite;
   if(entry.invite)beginLiveRoom('join',{id:entry.id,token:entry.invite});
   else beginLiveRoom('create');
  });
@@ -1084,9 +1099,9 @@ function livePreviewLobby(){
  lobby.hidden=!active.liveWaiting;
  if(lobby.hidden)return lobby;
  const details=el('details',null,'p-live-invitation-menu');
- details.open=active.liveInviteOpen!==false;
+ details.open=!!active.liveError||active.liveInviteOpen!==false;
  details.addEventListener('toggle',()=>{if(details.isConnected)active.liveInviteOpen=details.open;});
- const summary=el('summary',TMTI18n.t("Invitation en direct"));
+ const summary=el('summary',TMTI18n.t("Invitation"));
  const panel=el('div',null,'p-live-invitation-panel'),entry=liveEntry();
  if(active.liveRoom?.invite){
   const link=el('a',null,'p-live-invite-link');
@@ -1132,20 +1147,20 @@ const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('
  const poolOffsets=Array.from(dlg.querySelectorAll('.p-pool .p-cards'),e=>e.scrollLeft);
  const layoutScroll=previousBoard?.querySelector('.p-layout')?.scrollTop||0;
  const centerScroll=previousBoard?.querySelector('.p-center')?.scrollTop||0;
- dlg.dataset.phase=s.phase;dlg.replaceChildren();const head=el('div',null,'p-head');head.append(el('h2',TMTI18n.t("Assistant d’appariement")));if(!inWorkspace())head.append(button(TMTI18n.t("Fermer"),close));const headingRow=el('div',null,'p-heading-row');headingRow.append(head,el('p',inWorkspace()?'':TMTI18n.t("Ronde ")+context.r,'p-summary'));const focusedLive=focused&&livePreviewEnabled()&&!livePreviewSpectator();
- if(livePreviewEnabled()&&!livePreviewSpectator()){
+ dlg.dataset.phase=s.phase;dlg.replaceChildren();const head=el('div',null,'p-head');head.append(el('h2',TMTI18n.t("Assistant d’appariement")));if(!inWorkspace())head.append(button(TMTI18n.t("Fermer"),close));const headingRow=el('div',null,'p-heading-row');headingRow.append(head,el('p',inWorkspace()?'':TMTI18n.t("Ronde ")+context.r,'p-summary'));const showLive=livePreviewEnabled()&&!livePreviewSpectator();
+ if(showLive){
+  headingRow.classList.add('p-live-heading-row');
   ensureLivePresenceStyle();
   const logo=el('img',null,'p-live-heading-icon');logo.src='./tmt-logo.webp?v=0.14.0-r3';logo.alt='';
   head.querySelector('h2').prepend(logo);
   const controls=el('div',null,'p-live-heading-controls');
+  if(!focused)controls.append(livePreviewLobby());
   controls.append(livePreviewToggle());
   if(s.phase!=='done')controls.append(pairingFocusButton());
   headingRow.append(controls);
  }else if(inWorkspace()&&s.phase!=='done')headingRow.append(pairingFocusButton());
  if(livePreviewSpectator())headingRow.append(el('span',TMTI18n.t('Spectateur · lecture seule'),'muted'));
  dlg.append(headingRow);
- const liveLobby=livePreviewEnabled()&&!livePreviewSpectator()?livePreviewLobby():null;
- if(liveLobby&&!focusedLive)dlg.append(liveLobby);
  if(n!==active.away.length||![3,4,5,6,8].includes(n)){dlg.append(el('p',TMTI18n.t("Format non pris en charge : les équipes doivent avoir chacune 3, 4, 5, 6 ou 8 joueurs."),'warning'));return;}
  const strategies=el('div',null,'p-strategies');strategies.setAttribute('role','radiogroup');strategies.setAttribute('aria-label',TMTI18n.t("Stratégie d’appariement"));const options=[['global',TMTI18n.t("Défensive"),TMTI18n.t("Sécurise le score collectif et limite les risques.")],['balanced',TMTI18n.t("Équilibrée"),TMTI18n.t("Favorise le score collectif et les gros scores, avec un risque maîtrisé.")],['high',TMTI18n.t("Offensive"),TMTI18n.t("Recherche les gros scores et accepte davantage de risques.")]];for(const [v,t,desc] of options){const l=el('label'),r=el('input');r.type='radio';r.name='pairing-strategy';r.value=v;r.checked=active.strategy===v;r.onchange=()=>{closeInfo();infoBlockedStrategy=v;active.strategy=v;persist();updateAdvice(true)};const art=el('span',null,'p-strategy-art');window.TMTStrategyArt?.mount(art,v);const copy=el('span',null,'p-strategy-copy');copy.append(el('span',t,'p-strategy-name'),el('small',desc,'p-strategy-detail'));if(v==='balanced')copy.append(el('em','(Gregus approved)','p-strategy-credit'));l.append(r,art,copy);const wrap=el('div',null,'a14-strategy-wrap');const info=el('button',null,'a14-strategy-info');info.innerHTML='<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path class="a14-seal-face" d="M32 3 Q39 2 44 8 Q53 8 55 17 Q63 23 59 32 Q63 42 55 48 Q53 57 43 57 Q35 64 27 59 Q17 62 12 53 Q3 49 6 39 Q0 31 6 23 Q5 13 15 10 Q22 2 32 3Z" fill="#983C2D" fill-opacity=".75" stroke="#753024" stroke-opacity=".75" stroke-width="1.5"/><circle cx="32" cy="32" r="21.5" stroke="#753024" stroke-width="1.4" fill="none"/><circle cx="32" cy="32" r="19" stroke="#F5DEB3" stroke-width=".7" fill="none"/><path transform="translate(32 32) scale(.80) translate(-32 -32)" d="M30 26L37 25L33 41H37V44H25V41H28L31 29H27V27Z M35 14L39 18L35 22L31 18Z" fill="#F5DEB3"/></svg>';info.type='button';for(const [k,val] of Object.entries({'height':'24px','min-height':'24px','max-height':'24px','width':'24px','min-width':'24px','max-width':'24px','padding':'0','border-radius':'50%'}))info.style.setProperty(k,val,'important');info.setAttribute('aria-label',TMTI18n.t('Explications : ')+t);info.setAttribute('aria-expanded','false');info.setAttribute('aria-controls','a14-strategy-popup');info.addEventListener('click',()=>showInfo(info,v));wrap.append(l,info);bindInfoHover(wrap,info,v);strategies.append(wrap)}dlg.append(strategies);
  if(localDemo&&!offlineDemoSize&&!adminPreviewRequested&&!livePreviewSpectator()){const guide=el('details',null,'demo-guide p-demo-guide');guide.open=!!guideOpen;guide.append(el('summary',TMTI18n.t("Exemple guidé · Choisir les attaquants")));guide.append(el('p',TMTI18n.t("Charge l’exemple guidé dans Estimations, ou renseigne A1 avec les six valeurs suivantes (dans l’ordre de la liste adverse) : 7-9, 7-9, 14-16, 10, 14-16, 14-16.")));const ol=el('ol');for(const line of [TMTI18n.t("Choisis l’une des trois stratégies. A4 doit être recommandé comme défenseur."),TMTI18n.t("Défenseurs : A4 (Team Alpha) et B2 (Team Beta). Valide."),TMTI18n.t("Attaquants Team Alpha : A5 et A6. Attaquants Team Beta : B1 et B5. Valide."),TMTI18n.t("Retenir B1 contre A4 (0-3) et indiquer que Team Beta retient A6. Compare les deux estimations avant de valider.")])ol.append(el('li',line));guide.append(ol,el('small',TMTI18n.t("Scénario fictif calculé par le moteur, pas une recommandation forcée. Si les estimations ou choix changent, le résultat peut changer.")));dlg.append(guide);}
@@ -1154,7 +1169,7 @@ const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('
  ensureCenteredPoolStyle();
  if(active.liveDemo)ensureLivePreviewStyle();
  const board=el('div',null,'p-board');board.dataset.size=String(n);board.style.setProperty('--board-roster-count',String(n));dlg.append(board);
- if(liveLobby&&s.phase!=='done')board.append(livePreviewToggle(true));
+ if(showLive&&s.phase!=='done')board.append(livePreviewToggle(true));
  if(s.phase!=='done'){
    board.classList.add('p-active-board');if(active.hintHeight)board.style.setProperty('--advice-reserve',active.hintHeight+'px');if(previousCardWidth)board.style.setProperty('--card-width',previousCardWidth);if(previousPhoneCard)board.style.setProperty('--phone-card',previousPhoneCard);
    const layout=el('div',null,'p-layout'),center=el('div',null,'p-center');
