@@ -641,7 +641,15 @@ function livePreviewGlyph(state,label,size='small'){
  icon.setAttribute('aria-label',label);
  icon.title=label;
  icon.dataset.connectionState=state;
- R02Motion.draw(icon,new R02Motion.Indicator(state==='waiting'?'offline':state,0).sample(0,true),R02SVGs);
+ const indicator=new R02Motion.Indicator(state==='waiting'?'offline':state,0);
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const paint=now=>{
+  if(!icon.isConnected)return;
+  R02Motion.draw(icon,indicator.sample(now,reduced.matches),R02SVGs);
+  if(!reduced.matches)requestAnimationFrame(paint);
+ };
+ R02Motion.draw(icon,indicator.sample(0,true),R02SVGs);
+ if(size==='team'&&state==='offline'&&!reduced.matches)requestAnimationFrame(paint);
  return icon;
 }
 function livePreviewName(player,side){
