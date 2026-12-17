@@ -133,7 +133,11 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
   await next();await step(15);assert.equal(await page.locator('#a28-title').textContent(),'Identify recommended players');
   await next();await step(16);
   const action=board.locator('.pv-action');
-  const pick=async (side,index)=>board.locator('.p-pool.'+side+' .p-card[data-pairing-index="'+index+'"]').click();
+  const pick=async (side,index)=>{
+   const current=await board.getAttribute('data-phase');
+   const region=current==='accept'?'.p-lane.'+side:'.p-pool.'+side;
+   await board.locator(region+' .p-card[data-pairing-index="'+index+'"]').click();
+  };
   const confirm=async()=>{assert(await action.isEnabled(),'selection incomplete');await action.click();};
   let confirmations=0;
   page.on('dialog',async d=>{if(d.type()==='confirm'){confirmations++;await d.accept();}else await d.dismiss();});
