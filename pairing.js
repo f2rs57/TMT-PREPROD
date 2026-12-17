@@ -70,7 +70,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const name=p=>p?.nickname||p?.name||'—';
 const fresh=()=>({phase:'def',d:null,e:null,ours:[],theirs:[],x:null,y:null,matches:[]});
 function getContext(){const m=match(),w=who();if(!m||w?.role!=='captain'||!pairingEnabled())return null;const own=roster(context.team),away=roster(context.away);return {m,own,away,n:own.length,ownName:teams().find(t=>t.id===context.team)?.name||TMTI18n.t("Équipe"),awayName:teams().find(t=>t.id===context.away)?.name||TMTI18n.t("Équipe adverse"),key:prefix+'pairing09:'+session.user.id+':'+m.id};}
-function stop(){cancelAnimationFrame(revealFrame);revealFrame=0;dlg.style.removeProperty('min-height');cancelAdvice();adviceCache.clear();clearSelectionToast();matrixHolding=false;renderPending=false;serial++;recKey='';decisionKey='';rec=null;loading=false;retryAfter=0;active=null;dlg.hidden=true;dlg.replaceChildren();}
+function stop(){clearInterval(active?.liveTimer);cancelAnimationFrame(revealFrame);revealFrame=0;dlg.style.removeProperty('min-height');cancelAdvice();adviceCache.clear();clearSelectionToast();matrixHolding=false;renderPending=false;serial++;recKey='';decisionKey='';rec=null;loading=false;retryAfter=0;active=null;dlg.hidden=true;dlg.replaceChildren();}
 function isOpen(){return !dlg.hidden&&!!active;}
 function close(){stop();if(inWorkspace()&&workspaceTab==='pairing')selectWorkspaceTab('summary');}
 function refresh(){const c=getContext(),workspace=inWorkspace();open.hidden=workspace||matrixMode||!pairingEnabled();open.disabled=!c;
@@ -78,14 +78,21 @@ function refresh(){const c=getContext(),workspace=inWorkspace();open.hidden=work
  if(!c){stop();if(wants){dlg.hidden=false;dlg.append(el('h2',TMTI18n.t("Appariement")),el('p',TMTI18n.t("Enregistre d’abord une rencontre dans le Résumé."),'muted'));}return;}
  if(workspace&&!wants){if(!dlg.hidden)stop();return;}
  if(!workspace&&dlg.hidden)return;
+ if(active?.liveRoom&&active.key===c.key)return;
  if(!active||c.key!==active.key||JSON.stringify([c.own.map(p=>p.id),c.away.map(p=>p.id)])!==JSON.stringify([active.own.map(p=>p.id),active.away.map(p=>p.id)])){stop();if(wants)launch();return;}
  active.own=c.own;active.away=c.away;updateAdvice();}
 function persist(){if(active.liveDemo)return true;try{write(active.key,{version:1,rosters:[active.own.map(p=>p.id),active.away.map(p=>p.id)],strategy:active.strategy,state:active.state,history:active.history});return true;}catch{active.storageError=TMTI18n.t("Stockage local indisponible : les décisions ne sont pas sauvegardées.");return false;}}
-function launch(){const c=getContext();if(!c)return;cancelAnimationFrame(revealFrame);revealFrame=0;cancelAdvice();adviceCache.clear();serial++;warnedPlayers.clear();active={...c,strategy:'global',state:fresh(),history:[],storageError:''};let saved=read(c.key,null);if(saved?.version===1&&JSON.stringify(saved.rosters)===JSON.stringify([c.own.map(p=>p.id),c.away.map(p=>p.id)])&&['defensive','global','balanced','high'].includes(saved.strategy)&&['def','offer','accept','done'].includes(saved.state?.phase)&&Array.isArray(saved.history)){active.strategy=saved.strategy==='defensive'?'global':saved.strategy;active.state=saved.state;active.history=saved.history;}rec=null;recKey='';decisionKey='';recError='';confirming=false;dlg.hidden=false;updateAdvice(true);scheduleBoardLayout();}
+function launch(){const c=getContext();if(!c)return;cancelAnimationFrame(revealFrame);revealFrame=0;cancelAdvice();adviceCache.clear();serial++;warnedPlayers.clear();active={...c,strategy:'global',state:fresh(),history:[],storageError:''};let saved=read(c.key,null);if(saved?.version===1&&JSON.stringify(saved.rosters)===JSON.stringify([c.own.map(p=>p.id),c.away.map(p=>p.id)])&&['defensive','global','balanced','high'].includes(saved.strategy)&&['def','offer','accept','done'].includes(saved.state?.phase)&&Array.isArray(saved.history)){active.strategy=saved.strategy==='defensive'?'global':saved.strategy;active.state=saved.state;active.history=saved.history;}rec=null;recKey='';decisionKey='';recError='';confirming=false;dlg.hidden=false;updateAdvice(true);scheduleBoardLayout();if(livePreviewEnabled())resumeLiveRoom();}
 function snapshot(){active.history.push(clone(active.state));}
 function previous(){if(!active.history.length)return;warnedPlayers.clear();clearSelectionToast();active.state=active.history.pop();persist();updateAdvice(true);}
 function remaining(side){return active[side].map((p,i)=>i).filter(i=>!active.state.matches.some(m=>m[side==='own'?0:1]===i));}
-function score(i,j){return value(active.m.id,active.own[i].id,active.away[j].id);}
+function score(i,j){
+ if(active.liveRoom?.seat===2){
+  const mirrored=value(active.m.id,active.away[j].id,active.own[i].id),band=labels.indexOf(mirrored);
+  return band>=0?labels[labels.length-1-band]:'';
+ }
+ return value(active.m.id,active.own[i].id,active.away[j].id);
+}
 function matrix(){return active.own.map((p,i)=>active.away.map((q,j)=>labels.indexOf(score(i,j)))).map(r=>r.map(v=>v<0?null:estimateMidpoints[v]));}
 // The decision snapshot contains only information revealed in previous phases.
 function adviceSnapshot(s){const out={phase:s.phase,matches:s.matches.map(m=>m.slice())};if(s.phase==='offer'||s.phase==='accept'){out.d=s.d;out.e=s.e;}if(s.phase==='accept'){out.ours=s.ours.slice();out.theirs=s.theirs.slice();}return out;}
@@ -117,12 +124,12 @@ function updateAdvice(forceRender=false){if(!active||!isOpen())return;const s=ac
  mainThread();}
 
 function button(text,fn,cls){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;}
-function select(side,i){if(matrixHolding)return;const s=active.state,mine=side==='own';if(active.liveDemo&&(active.liveOwnLocked||active.liveRevealing||(s.phase==='accept'?mine:!mine)))return;if(!eligible(side,i))return;let selected=false;
+function select(side,i){if(matrixHolding)return;const s=active.state,mine=side==='own';if(active.liveDemo&&(active.liveOwnLocked||active.liveRevealing||(s.phase==='accept'?mine:!mine)))return;if(!eligible(side,i))return;if(active.liveRoom){selectLiveCard(i);return;}let selected=false;
  if(s.phase==='def'){const k=mine?'d':'e';s[k]=s[k]===i?null:i;selected=s[k]===i;}
  else if(s.phase==='offer'){const arr=mine?s.ours:s.theirs;const k=arr.indexOf(i);if(k>=0)arr.splice(k,1);else if(arr.length<2){arr.push(i);selected=true;}}
  else if(s.phase==='accept'){const k=mine?'x':'y';s[k]=s[k]===i?null:i;selected=s[k]===i;}
  clearSelectionToast();if(selected)notifySelection(side,i);persist();render(true);}
-function eligible(side,i){const s=active.state,mine=side==='own';if(!remaining(side).includes(i))return false;if(active.liveDemo&&(active.liveOwnLocked||active.liveRevealing||(s.phase==='accept'?mine:!mine)))return false;if(s.phase==='def')return true;if(s.phase==='offer')return i!==(mine?s.d:s.e)&&((mine?s.ours:s.theirs).length<2||(mine?s.ours:s.theirs).includes(i));if(s.phase==='accept')return (mine?s.ours:s.theirs).includes(i);return false;}
+function eligible(side,i){const s=active.state,mine=side==='own';if(!remaining(side).includes(i))return false;if(active.liveDemo&&(active.liveOwnLocked||active.liveRevealing||active.liveBusy||!active.liveSnapshot?.present||(s.phase==='accept'?mine:!mine)))return false;if(s.phase==='def')return true;if(s.phase==='offer')return i!==(mine?s.d:s.e)&&((mine?s.ours:s.theirs).length<2||(mine?s.ours:s.theirs).includes(i));if(s.phase==='accept')return (mine?s.ours:s.theirs).includes(i);return false;}
 function isRecommended(side,i){const a=currentAdvice(),phase=active.state.phase;if(!a||phase==='done')return false;const source=phase==='accept'?'away':'own';return side===source&&(phase==='offer'?a[side]:(a.equivalentChoices||a[side]))?.includes(i);}
 // A11r2 — apply the completed advice to the existing card nodes. Do not rebuild
 // the board (or restart its layout fitter) merely to add a visual recommendation.
@@ -597,7 +604,7 @@ function matrixHoldButton(board){const b=button('',null,'p-matrix-hold');b.setAt
 window.addEventListener('blur',releaseMatrix);window.addEventListener('resize',releaseMatrix);document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseMatrix();});document.addEventListener('keydown',e=>{if(e.key==='Escape')releaseMatrix();});
 
 function livePreviewEnabled(){
- return !!offlineDemoSize&&inWorkspace();
+ return offlineDemoSize===8&&inWorkspace();
 }
 function livePreviewSpectator(){
  return livePreviewEnabled()&&new URLSearchParams(location.search).get('live-pairing-role')==='spectator';
@@ -615,11 +622,11 @@ function livePreviewGlyph(state,label,size='small'){
 function livePreviewName(player,side){
  const node=person(player);
  if(!livePreviewEnabled()||!active.liveWaiting)return node;
- const captainId=side==='own'?who()?.player_id:
-  data?.members?.find(member=>member.team_id===context.away&&member.role==='captain')?.player_id??active.away[0]?.id;
- const connected=player.id===captainId&&(side==='own'||!!active.liveDemo);
+ const captainId=(side==='own')===(active.liveRoom?.seat!==2)?who()?.player_id:
+  data?.members?.find(member=>member.team_id===context.away&&member.role==='captain')?.player_id??active[side][0]?.id;
+ const connected=player.id===captainId&&(side==='own'||!!active.liveSnapshot?.present);
  const wrap=el('span',null,'p-live-player-presence');
- const label=TMTI18n.t(connected?"Présent dans la salle (simulation)":"Absent de la salle (simulation)");
+ const label=TMTI18n.t(connected?"Présent dans la salle":"Absent de la salle");
  wrap.append(node,livePreviewGlyph(connected?'ready':'offline',label));
  return wrap;
 }
@@ -674,99 +681,184 @@ function ensureLivePreviewStyle(){
  }`;
  document.head.append(style);
 }
+const liveStorageKey='tmt-preprod-live-room-v1';
+function liveEntry(){
+ const params=new URLSearchParams(location.hash.slice(1));
+ return {id:params.get('live-room'),invite:params.get('live-invite')};
+}
+function liveAddress(id,invite=null){
+ const url=new URL(location.href), params=new URLSearchParams({ 'offline-demo':'8','live-room':id });
+ if(invite)params.set('live-invite',invite);
+ url.hash=params.toString();return url.href;
+}
+async function liveRequest(op,room=null,step=null,selection=null){
+ const response=await fetch(TMTPreprod.base+'/rest/v1/rpc/tmt_live_room_test',{
+  method:'POST',headers:{apikey:TMTPreprod.key,'Content-Type':'application/json'},
+  signal:AbortSignal.timeout(9000),
+  body:JSON.stringify({op,room_id:room?.id??null,credential:room?.token??null,expected_step:step,selection})
+ });
+ if(!response.ok)throw Error('Live room request failed');
+ return response.json();
+}
 function liveDemoControls(bar){
  const state=active.state,actions=el('div',null,'p-controls'),status=el('p',null,'p-help');
  status.setAttribute('role','status');
- status.textContent=TMTI18n.t(active.liveAwayLocked?"Choix adverse verrouillé":"En attente du choix adverse");
- const opponent=button(TMTI18n.t("Simuler le verrouillage adverse"),()=>{
-  active.liveAwayLocked=true;updateLiveDemo();
- });
- opponent.disabled=active.liveAwayLocked||active.liveRevealing;
- const own=button(TMTI18n.t(active.liveOwnLocked?"Choix verrouillé":"Verrouiller mon choix"),()=>{
-  active.liveOwnLocked=true;updateLiveDemo();
- },'primary');
- own.disabled=active.liveOwnLocked||active.liveRevealing||!(state.phase==='def'?state.d!=null:state.phase==='offer'?state.ours.length===2:state.y!=null);
- actions.append(opponent,own);bar.append(status,actions);return bar;
+ const message=active.liveError||(!active.liveSnapshot?.present?"En attente du capitaine adverse":
+  active.liveOwnLocked?"Choix verrouillé. En attente de la révélation.":
+  active.liveAwayLocked?"Choix adverse verrouillé":"Sélectionne puis verrouille ton choix.");
+ status.textContent=TMTI18n.t(message);
+ const own=button(TMTI18n.t(active.liveOwnLocked?"Choix verrouillé":"Verrouiller mon choix"),()=>sendLiveAction('lock'),'primary');
+ own.disabled=active.liveBusy||active.liveOwnLocked||active.liveRevealing||!active.liveSnapshot?.present||
+  !(state.phase==='def'?state.d!=null:state.phase==='offer'?state.ours.length===2:state.y!=null);
+ actions.append(own);bar.append(status,actions);return bar;
 }
-async function updateLiveDemo(){
- const room=active,s=room.state;
- if(!room.liveOwnLocked||!room.liveAwayLocked){render();return;}
- render();room.liveRevealing=true;
- const pick=()=>remaining('away')[0];
- if(s.phase==='def')s.e=pick();
- if(s.phase==='offer')s.theirs=remaining('away').filter(i=>i!==s.e).slice(0,2);
- if(s.phase==='accept')s.x=s.ours[0];
- const animated=[...dlg.querySelectorAll('[data-live-slot]')];
- if(animated.length&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof animated[0].animate==='function'){
-  const easing={duration:190,easing:'ease-in',fill:'forwards'};
-  await Promise.allSettled(animated.map(node=>node.animate([
-   {transform:'perspective(500px) translateY(0) rotateY(0deg)'},
-   {transform:'perspective(500px) translateY(-7px) rotateY(90deg)',boxShadow:'0 9px 10px #20160f66'}
-  ],easing).finished));
-  if(active!==room||!isOpen())return;
-  const faces=animated.map(back=>{
-   const [side,slot]=back.dataset.liveSlot.split(':');
-   const i=slot==='def'?(side==='own'?s.d:s.e):(side==='own'?s.ours:s.theirs)[Number(slot)];
-   const face=card(side,i,true);
-   face.classList.add(slot==='def'?'p-defender':slot==='0'?'p-first-attacker':'p-second-attacker');
-   back.replaceWith(face);return face;
-  });
-  await Promise.allSettled(faces.map(face=>face.animate([
-   {transform:'perspective(500px) translateY(-7px) rotateY(-90deg)',boxShadow:'0 9px 10px #20160f66'},
-   {transform:'perspective(500px) translateY(0) rotateY(0deg)'}
-  ],{duration:210,easing:'ease-out'}).finished));
+function selectLiveCard(i){
+ const s=active.state;
+ const selection=s.phase==='offer'?(s.ours.includes(i)?s.ours.filter(n=>n!==i):[...s.ours,i]):
+  (i===(s.phase==='def'?s.d:s.y)?[]:[i]);
+ sendLiveAction('select',selection);
+}
+async function sendLiveAction(op,selection=null){
+ const room=active;
+ if(!room?.liveRoom||room.liveBusy||room.liveRevealing||(op==='read'&&room.livePolling))return;
+ const polling=op==='read';
+ const generation=room.liveGeneration??0;
+ if(polling)room.livePolling=true;
+ else{room.liveBusy=true;room.liveGeneration=generation+1;}
+ try{
+  const snapshot=await liveRequest(op,room.liveRoom,room.liveSnapshot?.step,selection);
+  if(active!==room||polling&&(room.liveBusy||(room.liveGeneration??0)!==generation))return;
+  const changed=room.liveError||JSON.stringify(snapshot)!==JSON.stringify(room.liveSnapshot);
+  room.liveError='';
+  if(changed)await applyLiveSnapshot(room,snapshot);
+ }catch{
+  if(active===room&&(!polling||(!room.liveBusy&&(room.liveGeneration??0)===generation))){
+   room.liveError="Connexion indisponible. Réessaie dans un instant.";
+   render();
+  }
+ }finally{
+  if(polling)room.livePolling=false;
+  else{room.liveBusy=false;if(active===room&&!room.liveRevealing)render();}
  }
- if(active!==room||!isOpen())return;
- if(s.phase==='accept'){
-  const matches=[...s.matches,...PairingRules.resolve(room.n,s)];
-  room.state={...fresh(),matches,phase:matches.length===room.n?'done':'def'};
- }else s.phase=s.phase==='def'?'offer':'accept';
- room.liveOwnLocked=false;room.liveAwayLocked=false;room.liveRevealing=false;
+}
+async function animateLiveReveal(room,reveal){
+ if(!reveal||!['def','offer'].includes(reveal.phase)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const own=room.liveRoom.seat===1?reveal.a:reveal.b,away=room.liveRoom.seat===1?reveal.b:reveal.a;
+ // The last locking client could receive the resolved state before observing the other lock.
+ room.liveAwayLocked=true;render();room.liveRevealing=true;
+ const backs=[...dlg.querySelectorAll('[data-live-slot]')];
+ if(!backs.length||typeof backs[0].animate!=='function')return;
+ await Promise.allSettled(backs.map(node=>node.animate([
+  {transform:'perspective(500px) translateY(0) rotateY(0deg)'},
+  {transform:'perspective(500px) translateY(-7px) rotateY(90deg)',boxShadow:'0 9px 10px #20160f66'}
+ ],{duration:190,easing:'ease-in',fill:'forwards'}).finished));
+ if(active!==room)return;
+ const faces=backs.map(back=>{
+  const [side,slot]=back.dataset.liveSlot.split(':'),values=side==='own'?own:away;
+  const face=card(side,values[slot==='def'?0:Number(slot)],true);
+  face.classList.add(slot==='def'?'p-defender':slot==='0'?'p-first-attacker':'p-second-attacker');
+  back.replaceWith(face);return face;
+ });
+ await Promise.allSettled(faces.map(face=>face.animate([
+  {transform:'perspective(500px) translateY(-7px) rotateY(-90deg)',boxShadow:'0 9px 10px #20160f66'},
+  {transform:'perspective(500px) translateY(0) rotateY(0deg)'}
+ ],{duration:210,easing:'ease-out'}).finished));
+}
+async function applyLiveSnapshot(room,next){
+ const prior=room.liveSnapshot;
+ if(prior&&next.step===prior.step+1)await animateLiveReveal(room,next.reveal);
+ if(active!==room)return;
+ const first=room.liveRoom.seat===1,def=next.defenders??[];
+ room.liveSnapshot=next;room.liveRevealing=false;
+ room.liveOwnLocked=next.locked;room.liveAwayLocked=next.otherLocked;
+ room.state={...fresh(),phase:next.phase,matches:first?next.matches:next.matches.map(([a,b])=>[b,a]),
+  d:next.phase==='def'?next.selected[0]??null:def[first?0:1]??null,
+  e:def[first?1:0]??null,
+  ours:next.phase==='offer'?next.selected:(first?next.offersA:next.offersB)??[],
+  theirs:(first?next.offersB:next.offersA)??[],
+  y:next.phase==='accept'?next.selected[0]??null:null};
  updateAdvice(true);
+}
+async function beginLiveRoom(op=null,credentials=null){
+ const room=active;if(!room||room.liveBusy)return;
+ room.liveWaiting=true;room.liveBusy=true;room.liveError='';render();
+ try{
+  const snapshot=await liveRequest(op??'read',credentials);
+  if(active!==room)return;
+  const saved={id:snapshot.id,seat:snapshot.seat,token:snapshot.token??credentials?.token,invite:snapshot.invite??credentials?.invite};
+  room.liveRoom=saved;room.liveDemo=true;room.liveOriginal=room.state;
+  if(saved.seat===2){
+   [room.own,room.away]=[room.away,room.own];[room.ownName,room.awayName]=[room.awayName,room.ownName];
+  }
+  try{sessionStorage.setItem(liveStorageKey,JSON.stringify(saved));}catch{}
+  history.replaceState(null,'',liveAddress(saved.id));
+  await applyLiveSnapshot(room,snapshot);
+  if(active===room)room.liveTimer=setInterval(()=>sendLiveAction('read'),2200);
+ }catch{
+  if(active===room)room.liveError="Impossible d’ouvrir cette salle. Vérifie le lien ou réessaie.";
+ }finally{
+  room.liveBusy=false;if(active===room)render();
+ }
+}
+function resumeLiveRoom(){
+ const entry=liveEntry();
+ if(!entry.id)return;
+ active.liveWaiting=true;
+ if(entry.invite){render();return;}
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(liveStorageKey));
+  if(saved?.id===entry.id){beginLiveRoom(null,saved);return;}
+ }catch{}
+ active.liveError="Ouvre le lien d’invitation dans cette fenêtre.";
+ render();
 }
 
 function livePreviewLobby(heading){
  ensureLivePresenceStyle();
  const toggle=button('',()=>{
-  if(active.liveRevealing)return;
-  active.liveWaiting=!active.liveWaiting;
-  if(!active.liveWaiting&&active.liveDemo){active.state=active.liveOriginal;active.liveDemo=false;updateAdvice(true);return;}
-  render();
+  active.liveWaiting=!active.liveWaiting;render();
   dlg.querySelector('#livePairingPreviewToggle')?.focus();
  });
- toggle.id='livePairingPreviewToggle';
- toggle.classList.add('p-live-toggle');
+ toggle.id='livePairingPreviewToggle';toggle.classList.add('p-live-toggle');
  const diamond=el('span',null,'p-live-diamond');diamond.setAttribute('aria-hidden','true');
  toggle.append(diamond,el('span',TMTI18n.t("Appariement en direct")));
  toggle.setAttribute('aria-pressed',String(!!active.liveWaiting));
- toggle.dataset.connected=String(!!active.liveWaiting&&!!active.liveDemo);
+ toggle.dataset.connected=String(!!active.liveSnapshot?.present);
  toggle.setAttribute('aria-expanded',String(!!active.liveWaiting));
  toggle.setAttribute('aria-controls','livePairingPreviewLobby');
  heading.append(toggle);
  const lobby=el('section',null,'demo-guide');
- lobby.id='livePairingPreviewLobby';
- lobby.hidden=!active.liveWaiting;
+ lobby.id='livePairingPreviewLobby';lobby.hidden=!active.liveWaiting;
  lobby.setAttribute('aria-label',TMTI18n.t("Salle d’attente"));
  lobby.append(el('h3',TMTI18n.t("Salle d’attente")));
  const teams=el('div',null,'row');
- for(const [name,state,label] of [
-  [active.ownName,'ready',TMTI18n.t("Capitaine présent (aperçu)")],
-  [active.awayName,active.liveDemo?'ready':'offline',TMTI18n.t(active.liveDemo?"Capitaine adverse simulé":"En attente du capitaine adverse")],
+ for(const [name,connected,label] of [
+  [active.ownName,true,"Ton capitaine"],
+  [active.awayName,!!active.liveSnapshot?.present,active.liveSnapshot?.present?"Capitaine adverse connecté":"En attente du capitaine adverse"],
  ]){
   const team=el('div',null,'row');
-  team.append(el('strong',name),livePreviewGlyph(state,label),el('small',label,'muted'));
+  team.append(el('strong',name),livePreviewGlyph(connected?'ready':'offline',TMTI18n.t(label)),el('small',TMTI18n.t(label),'muted'));
   teams.append(team);
  }
- const invite=button(TMTI18n.t("Copier le lien d’invitation"));invite.disabled=true;
- const start=button(TMTI18n.t("Simuler l’appariement en direct"),()=>{
-  active.liveOriginal=active.state;
-  active.state=fresh();
-  active.liveDemo=true;active.liveAwayLocked=false;active.liveOwnLocked=false;
-  updateAdvice(true);
- },'primary');start.disabled=!!active.liveDemo;
- const actions=el('div',null,'row');actions.append(invite,start);
- lobby.append(teams,el('p',TMTI18n.t("Aperçu de la salle. Les invitations et la présence à distance seront activées pour la recette live."),'muted'),actions);
- dlg.append(lobby);
+ lobby.append(teams);
+ const actions=el('div',null,'row'),entry=liveEntry();
+ if(!active.liveRoom){
+  const start=button(TMTI18n.t(entry.invite?"Rejoindre la salle":"Créer une salle de test"),()=>{
+   if(entry.invite)beginLiveRoom('join',{id:entry.id,token:entry.invite});
+   else beginLiveRoom('create');
+  },'primary');
+  start.disabled=!!active.liveBusy;actions.append(start);
+ }else if(active.liveRoom.invite&&!active.liveSnapshot?.joined){
+  const link=el('input');link.type='url';link.readOnly=true;
+  link.value=liveAddress(active.liveRoom.id,active.liveRoom.invite);
+  link.setAttribute('aria-label',TMTI18n.t("Lien d’invitation"));
+  const copy=button(TMTI18n.t("Copier le lien d’invitation"),async()=>{
+   try{await navigator.clipboard.writeText(link.value);}catch{link.select();}
+  });
+  actions.append(link,copy);
+ }
+ if(active.liveError)lobby.append(el('p',TMTI18n.t(active.liveError),'warning'));
+ lobby.append(actions);dlg.append(lobby);
 }
 
 function render(reuseMatrix=false){if(!active||!isOpen()||active.liveRevealing)return;if(matrixHolding){renderPending=true;return;}
@@ -809,7 +901,7 @@ const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('
    const help=s.phase==='def'?TMTI18n.t("Choisis ton défenseur. Indique celui de l’adversaire après sa révélation."):s.phase==='offer'?TMTI18n.t("Propose tes deux attaquants. Renseigne ceux révélés par l’adversaire."):(n===3?TMTI18n.t("Les attaquants sont imposés. Chaque capitaine retient un attaquant adverse ; les refusés s’affrontent."):TMTI18n.t("Retiens un attaquant adverse. Renseigne le choix réel de l’adversaire."));
    const bar=decisionBar(help);
    center.append(lane('away'),lane('own'),bar);layout.append(retainedMatrix||matrixPanel(),center);
-   const edge=el('div',null,'p-team-edge away');edge.append(el('span',active.awayName));if(livePreviewEnabled()&&active.liveWaiting)edge.append(livePreviewGlyph(active.liveDemo?'ready':'offline',TMTI18n.t(active.liveDemo?"Adversaire connecté (simulation)":"Adversaire déconnecté (simulation)"),'team'));if(inWorkspace()){const exit=pairingFocusButton();exit.classList.add('p-focus-exit');const mobileHead=el('div',null,'p-mobile-focus-head');const mobileLogo=el('img',null,'p-mobile-focus-logo');mobileLogo.src='./tmt-logo.webp?v=0.14.0-r3';mobileLogo.alt='TMT';mobileLogo.width=28;mobileLogo.height=28;mobileHead.append(mobileLogo,el('span','Team Matchup Tool'));board.append(mobileHead,exit);}
+   const edge=el('div',null,'p-team-edge away');edge.append(el('span',active.awayName));if(livePreviewEnabled()&&active.liveWaiting)edge.append(livePreviewGlyph(active.liveSnapshot?.present?'ready':'offline',TMTI18n.t(active.liveSnapshot?.present?"Adversaire connecté au serveur":"Adversaire déconnecté du serveur"),'team'));if(inWorkspace()){const exit=pairingFocusButton();exit.classList.add('p-focus-exit');const mobileHead=el('div',null,'p-mobile-focus-head');const mobileLogo=el('img',null,'p-mobile-focus-logo');mobileLogo.src='./tmt-logo.webp?v=0.14.0-r3';mobileLogo.alt='TMT';mobileLogo.width=28;mobileLogo.height=28;mobileHead.append(mobileLogo,el('span','Team Matchup Tool'));board.append(mobileHead,exit);}
    board.append(pool('away'),edge,layout,el('div',active.ownName,'p-team-edge own'),pool('own'));syncPairingFocus();
    spacePoolNames(board);
    board.querySelectorAll('.p-pool .p-cards').forEach((e,i)=>{e.scrollLeft=poolOffsets[i]||0;});
