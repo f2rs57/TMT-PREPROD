@@ -311,21 +311,35 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
      });
      await p.goto(HOME+'#join='+shared,{waitUntil:'domcontentloaded'});
      const profile=p.locator('#profileGrid button').first(),dialog=p.locator('#playerPrivacyDialog');
-     await profile.click();
+     const tabsBefore=normal.pages().length;
+     await profile.press('Enter');
      await dialog.waitFor({state:'visible'});
+     assert(await p.getByRole('dialog',{name:'Privacy and player profile'}).isVisible());
      assert.equal(claims,0);
-     const notice=dialog.locator('#playerPrivacyNotice');
-     assert.equal(await notice.getAttribute('target'),'_blank');
-     assert.match(await notice.getAttribute('href'),/privacy\.html\?lang=en$/);
-     await dialog.locator('button[value=declined]').click();
+     assert.equal(normal.pages().length,tabsBefore,'opening the dialog must not open the notice');
+     const decline=dialog.getByRole('button',{name:'Decline and go back'});
+     const accept=dialog.getByRole('button',{name:'I acknowledge the notice, continue'});
+     assert(await decline.evaluate(el=>document.activeElement===el),'initial focus must be on the back action');
+     await decline.press('Tab');
+     assert(await accept.evaluate(el=>document.activeElement===el),'continue must be reachable by keyboard');
+     await accept.press('Escape');
      await dialog.waitFor({state:'hidden'});
      assert.equal(claims,0);
-     assert(await profile.isEnabled());
-     await profile.click();
-     await Promise.all([
-      p.waitForURL(u=>!u.hash),
-      dialog.locator('button[value=accepted]').click()
-     ]);
+     assert(await profile.evaluate(el=>document.activeElement===el),'Escape must return focus to the chosen profile');
+     await profile.press('Enter');
+     const notice=dialog.getByRole('link',{name:'Read the privacy notice in a new tab'});
+     assert.match(await notice.getAttribute('href'),/privacy\.html\?lang=en$/);
+     const [noticePage]=await Promise.all([p.waitForEvent('popup'),notice.press('Enter')]);
+     await noticePage.waitForURL(/privacy\.html\?lang=en$/);
+     assert(await dialog.isVisible(),'the profile dialog must stay open in the original tab');
+     assert.equal(claims,0);
+     await noticePage.close();
+     await decline.press('Enter');
+     await dialog.waitFor({state:'hidden'});
+     assert.equal(claims,0);
+     assert(await profile.evaluate(el=>document.activeElement===el),'declining must return focus to the chosen profile');
+     await profile.press('Enter');
+     await Promise.all([p.waitForURL(u=>!u.hash),accept.press('Enter')]);
      assert.equal(claims,1);
     }
    }finally{await normal.close();}
