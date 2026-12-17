@@ -233,12 +233,16 @@ function liveBack(poolCard=false,ownIndex=null){
  else{back.setAttribute('role','img');back.setAttribute('aria-label',TMTI18n.t("Carte face cachée"));}
  return back;
 }
+function liveAwayPlaced(phase){
+ const limit=phase==='def'?1:phase==='offer'?2:0;
+ return Math.min(limit,Math.max(0,active.liveSnapshot?.otherPlaced??(active.liveAwayLocked?limit:0)));
+}
 function pool(side){
  const box=el('div',null,'p-pool '+side),available=remaining(side),s=active.state;
  const cards=el('div',null,'p-cards p-centered-pool'),mine=side==='own';
  if(active.liveDemo&&!mine){
   const reserve=s.phase==='def'?0:s.phase==='offer'?1:3;
-  const pending=active.liveAwayLocked?(s.phase==='def'?1:s.phase==='offer'?2:0):0;
+  const pending=liveAwayPlaced(s.phase);
   for(let i=0;i<available.length-reserve-pending;i++)cards.append(liveBack(true));
  }else{
   const defender=mine?s.d:s.e,offers=mine?s.ours:s.theirs;
@@ -262,14 +266,14 @@ function lane(attackSide) {
  const attackRole=role(TMTI18n.t("Attaquants"),attackSide,'attack');
  if(s.phase==='offer')attackRole.firstChild.append(' '+attackers.length+'/2');
  if(s.phase==='accept'&&retained!=null)attackRole.title=TMTI18n.t("Retenu · ")+name(active[attackSide][retained]);
- const hiddenDefender=active.liveDemo&&s.phase==='def'&&(defenceSide==='own'?defender!=null:active.liveAwayLocked);
+ const hiddenDefender=active.liveDemo&&s.phase==='def'&&(defenceSide==='own'?defender!=null:liveAwayPlaced('def')>0);
  const defenderCard=hiddenDefender?liveBack(false,defenceSide==='own'?defender:null):defender==null?slot(TMTI18n.t("Défenseur")):card(defenceSide,defender,true);
  if(active.liveDemo&&s.phase==='def')defenderCard.dataset.liveSlot=defenceSide+':def';
  defenderCard.classList.add('p-defender');
  row.append(role(TMTI18n.t("Défenseur"),defenceSide,'defence'),attackRole,defenderCard,el('span',TMTI18n.t("contre"),'p-vs'));
  for(let k=0;k<2;k++){
    const i=attackers[k];
-   const hiddenAttacker=active.liveDemo&&s.phase==='offer'&&(mine?i!=null:active.liveAwayLocked);
+   const hiddenAttacker=active.liveDemo&&s.phase==='offer'&&(mine?i!=null:k<liveAwayPlaced('offer'));
    const item=hiddenAttacker?liveBack(false,mine?i:null):i==null?slot(TMTI18n.t("Attaquant ")+(k+1)):card(attackSide,i,true);
    if(active.liveDemo&&s.phase==='offer')item.dataset.liveSlot=attackSide+':'+k;
    item.classList.add(k===0?'p-first-attacker':'p-second-attacker');
@@ -636,7 +640,16 @@ function livePreviewGlyph(state,label,size='small'){
  icon.setAttribute('role','img');
  icon.setAttribute('aria-label',label);
  icon.title=label;
- R02Motion.draw(icon,new R02Motion.Indicator(connected?'ready':'offline',0).sample(0,true),R02SVGs);
+ icon.dataset.connectionState=state;
+ const indicator=new R02Motion.Indicator(state==='waiting'?'offline':state,0);
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const paint=now=>{
+  if(!icon.isConnected)return;
+  R02Motion.draw(icon,indicator.sample(now,reduced.matches),R02SVGs);
+  if(!reduced.matches)requestAnimationFrame(paint);
+ };
+ R02Motion.draw(icon,indicator.sample(0,true),R02SVGs);
+ if(size==='team'&&state==='offline'&&!reduced.matches)requestAnimationFrame(paint);
  return icon;
 }
 function livePreviewName(player,side){
@@ -765,11 +778,14 @@ function ensureLivePresenceStyle(){
  #pairingDialog .p-live-presence-small{width:.68rem;height:.68rem;}
  #pairingDialog .p-live-presence-team{width:1.55rem;height:1.55rem;}
  #pairingDialog .p-live-presence-team[data-connected=true]{filter:drop-shadow(0 0 3px #68de49) drop-shadow(0 0 6px #8cf545);}
- #pairingDialog .p-live-presence[data-connected=false]{filter:grayscale(1);opacity:.68;}
+ #pairingDialog .p-live-presence[data-connection-state=waiting],#pairingDialog .p-live-presence-small[data-connected=false]{filter:grayscale(1);opacity:.68;}
+ #pairingDialog .p-live-decision > .p-controls{justify-content:center!important;}
+ #pairingDialog .p-live-decision > .p-controls > button{align-self:center;}
+ #pairingDialog .p-team-edge.away:has(.p-live-team-status){column-gap:4px!important;}
  #pairingDialog .p-live-player-presence{position:relative;}
  #pairingDialog .p-live-player-presence .p-live-presence{position:absolute;inset-inline-start:calc(100% + 1px);top:50%;transform:translateY(-50%);pointer-events:none;opacity:.76;}
  #pairingDialog .p-live-player-presence .p-live-presence[data-connected=false]{opacity:.44;}
- #pairingDialog .p-team-edge .p-live-team-status{position:relative;display:inline-flex;vertical-align:middle;margin-inline-start:.35rem;}
+ #pairingDialog .p-team-edge .p-live-team-status{position:relative;display:inline-flex;vertical-align:middle;margin-inline-start:0;}
  #pairingDialog .p-live-status-trigger{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;line-height:1!important;}
  #pairingDialog .p-live-status-panel{display:none;position:absolute;z-index:70;top:100%;left:50%;transform:translateX(-50%);
   min-width:190px;padding:8px;background:#faf5e8;color:#403527;border:1px solid #c9b68f;border-radius:6px;box-shadow:0 3px 9px #43331f30;text-align:left;}
@@ -838,7 +854,7 @@ async function liveRequest(op,room=null,step=null,selection=null){
   signal:AbortSignal.timeout(9000),
   body:JSON.stringify({op,room_id:room?.id??null,credential:room?.token??null,expected_step:step,selection})
  });
- if(!response.ok)throw Error('Live room request failed');
+ if(!response.ok)throw Object.assign(Error('Live room request failed'),{server:true});
  return response.json();
 }
 function liveDemoControls(bar){
@@ -887,11 +903,12 @@ async function sendLiveAction(op,selection=null,feedbackCard=null){
    try{sessionStorage.setItem(liveStorageKey,JSON.stringify(credentials));}catch{}
   }
   const changed=room.liveError||JSON.stringify(snapshot)!==JSON.stringify(room.liveSnapshot);
-  room.liveError='';
+  room.liveError='';room.liveConnectionIssue=null;
   if(changed)await applyLiveSnapshot(room,snapshot);
   if(active===room&&room.liveRoom===credentials&&feedbackCard!=null&&snapshot.selected.includes(feedbackCard))notifySelection('own',feedbackCard);
- }catch{
+ }catch(error){
   if(active===room&&room.liveRoom===credentials&&(!polling||(!room.liveBusy&&(room.liveGeneration??0)===generation))){
+   room.liveConnectionIssue=error?.server?'error':'offline';
    room.liveError="Connexion indisponible. Les choix sont en pause.";
    if(room.liveSnapshot)room.liveSnapshot={...room.liveSnapshot,present:false};
    render();
@@ -923,14 +940,16 @@ async function animateLiveReveal(room,reveal){
   {transform:'perspective(500px) translateY(-7px) rotateY(90deg)',boxShadow:'0 9px 10px #20160f66'}
  ],{duration:190,easing:'ease-in',fill:'forwards'}).finished));
  if(active!==room||room.liveRoom!==credentials)return;
- await Promise.allSettled(targets.map(({back,side,index,slotClass})=>{
+ const faces=targets.map(({back,side,index,slotClass})=>{
   const face=card(side,index,true);face.classList.add(slotClass);
-  back.replaceWith(face);
-  return face.animate([
+  back.replaceWith(face);return face;
+ });
+ const board=dlg.querySelector('.p-active-board');
+ if(board)spacePoolNames(board);
+ await Promise.allSettled(faces.map(face=>face.animate([
    {transform:'perspective(500px) translateY(-7px) rotateY(-90deg)',boxShadow:'0 9px 10px #20160f66'},
    {transform:'perspective(500px) translateY(0) rotateY(0deg)'}
-  ],{duration:210,easing:'ease-out'}).finished;
- }));
+  ],{duration:210,easing:'ease-out'}).finished));
 }
 function liveHistoryKey(id){return liveStorageKey+':public:'+id;}
 function cacheLiveSnapshot(snapshot){
@@ -1009,7 +1028,7 @@ async function beginLiveRoom(op=null,credentials=null){
    if(snapshot.token)liveRequest('leave',{id:snapshot.id,token:snapshot.token}).catch(()=>{});
    return;
   }
-  const saved={id:snapshot.id,seat:snapshot.seat,token:snapshot.token??credentials?.token,invite:snapshot.invite??credentials?.invite,guest:snapshot.seat===2&&!!credentials?.guest};
+  const saved={id:snapshot.id,seat:snapshot.seat,token:snapshot.token??credentials?.token,invite:snapshot.invite??credentials?.invite,guest:snapshot.seat===2&&snapshot.guest!==false};
   attachLiveRoom(room,saved);
   try{sessionStorage.setItem(liveStorageKey,JSON.stringify(saved));}catch{}
   history.replaceState(null,'',liveAddress(saved.id));
@@ -1070,7 +1089,7 @@ function disconnectLiveRoom(){
  }
  if(room.liveDemo)room.state=room.liveOriginal;
  Object.assign(room,{liveWaiting:false,liveRoom:null,liveBot:null,liveSnapshot:null,liveDemo:false,
-  liveBusy:false,livePolling:false,liveOwnLocked:false,liveAwayLocked:false,liveRevealing:false,liveShowRecap:null,liveError:''});
+  liveBusy:false,livePolling:false,liveOwnLocked:false,liveAwayLocked:false,liveRevealing:false,liveShowRecap:null,liveConnectionIssue:null,liveError:''});
  try{sessionStorage.removeItem(liveStorageKey);}catch{}
  const address=new URL(location.href);address.hash='offline-demo=8';history.replaceState(null,'',address);
  if(credentials)Promise.allSettled([room.liveReadPromise,room.liveWritePromise]).then(()=>liveRequest('leave',credentials)).catch(()=>{});
@@ -1133,7 +1152,8 @@ function liveTick(room){
 }
 function liveTeamConnection(){
  const present=!!active.liveSnapshot?.present,wrap=el('span',null,'p-live-team-status');
- const label=TMTI18n.t(present?"Adversaire connecté au serveur":"Adversaire déconnecté du serveur");
+ const state=active.liveConnectionIssue||(present?'ready':active.liveSnapshot?.joined?'offline':'waiting');
+ const label=TMTI18n.t(state==='error'?"Erreur de synchronisation":state==='ready'?"Adversaire connecté au serveur":"Adversaire déconnecté du serveur");
  const trigger=button('',()=>{
   active.liveStatusOpen=!active.liveStatusOpen;
   trigger.setAttribute('aria-expanded',String(active.liveStatusOpen));
@@ -1142,13 +1162,13 @@ function liveTeamConnection(){
  trigger.setAttribute('aria-label',label);
  trigger.setAttribute('aria-expanded',String(!!active.liveStatusOpen));
  trigger.setAttribute('aria-controls','tmtLiveTeamDetails');
- trigger.append(livePreviewGlyph(present?'ready':'offline',label,'team'));
+ trigger.append(livePreviewGlyph(state,label,'team'));
  trigger.addEventListener('keydown',event=>{
   if(event.key==='Escape'){active.liveStatusOpen=false;trigger.setAttribute('aria-expanded','false');}
  });
  const panel=el('div',null,'p-live-status-panel');panel.id='tmtLiveTeamDetails';
  panel.append(el('strong',label));
- for(const [state,text] of [['ready',"Connecté"],['offline',"Déconnecté"]]){
+ for(const [state,text] of [['ready',"Connecté"],['offline',"Connexion interrompue"],['error',"Erreur de synchronisation"]]){
   const row=el('div',null,'p-live-status-row');
   row.append(livePreviewGlyph(state,TMTI18n.t(text)),el('span',TMTI18n.t(text)));panel.append(row);
  }
@@ -1188,10 +1208,7 @@ function livePreviewLobby(){
   panel.append(el('span',TMTI18n.t("Connexion à la salle…"),'muted'));
  }else if(!active.liveRoom&&entry.invite&&!active.liveError){
   panel.classList.add('p-live-join-panel');
-  const choices=el('div',null,'p-live-leave-actions');
-  choices.append(button(TMTI18n.t("Rejoindre la salle avec TMT"),()=>beginLiveRoom('join',{id:entry.id,token:entry.invite}),'primary p-live-join'),
-   button(TMTI18n.t("Rejoindre en invité"),()=>beginLiveRoom('join',{id:entry.id,token:entry.invite,guest:true})));
-  panel.append(choices);
+  panel.append(button(TMTI18n.t("Rejoindre la salle"),()=>beginLiveRoom('join',{id:entry.id,token:entry.invite}),'primary p-live-join'));
  }
  if(active.liveError)panel.append(el('p',TMTI18n.t(active.liveError),'warning'));
  lobby.hidden=!panel.childElementCount;
@@ -1204,6 +1221,7 @@ function render(reuseMatrix=false){if(!active||!isOpen()||active.liveRevealing)r
  prepareReveal();
 const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('.p-matrix-wrap'),matrixScroll=oldWrap?.scrollLeft||0,resultsOpen=dlg.querySelector('.p-results')?.open,guideOpen=dlg.querySelector('.p-demo-guide')?.open;
  const previousBoard=dlg.querySelector('.p-active-board');
+ const phaseChanged=previousBoard&&dlg.dataset.phase!==s.phase;
  const retainedMatrix=reuseMatrix?previousBoard?.querySelector('.p-matrix-panel'):null;
  const previousCardWidth=previousBoard?.style.getPropertyValue('--card-width'),previousPhoneCard=previousBoard?.style.getPropertyValue('--phone-card');
  // Preserve the current document position on both desktop and mobile while replacing the board.
@@ -1276,6 +1294,12 @@ const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('
    controls.append(back);if(!completedFocus)controls.append(button(inWorkspace()?TMTI18n.t("Retour au résumé"):TMTI18n.t("Fermer"),close,'primary'));board.append(controls);
  }
  board.append(el('div',TMTI18n.t("✓ Sélectionnée · ✧ Recommandée (doré)"),'p-legend'),el('p',TMTI18n.t("Suivi sauvegardé sur cet appareil uniquement."),'p-footnote'));if(active.storageError)board.append(el('p',active.storageError,'warning'));dlg.scrollTop=scroll;const newWrap=dlg.querySelector('.p-matrix-wrap');if(newWrap)newWrap.scrollLeft=matrixScroll;const newLayout=board.querySelector('.p-layout'),newCenter=board.querySelector('.p-center');if(newLayout)newLayout.scrollTop=layoutScroll;if(newCenter)newCenter.scrollTop=centerScroll;board.scrollTop=boardScroll;
+ if(phaseChanged&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  for(const node of board.querySelectorAll('.p-card')){
+   const opacity=Number(getComputedStyle(node).opacity);
+   if(opacity<1&&typeof node.animate==='function')node.animate([{opacity:1},{opacity}],{duration:250,easing:'ease-out'});
+  }
+ }
  updateMatrixLayout();scheduleBoardLayout();
  if(pageScroll!==null&&window.scrollY!==pageScroll)window.scrollTo({top:pageScroll,behavior:'instant'});
  // The layout fitter runs in the next frame and may resize cards. Restore
