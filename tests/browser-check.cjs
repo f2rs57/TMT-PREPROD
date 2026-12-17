@@ -33,6 +33,28 @@ async function checkProfileAxis(browser){
     });
    }
   }
+  await page.setContent('<!doctype html><style>'+css+'</style><main>'+html.match(/<header\b[^>]*>[\s\S]*?<\/header>/)[0]+
+   '<section id="admin"><div class="tmt-demo-item"><div class="demo-actions tmt-demo-actions"><button>Publique</button><button>Ouvrir</button><button>Copier le lien</button><button>Désactiver</button></div></div>'+
+   '<div id="statsAdmin"><div class="tmt-stats-block"><div class="tmt-stats-controls"><label>Échelle<select><option>Mois</option></select></label><label>Fréquentation<select><option>Tous</option></select></label><label>Période contenant la date<input type="date" value="2026-12-17"></label></div></div></div></section></main>');
+  for(const width of [320,375,430]){
+   await page.setViewportSize({width,height:900});
+   const box=await page.evaluate(()=>{
+    document.body.className='admin-workspace';
+    document.querySelector('main>header').setAttribute('data-lang-compact','');
+    accountToggle.setAttribute('aria-expanded','true');
+    profileIdentity.hidden=logout.hidden=refresh.hidden=false;
+    profileName.innerHTML='<span class="r02-pseudo">Un pseudonyme particulièrement long</span><button id="r02Status" type="button" class="r02-status"><span class="r02-glyph"><svg></svg></span><span class="r02-cache-lock"><svg></svg></span></button>';
+    profileRole.textContent='Administrateur · Gestion du tournoi';
+    const bounds=s=>document.querySelector(s).getBoundingClientRect();
+    const before=bounds('.account-popup');
+    for(const state of ['sync','ready'])Object.assign(r02Status.dataset,{state,chainVisible:true,localCache:true});
+    const after=bounds('.account-popup'),icon=bounds('#r02Status'),role=bounds('#profileRole');
+    const actions=[...document.querySelectorAll('.tmt-demo-actions>button')].map(e=>e.getBoundingClientRect());
+    const date=bounds('#statsAdmin input[type=date]'),controls=bounds('.tmt-stats-controls');
+    return {delta:Math.abs(before.left-after.left)+Math.abs(before.top-after.top),fits:icon.right<=after.right&&icon.bottom<=role.top,oneRow:actions.every((b,i)=>Math.abs(b.top-actions[0].top)<1&&(!i||b.left>=actions[i-1].right)),dateFits:date.left>=controls.left-.5&&date.right<=controls.right+.5};
+   });
+   assert.deepEqual(box,{delta:0,fits:true,oneRow:true,dateFits:true},'admin mobile '+width+'px');
+  }
  }finally{await page.close();}
 }
 async function check(browser,width,height){
