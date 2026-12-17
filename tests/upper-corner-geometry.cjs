@@ -45,8 +45,10 @@ async function upperCornerGeometry(page,label){
  assert(logo&&actions.length>0);
  const language=result.team&&actions.find(i=>i.name==='tmtLangToggle');
  if(language){
-  assert(Math.abs(logo.left-logo.top)<=1,'unequal top and left logo margins: '+label);
-  assert(Math.abs(result.width-language.right-language.top)<=1,'unequal top and right language margins: '+label);
+  const logoY=logo.top+logo.height/2, languageY=language.top+language.height/2;
+  assert(Math.abs(logo.left+logo.width/2-logoY)<=1,'logo centre deviates from corner diagonal: '+label);
+  assert(Math.abs(result.width-language.right+language.width/2-languageY)<=1,'language centre deviates from corner diagonal: '+label);
+  assert(Math.abs(logoY-languageY)<=1,'logo and language centres have different heights: '+label);
  }
  const left=logo.left,right=result.width-Math.max(...actions.map(i=>i.right)),top=Math.min(...result.items.map(i=>i.top));
  const center=i=>(i.top+i.bottom)/2;
