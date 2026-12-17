@@ -300,6 +300,34 @@ const tables={t9a_tournaments:[{id:t,name:'Synthetic demo',round_count:1,demo_nu
     const nav=await p.locator('#workspaceTabs').evaluate(n=>({client:n.clientWidth,scroll:n.scrollWidth}));
     assert(nav.scroll<=nav.client+2,'tabs overflow at '+viewport.width+': '+JSON.stringify(nav));
     console.log('PASS R35',role,viewport.width,'team roster, army lists, permissions, round, estimates, matrix, navigation');
+    if(!captain){
+     const shared='b'.repeat(64),player=ours[1];
+     let claims=0;
+     await normal.route('**/rest/v1/rpc/t9a_team_link_profiles',route=>route.fulfill({json:[{...player,player_id:player.id,tournament_name:'Synthetic tournament',team_name:'Alpha',available:true}]}));
+     await normal.route('**/rest/v1/rpc/t9a_claim_team_profile',route=>{
+      assert.deepEqual(route.request().postDataJSON(),{p_token:shared,p_player:player.id});
+      claims++;
+      return route.fulfill({json:[{player_id:player.id}]});
+     });
+     await p.goto(HOME+'#join='+shared,{waitUntil:'domcontentloaded'});
+     const profile=p.locator('#profileGrid button').first(),dialog=p.locator('#playerPrivacyDialog');
+     await profile.click();
+     await dialog.waitFor({state:'visible'});
+     assert.equal(claims,0);
+     const notice=dialog.locator('#playerPrivacyNotice');
+     assert.equal(await notice.getAttribute('target'),'_blank');
+     assert.match(await notice.getAttribute('href'),/privacy\.html\?lang=en$/);
+     await dialog.locator('button[value=declined]').click();
+     await dialog.waitFor({state:'hidden'});
+     assert.equal(claims,0);
+     assert(await profile.isEnabled());
+     await profile.click();
+     await Promise.all([
+      p.waitForURL(u=>!u.hash),
+      dialog.locator('button[value=accepted]').click()
+     ]);
+     assert.equal(claims,1);
+    }
    }finally{await normal.close();}
   }
   await normalWorkspace('captain',{width:390,height:844});await normalWorkspace('player',{width:320,height:640});
