@@ -85,6 +85,7 @@ button.addEventListener('click', async () => {
     }
    }
   }
+  try { sessionStorage.setItem('tmt-preprod:application-update', release); } catch {}
   location.replace(home.href);
  } catch (error) {
   status.textContent = error.message || 'Mise à jour indisponible.';

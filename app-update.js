@@ -48,6 +48,11 @@
  it:['Verifica della versione e dei dati…','Connessione di rete necessaria.','Aggiornamento non ancora pronto. Chiudi le altre schede TMT e riprova.','La versione corrente è aggiornata.','Dati aggiornati.','Impossibile aggiornare ora. Riprova.','Aggiornamento annullato.'],
  es:['Comprobando versión y datos…','Se necesita conexión de red.','Actualización aún no disponible. Cierra las otras pestañas TMT e inténtalo de nuevo.','La versión actual está al día.','Datos actualizados.','No se puede actualizar ahora. Inténtalo de nuevo.','Actualización cancelada.'],
  pl:['Sprawdzanie wersji i danych…','Wymagane połączenie z siecią.','Aktualizacja nie jest jeszcze gotowa. Zamknij pozostałe karty TMT i spróbuj ponownie.','Aktualna wersja jest najnowsza.','Dane odświeżone.','Nie można teraz odświeżyć. Spróbuj ponownie.','Aktualizacja anulowana.']};
+ const reloadKey='tmt-preprod:application-update';
+ const reloaded={
+ fr:'Page rechargée. Version active',en:'Page reloaded. Active version',
+ de:'Seite neu geladen. Aktive Version',it:'Pagina ricaricata. Versione attiva',
+ es:'Página recargada. Versión activa',pl:'Strona przeładowana. Aktywna wersja'};
  const detail=i=>(extra[document.documentElement.lang.split('-')[0]]||extra.en)[i];
  function inform(options,text){
   if(feedback){feedback.textContent=text;feedback.hidden=!text;}
@@ -81,6 +86,25 @@
   try{const result=await message(worker,{type:'TMT_ACTIVATE_UPDATE',release});if(!result?.ok)return result?.reason||'error';await timeout(changed,15000);return 'activated';}
   finally{navigator.serviceWorker.removeEventListener('controllerchange',listener);}
  }
+ function reloadApplication(options,manual){
+  if(manual){
+   try{sessionStorage.setItem(reloadKey,latest.release);}catch{}
+   setTimeout(()=>{
+    try{sessionStorage.removeItem(reloadKey);}catch{}
+    setPhase(options,'');
+    inform(options,detail(5));
+   },8000);
+  }
+  location.reload();
+ }
+ function reportReload(options){
+  let expected;
+  try{expected=sessionStorage.getItem(reloadKey);if(expected)sessionStorage.removeItem(reloadKey);}catch{}
+  if(!expected)return;
+  if(expected!==installed){inform(options,detail(5));return;}
+  const text=reloaded[document.documentElement.lang.split('-')[0]]||reloaded.en;
+  inform(options,text+' '+installed.split('-').at(-1).toUpperCase()+'.');
+ }
  async function check({manual=false,force=false,forceLoginReload=false,options=config}={}){
   const report=(text,result='blocked')=>{if(manual)inform(options,text);return result;};
   if(running||!options||!installed||!options.hostOK())return report(detail(5));
@@ -98,7 +122,7 @@
     if(!navigator.onLine)return report(detail(1));
     if(!reloadAllowed())return report(msg(1));
     setPhase(options,'activate');
-    location.reload();
+    reloadApplication(options,forceLoginReload);
     return 'updated';
    }
    if(!('serviceWorker'in navigator)||!navigator.serviceWorker.controller)return report(detail(2));
@@ -119,7 +143,7 @@
    if(!reloadAllowed()||(!manual&&(interacted||manualBusy||!options.canAutoReload())))return report(msg(1));
    setPhase(options,'activate');
    const outcome=active?'activated':await activate(candidate,latest.release);
-   if(outcome==='activated'){location.reload();return 'updated';}
+   if(outcome==='activated'){reloadApplication(options,forceLoginReload);return 'updated';}
    setPhase(options,'');return report(msg(outcome==='other-tabs'?2:3));
   }catch{setPhase(options,'');return report(msg(3));}
   finally{running=false;done();if(phase&&phase!=='activate')setPhase(options,'');}
@@ -145,7 +169,7 @@
   finally{manualBusy=false;if(button)button.removeAttribute('aria-busy');if(refresh)refresh.removeAttribute('aria-busy');}
  }
  function start(options){
-  if(config)return;config=options;render();
+  if(config)return;config=options;render();reportReload(options);
   if(button)button.onclick=()=>void runManual(config,false);
   const probe=()=>{if(!manualBusy&&document.visibilityState==='visible')void check();};
   window.addEventListener('online',()=>{if(!manualBusy)void check({force:true});});
