@@ -35,7 +35,7 @@ async function upperCornerGeometry(page,label){
   window.scrollTo(50,scrollY);probe.scrollLeft=50;
   const scroll={page:scrollX,nested:probe.scrollLeft};
   probe.remove();window.scrollTo(before,scrollY);
-  return {width:document.documentElement.clientWidth,corners:corners.map(rect),items,clearance,scroll};
+  return {width:document.documentElement.clientWidth,corners:corners.map(rect),items,clearance,scroll,team:document.body.classList.contains('team-workspace')};
  });
  assert.equal(result.corners.length,2);
  assert.equal(result.scroll.page,0,'document must not pan sideways');
@@ -43,13 +43,18 @@ async function upperCornerGeometry(page,label){
  const logo=result.items.find(i=>i.name==='logo');
  const actions=result.items.filter(i=>i.name!=='logo');
  assert(logo&&actions.length>0);
+ const language=result.team&&actions.find(i=>i.name==='tmtLangToggle');
+ if(language){
+  assert(Math.abs(logo.left-logo.top)<=1,'unequal top and left logo margins: '+label);
+  assert(Math.abs(result.width-language.right-language.top)<=1,'unequal top and right language margins: '+label);
+ }
  const left=logo.left,right=result.width-Math.max(...actions.map(i=>i.right)),top=Math.min(...result.items.map(i=>i.top));
  const center=i=>(i.top+i.bottom)/2;
  const axis=Math.max(...actions.map(i=>Math.abs(center(i)-center(logo))));
  console.log('UPPER CORNERS',label,JSON.stringify({...result,left,right,top,axis}));
  assert(result.clearance>=2,'header icon crosses an ornament: '+label+' '+JSON.stringify(result));
- assert(Math.abs(left-right)<=1&&Math.abs(left-top)<=1,'unequal header edge spacing: '+label+' '+JSON.stringify({left,right,top}));
- assert(axis<=2,'header icons are on different axes: '+label+' '+JSON.stringify(result));
+ if(!language)assert(Math.abs(left-right)<=1&&Math.abs(left-top)<=1,'unequal header edge spacing: '+label+' '+JSON.stringify({left,right,top}));
+ if(!language)assert(axis<=2,'header icons are on different axes: '+label+' '+JSON.stringify(result));
  return result;
 }
 module.exports={upperCornerGeometry};

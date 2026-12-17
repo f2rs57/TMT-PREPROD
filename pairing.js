@@ -639,7 +639,8 @@ function ensureLivePresenceStyle(){
   transform:rotate(45deg);border-radius:2px;border:1px solid #925c39;background:#b57852;box-shadow:inset 0 0 0 1px #e6ba9059;}
  #pairingDialog .p-live-toggle[data-connected=true] .p-live-diamond{
   background:#69bd72;border-color:#347744;box-shadow:0 0 7px #58a865a6,inset 0 0 0 1px #c3ecc3;}
- #pairingDialog .p-live-presence{display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle;}
+ #pairingDialog .p-live-presence{display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle;background:transparent!important;border:0!important;box-shadow:none!important;}
+ #pairingDialog .p-live-presence svg{display:block;width:100%;height:100%;background:transparent!important;box-shadow:none!important;}
  #pairingDialog .p-live-presence-small{width:.9rem;height:.9rem;}
  #pairingDialog .p-live-presence-team{width:1.55rem;height:1.55rem;}
  #pairingDialog .p-live-presence[data-connected=false]{filter:grayscale(1);opacity:.68;}
