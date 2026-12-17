@@ -311,8 +311,10 @@ async function checkPwa(browser){
   await rescue.locator('#inspect').click();
   // Strict rescue CSP intentionally disallows eval: poll actual rendered DOM via locator.
   let rescueResult='';
-  for(let i=0;i<100;i++){rescueResult=await rescue.locator('#result').textContent();if(rescueResult.includes('Lecture stable :'))break;await rescue.waitForTimeout(100);}
-  assert.match(rescueResult,/Lecture stable : oui/,'rescue diagnostic did not finish safely');
+  for(let i=0;i<100;i++){rescueResult=await rescue.locator('#result').textContent();if(rescueResult.includes('Inventaire et files stables :'))break;await rescue.waitForTimeout(100);}
+  assert.match(rescueResult,/Inventaire et files stables : oui/,'rescue diagnostic did not finish safely');
+  assert.match(rescueResult,/Marqueurs et reçus de reprise : \d+/);
+  assert.match(rescueResult,/Anciens appariements \(origine à vérifier\) : \d+/);
   assert.match(rescueResult,/Retour direct 0\.14\.6 : INTERDIT/);
   assert.match(await rescue.locator('#status').textContent(),/Aucune donnée modifiée/);
   await rescue.close();

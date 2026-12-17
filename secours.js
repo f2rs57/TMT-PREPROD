@@ -9,11 +9,15 @@ const digest=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-
 async function validJournal(r){if(!plain(r)||!uuid(r.account)||!scopeOK(r.scope)||r.schema!==2||!Number.isSafeInteger(r.seq)||r.seq<1||!TMTRecovery.validQueue(r.queue)||!Array.isArray(r.attempted)||new Set(r.attempted).size!==r.attempted.length||!r.attempted.every(x=>Object.values(r.queue).some(v=>v.revision===x))||r.state!==(Object.keys(r.queue).length?(r.attempted.length?'uncertain':'pending'):'settled'))return false;
  const {hash,...p}=r;if(Object.keys(p).some(k=>!['schema','account','scope','seq','state','attempted','queue'].includes(k)))return false;return hash===await digest(p);}
 function validOperations(r){return plain(r)&&r.schema===1&&uuid(r.account)&&scopeOK(r.scope)&&!!entries(r.ops)&&entries(r.ops).every(([k,o])=>TMTContextOps.valid(k,o));}
+function legacySuffix(key){
+ if(key.startsWith(LEGACY))return key.slice(LEGACY.length);
+ const namespace=/^tmt-demo:[0-9a-f]{64}:t9a-cloud-04:/.exec(key);
+ return namespace?key.slice(namespace[0].length):null;
+}
 function collect(storage,kind){const out=[];for(let i=0;i<storage.length;i++){
  const key=storage.key(i);if(typeof key!=='string')continue;
  // Shared legacy keys are not attributable to PREPROD without a server check. Only count potential work.
- const legacyAt=key.startsWith(LEGACY)?0:key.startsWith('tmt-demo:')&&/^tmt-demo:[0-9a-f]{64}:t9a-cloud-04:/.test(key)?key.indexOf(LEGACY):-1;
- if(legacyAt>=0&&key.slice(legacyAt+LEGACY.length).startsWith('queue:')){out.push({kind:'legacy',raw:storage.getItem(key)});continue;}
+ if(legacySuffix(key)?.startsWith('queue:')){out.push({kind:'legacy',raw:storage.getItem(key)});continue;}
  if(!key.startsWith(PREFIX))continue;
  let root='',suffix=key.slice(PREFIX.length);if(suffix.startsWith('demo:')){const m=/^demo:[0-9a-f]{64}:/.exec(suffix);if(!m)continue;root=PREFIX+m[0];if(!suffix.slice(m[0].length).startsWith(PREFIX))continue;suffix=suffix.slice(m[0].length+PREFIX.length);}
  const [type,account,match,...extra]=suffix.split(':');if(!uuid(account)||extra.length||(!['queue','pairing09','context','tournament-contexts'].includes(type))||(type==='pairing09'?!uuid(match):match!==undefined))continue;
@@ -23,10 +27,17 @@ function collect(storage,kind){const out=[];for(let i=0;i<storage.length;i++){
  }return out.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));}
 // Count categories only: never return keys, tokens, account IDs or values.
 function inventoryStorage(storage){
- const counts={sessionRecords:0,cacheRecords:0,demoAuthorizationRecords:0,recoveryMarkers:0,legacyRecords:0,previewRecords:0,offlineDemoRecords:0,otherCurrentRecords:0};
+ const counts={sessionRecords:0,cacheRecords:0,demoAuthorizationRecords:0,recoveryMarkers:0,roundMarkers:0,legacySessions:0,legacyQueues:0,legacyPairings:0,legacyOtherRecords:0,previewRecords:0,offlineDemoRecords:0,otherCurrentRecords:0};
  for(let i=0;i<storage.length;i++){
   const k=storage.key(i);if(typeof k!=='string')continue;
-  if(k.startsWith(LEGACY)||/^tmt-demo:[0-9a-f]{64}:t9a-cloud-04:/.test(k)){counts.legacyRecords++;continue;}
+  const legacy=legacySuffix(k);
+  if(legacy!==null){
+   if(legacy==='session')counts.legacySessions++;
+   else if(legacy.startsWith('queue:'))counts.legacyQueues++;
+   else if(legacy.startsWith('pairing09:'))counts.legacyPairings++;
+   else counts.legacyOtherRecords++;
+   continue;
+  }
   if(!k.startsWith(PREFIX))continue;
   let suffix=k.slice(PREFIX.length);
   if(suffix.startsWith('admin-preview:')){counts.previewRecords++;continue;}
@@ -36,6 +47,8 @@ function inventoryStorage(storage){
    if(suffix==='demo-authorized'){counts.demoAuthorizationRecords++;continue;}
    if(['demo-denied','recovery-document','demo-opened'].includes(suffix)){counts.recoveryMarkers++;continue;}
   }
+  if(suffix==='migration-v146'){counts.recoveryMarkers++;continue;}
+  if(suffix.startsWith('round-seen:')){counts.roundMarkers++;continue;}
   if(suffix==='session'){counts.sessionRecords++;continue;}
   if(suffix.startsWith('cache:')&&uuid(suffix.slice(6))){counts.cacheRecords++;continue;}
   counts.otherCurrentRecords++;
@@ -57,5 +70,5 @@ function readStore(dbName,store){return new Promise((resolve,reject)=>{let db,do
 const specs=[['off05-outbox-journal-v2','outbox'],['off07-context-v1','operations'],['off02-checkpoints','checkpoints'],['off03-demo-checkpoints','checkpoints']];
 async function inspect(){if(!TMTPreprod.valid||location.origin!==TMTPreprod.origin||location.pathname!==(TMTPreprod.origin==='https://f2rs57.github.io'?'/TMT-Preproduction/secours.html':'/secours.html')||!TMTPreprod.pathOK(location.pathname))throw Error('wrong scope');const read=async()=>{const errors=[];const rows=await Promise.all(specs.map(async ([name,store])=>{try{return await readStore(PREFIX+name,store);}catch{errors.push(name);return [];}}));return {rows,errors:errors.sort(),local:[...collect(localStorage,'local'),...collect(sessionStorage,'tab')],inventory:{local:inventoryStorage(localStorage),tab:inventoryStorage(sessionStorage)}};};const a=await read(),b=await read();const r=await summarize(b.local,b.rows[0],b.rows[1],[...b.rows[2],...b.rows[3]],b.errors);r.localSnapshotStable=JSON.stringify(a)===JSON.stringify(b);r.storageInventory=b.inventory;return r;}
 window.TMTRescue=Object.freeze({inspect,collect,summarize,validJournal,validOperations,inventoryStorage});
-if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{const button=document.getElementById('inspect'),status=document.getElementById('status'),output=document.getElementById('result');if(!button)return;button.addEventListener('click',async()=>{button.disabled=true;output.textContent='';status.textContent='Lecture locale en cours…';try{const r=await inspect();const labels={journals:'Journaux valides',estimatesPending:'Estimations en attente (journal)',uncertainRevisions:'Envois incertains',contextPending:'Rencontres / scénarios en attente',contextRecords:'Journaux de contexte',localQueuesPending:'Files locales non vides',legacyQueuesPending:'Anciennes files non vides (origine à vérifier)',pairingRecords:'Appariements locaux',localContextRecords:'Contextes locaux',checkpointQueuesPending:'Sauvegardes historiques non vides',invalidRecords:'Enregistrements invalides',unmatchedQueues:'Files divergentes / sans journal',unmatchedJournals:'Journaux divergents / sans file',unreadableStores:'Stockages illisibles'};const privacyLabels={sessionRecords:'Sessions enregistrées',cacheRecords:'Caches de données',demoAuthorizationRecords:'Autorisations de démonstration',recoveryMarkers:'Marqueurs de reprise',legacyRecords:'Anciennes clés non attribuées',previewRecords:'Aperçus locaux',offlineDemoRecords:'Démos hors ligne',otherCurrentRecords:'Autres clés TMT'};const privacySummary=Object.entries(r.storageInventory).map(([scope,counts])=>(scope==='local'?'Stockage persistant':'Onglet courant')+'\n'+Object.entries(privacyLabels).map(([k,label])=>label+' : '+counts[k]).join('\n')).join('\n\n');output.textContent=Object.entries(labels).map(([k,label])=>label+' : '+r[k]).join('\n')+'\n\n'+privacySummary+'\nLecture stable : '+(r.localSnapshotStable?'oui':'non')+'\nRetour direct 0.14.6 : INTERDIT';status.textContent='Diagnostic de ce navigateur uniquement. Aucune donnée modifiée. Ne vide pas le stockage.';}catch{status.textContent='Diagnostic indisponible. Aucun retour autorisé.';}finally{button.disabled=false;}});});
+if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{const button=document.getElementById('inspect'),status=document.getElementById('status'),output=document.getElementById('result');if(!button)return;button.addEventListener('click',async()=>{button.disabled=true;output.textContent='';status.textContent='Lecture locale en cours…';try{const r=await inspect();const labels={journals:'Journaux valides',estimatesPending:'Estimations en attente (journal)',uncertainRevisions:'Envois incertains',contextPending:'Rencontres / scénarios en attente',contextRecords:'Journaux de contexte',localQueuesPending:'Files locales non vides',legacyQueuesPending:'Anciennes files non vides (origine à vérifier)',pairingRecords:'Appariements locaux',localContextRecords:'Contextes locaux',checkpointQueuesPending:'Sauvegardes historiques non vides',invalidRecords:'Enregistrements invalides',unmatchedQueues:'Files divergentes / sans journal',unmatchedJournals:'Journaux divergents / sans file',unreadableStores:'Stockages illisibles'};const privacyLabels={sessionRecords:'Sessions enregistrées',cacheRecords:'Caches de données',demoAuthorizationRecords:'Autorisations de démonstration',recoveryMarkers:'Marqueurs et reçus de reprise',roundMarkers:'Marqueurs de ronde',legacySessions:'Anciennes sessions (origine à vérifier)',legacyQueues:'Anciennes files (origine à vérifier)',legacyPairings:'Anciens appariements (origine à vérifier)',legacyOtherRecords:'Autres anciennes clés (origine à vérifier)',previewRecords:'Aperçus locaux',offlineDemoRecords:'Démos hors ligne',otherCurrentRecords:'Autres clés TMT'};const privacySummary=Object.entries(r.storageInventory).map(([scope,counts])=>(scope==='local'?'Stockage persistant':'Onglet courant')+'\n'+Object.entries(privacyLabels).map(([k,label])=>label+' : '+counts[k]).join('\n')).join('\n\n');output.textContent=Object.entries(labels).map(([k,label])=>label+' : '+r[k]).join('\n')+'\n\n'+privacySummary+'\nInventaire et files stables : '+(r.localSnapshotStable?'oui':'non')+'\nRetour direct 0.14.6 : INTERDIT';status.textContent='Diagnostic de ce navigateur uniquement. Aucune donnée modifiée. Ne vide pas le stockage.';}catch{status.textContent='Diagnostic indisponible. Aucun retour autorisé.';}finally{button.disabled=false;}});});
 })();
