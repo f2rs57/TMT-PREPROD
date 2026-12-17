@@ -1543,10 +1543,10 @@ $('logout').onclick=()=>action(async()=>{if(roundValidating)return;if(!localDemo
           const markers=Object.keys(localStorage).filter(key=>key.startsWith(markerPrefix)&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(key.slice(markerPrefix.length)));
           removeLogoutKeys(localStorage,[sessionKey,cacheKey(),queueKey(),contextKey(),recentContextKey(),...markers]);if(off02Store)try{await off02Store.purge(account);}catch(e){console.warn('OFF02 logout cleanup failed',e?.name||'Error');alert(logoutStorageMessage(true));}roundDrafts.clear();location.replace(location.pathname+location.search)});
 // Application update checks never clear local data. Automatic reload is restricted to an untouched anonymous landing.
-function releaseCanReload(){
+function releaseCanReload({forceLoginReload=false}={}){
  if(!navigator.onLine)return false;
- if(busy||flushing||ctxFlushing||scenarioBusy||roundValidating||linkBusy||demoBusy||managerBusy||supplementSaving||profileBusy||captainProfileBusy||recoveryStarting||importing||loggingIn||recoveryBlocked||ctxBlocked||demoUnavailable||window.TMT014?.busy?.()||window.PairingUI?.isOpen?.()||roundDrafts.size||Object.keys(queue).length||pendingContext()||off01QueueReadFailed||document.querySelector('dialog[open]')||document.querySelector('.a28-layer:not([hidden])'))return false;
- if(document.querySelector('#txt')?.files?.length||document.querySelector('#tname')?.value||document.querySelector('#demoName')?.value||(!$('login').hidden&&[...document.querySelectorAll('#loginForm input')].some(e=>e.value)))return false;
+ if(busy||flushing||ctxFlushing||scenarioBusy||roundValidating||linkBusy||demoBusy||managerBusy||supplementSaving||profileBusy||captainProfileBusy||recoveryStarting||importing||loggingIn||mfaBackupBusy||recoveryBlocked||ctxBlocked||demoUnavailable||window.TMT014?.busy?.()||window.PairingUI?.isOpen?.()||roundDrafts.size||Object.keys(queue).length||pendingContext()||off01QueueReadFailed||document.querySelector('dialog[open]')||document.querySelector('.a28-layer:not([hidden])'))return false;
+ if(document.querySelector('#txt')?.files?.length||document.querySelector('#tname')?.value||document.querySelector('#demoName')?.value||(!forceLoginReload&&!$('login').hidden&&[...document.querySelectorAll('#loginForm input')].some(e=>e.value)))return false;
  // Unknown or other-account local work is never cleared by the version mechanism.
  if(session&&Object.keys(read(queueKey(),{})).length)return false;
  return !off01QueueReadFailed;

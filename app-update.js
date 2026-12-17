@@ -9,12 +9,20 @@
  pl:['Nowa wersja TMT jest gotowa. Zapisz niezatwierdzone zmiany. Odświeżyć teraz?','Trwa operacja. Zakończ ją i odśwież.','Zamknij pozostałe karty TMT i odśwież.','Aktualizacja niedostępna. Spróbuj ponownie później.']};
  const msg=i=>(messages[document.documentElement.lang.split('-')[0]]||messages.en)[i];
  const labels={
- fr:['Nouvelle version disponible : ','Mettre à jour','Version exécutée : ','Dernière version vérifiée : '],
- en:['New version available: ','Update','Running version: ','Latest verified version: '],
- de:['Neue Version verfügbar: ','Aktualisieren','Aktive Version: ','Letzte geprüfte Version: '],
- it:['Nuova versione disponibile: ','Aggiorna','Versione in uso: ','Ultima versione verificata: '],
- es:['Nueva versión disponible: ','Actualizar','Versión en uso: ','Última versión verificada: '],
- pl:['Dostępna nowa wersja: ','Aktualizuj','Uruchomiona wersja: ','Ostatnia sprawdzona wersja: ']};
+ fr:['Nouvelle version disponible : ','Forcer la mise à jour','Version exécutée : ','Dernière version vérifiée : '],
+ en:['New version available: ','Force update','Running version: ','Latest verified version: '],
+ de:['Neue Version verfügbar: ','Update erzwingen','Aktive Version: ','Letzte geprüfte Version: '],
+ it:['Nuova versione disponibile: ','Forza aggiornamento','Versione in uso: ','Ultima versione verificata: '],
+ es:['Nueva versión disponible: ','Forzar actualización','Versión en uso: ','Última versión verificada: '],
+ pl:['Dostępna nowa wersja: ','Wymuś aktualizację','Uruchomiona wersja: ','Ostatnia sprawdzona wersja: ']};
+ const forcePrompts={
+ fr:'Forcer la mise à jour ? Cet onglet va se recharger. Les champs de connexion remplis peuvent être effacés.',
+ en:'Force update? This tab will reload. Filled sign-in fields may be cleared.',
+ de:'Update erzwingen? Dieser Tab wird neu geladen. Ausgefüllte Anmeldefelder können geleert werden.',
+ it:'Forzare l’aggiornamento? La scheda verrà ricaricata. I campi di accesso compilati potrebbero essere svuotati.',
+ es:'¿Forzar actualización? Se recargará esta pestaña. Es posible que se borren los campos de inicio de sesión.',
+ pl:'Wymusić aktualizację? Ta karta zostanie przeładowana. Wypełnione pola logowania mogą zostać wyczyszczone.'};
+ const forcePrompt=()=>forcePrompts[document.documentElement.lang.split('-')[0]]||forcePrompts.en;
  const words=()=>labels[document.documentElement.lang.split('-')[0]]||labels.en;
  const installed=document.querySelector('meta[name="tmt-release"]')?.content;
  const installedVersion=document.querySelector('meta[name="tmt-version"]')?.content;
@@ -73,15 +81,26 @@
   try{const result=await message(worker,{type:'TMT_ACTIVATE_UPDATE',release});if(!result?.ok)return result?.reason||'error';await timeout(changed,15000);return 'activated';}
   finally{navigator.serviceWorker.removeEventListener('controllerchange',listener);}
  }
- async function check({manual=false,force=false,options=config}={}){
+ async function check({manual=false,force=false,forceLoginReload=false,options=config}={}){
   const report=(text,result='blocked')=>{if(manual)inform(options,text);return result;};
   if(running||!options||!installed||!options.hostOK())return report(detail(5));
   if(!navigator.onLine)return report(detail(1));
   if(!force&&Date.now()-lastCheck<60000)return 'skipped';
+  const reloadAllowed=()=>options.canReload({forceLoginReload});
+  const confirmReload=()=>window.confirm(forceLoginReload?forcePrompt():msg(0));
   running=true;let done;checkDone=new Promise(resolve=>{done=resolve;});lastCheck=Date.now();
   try{
    latest=await metadata();render();
-   if(latest.release===installed)return 'current';
+   if(latest.release===installed){
+    if(!forceLoginReload)return 'current';
+    if(!reloadAllowed())return report(msg(1));
+    if(!confirmReload())return report(detail(6),'cancelled');
+    if(!navigator.onLine)return report(detail(1));
+    if(!reloadAllowed())return report(msg(1));
+    setPhase(options,'activate');
+    location.reload();
+    return 'updated';
+   }
    if(!('serviceWorker'in navigator)||!navigator.serviceWorker.controller)return report(detail(2));
    const reg=await navigator.serviceWorker.getRegistration(location.href);
    if(!reg||reg.scope!==new URL('./',location.href).href)return report(detail(2));
@@ -93,11 +112,11 @@
    if(!target)return report(detail(2));
    const info=await message(target,{type:'TMT_RELEASE_INFO'});
    if(info?.release!==latest.release)return report(detail(2));
-   if(!options.canReload())return report(msg(1));
-   if(manual){if(!window.confirm(msg(0)))return report(detail(6),'cancelled');}
+   if(!reloadAllowed())return report(msg(1));
+   if(manual){if(!confirmReload())return report(detail(6),'cancelled');}
    else if(interacted||manualBusy||!options.canAutoReload())return 'deferred';
    if(!navigator.onLine)return report(detail(1));
-   if(!options.canReload()||(!manual&&(interacted||manualBusy||!options.canAutoReload())))return report(msg(1));
+   if(!reloadAllowed()||(!manual&&(interacted||manualBusy||!options.canAutoReload())))return report(msg(1));
    setPhase(options,'activate');
    const outcome=active?'activated':await activate(candidate,latest.release);
    if(outcome==='activated'){location.reload();return 'updated';}
@@ -115,7 +134,7 @@
   try{
    // A foreground click waits for the background probe instead of silently losing it.
    if(running)await checkDone;
-   const result=await check({manual:true,force:true,options});
+   const result=await check({manual:true,force:true,forceLoginReload:!refreshData,options});
    if(result==='updated')return true;
    if(refreshData&&options?.refreshData){
     const ok=await options.refreshData();
