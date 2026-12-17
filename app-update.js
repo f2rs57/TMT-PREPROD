@@ -9,12 +9,12 @@
  pl:['Nowa wersja TMT jest gotowa. Zapisz niezatwierdzone zmiany. Odświeżyć teraz?','Trwa operacja. Zakończ ją i odśwież.','Zamknij pozostałe karty TMT i odśwież.','Aktualizacja niedostępna. Spróbuj ponownie później.']};
  const msg=i=>(messages[document.documentElement.lang.split('-')[0]]||messages.en)[i];
  const labels={
- fr:['Nouvelle version disponible : ','Mettre à jour','Version exécutée : ','Dernière version vérifiée : '],
- en:['New version available: ','Update','Running version: ','Latest verified version: '],
- de:['Neue Version verfügbar: ','Aktualisieren','Aktive Version: ','Letzte geprüfte Version: '],
- it:['Nuova versione disponibile: ','Aggiorna','Versione in uso: ','Ultima versione verificata: '],
- es:['Nueva versión disponible: ','Actualizar','Versión en uso: ','Última versión verificada: '],
- pl:['Dostępna nowa wersja: ','Aktualizuj','Uruchomiona wersja: ','Ostatnia sprawdzona wersja: ']};
+ fr:['Mise à jour disponible : ','Mettre à jour','Version exécutée : ','Dernière version vérifiée : '],
+ en:['Update available: ','Update','Running version: ','Latest verified version: '],
+ de:['Update verfügbar: ','Aktualisieren','Aktive Version: ','Letzte geprüfte Version: '],
+ it:['Aggiornamento disponibile: ','Aggiorna','Versione in uso: ','Ultima versione verificata: '],
+ es:['Actualización disponible: ','Actualizar','Versión en uso: ','Última versión verificada: '],
+ pl:['Dostępna aktualizacja: ','Aktualizuj','Uruchomiona wersja: ','Ostatnia sprawdzona wersja: ']};
  const forcePrompts={
  fr:'Forcer la mise à jour ? Cet onglet va se recharger. Les champs de connexion remplis peuvent être effacés.',
  en:'Force update? This tab will reload. Filled sign-in fields may be cleared.',
@@ -81,7 +81,7 @@
   if(status&&button){
    button.hidden=!remote;
    status.hidden=!installed||!config?.hostOK()||(!remote&&(!feedback||feedback.hidden));
-   button.textContent=remote?w[1]+' · '+latest.release.split('-').at(-1):w[1];
+   button.textContent=remote?w[0]+latest.release.split('-').at(-1).toUpperCase():w[1];
   }
  }
  async function waiting(reg){if(reg.waiting)return reg.waiting;if(!reg.installing)return null;const worker=reg.installing;await timeout(new Promise(resolve=>{const done=()=>{if(['installed','activated','redundant'].includes(worker.state)){worker.removeEventListener('statechange',done);resolve();}};worker.addEventListener('statechange',done);done();}),20000);return reg.waiting;}
