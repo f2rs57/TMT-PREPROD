@@ -401,12 +401,59 @@ function notifySelection(side,i){
  if(items.length)showSelectionToast(items);
 }
 
-function confirmRound(){const s=active.state,add=PairingRules.resolve(active.n,s);const lines=add.map(([i,j])=>name(active.own[i])+TMTI18n.t(" contre ")+name(active.away[j])+' · '+(score(i,j)||'…'));const left=active.n-s.matches.length;const explanation=left===3?TMTI18n.t("Les deux attaquants refusés s’affrontent."):left===4?TMTI18n.t("Chaque attaquant refusé affronte le joueur adverse non proposé."):TMTI18n.t("Les attaquants refusés réintègrent le pool pour le cycle suivant.");clearSelectionToast();if(!confirm(TMTI18n.t("Voulez-vous valider l’appariement ?\n\n")+lines.join('\n')+'\n\n'+explanation))return;
+function confirmPairingAction(title,description,lines,actionLabel,onConfirm){
+ if(document.getElementById('tmtPairingConfirmation'))return;
+ const dialog=el('dialog',null,'p-live-leave-dialog');
+ dialog.id='tmtPairingConfirmation';
+ const heading=el('h2',title);
+ heading.id='tmtPairingConfirmationTitle';
+ dialog.setAttribute('aria-labelledby',heading.id);
+ const list=el('ul');
+ for(const line of lines)list.append(el('li',line));
+ const actions=el('div',null,'p-live-leave-actions');
+ const cancel=button(TMTI18n.t('Annuler'),()=>dialog.close());
+ const confirmChoice=button(actionLabel,()=>{
+  dialog.close();
+  onConfirm();
+ },'primary');
+ actions.append(cancel,confirmChoice);
+ dialog.append(heading,list,el('p',description),actions);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.append(dialog);
+ dialog.showModal();
+ cancel.focus();
+}
+function confirmLiveLock(){
+ const room=active,snapshot=room.liveSnapshot,credentials=room.liveRoom;
+ if(!credentials||!snapshot?.present||room.liveBusy||room.liveOwnLocked||room.liveRevealing)return;
+ const phase=room.state.phase;
+ const roster=phase==='accept'?room.away:room.own;
+ const picks=snapshot.selected.slice();
+ if(picks.length!==(phase==='offer'?2:1)||phase==='done')return;
+ confirmPairingAction(
+  TMTI18n.t('Verrouiller ce choix ?'),
+  TMTI18n.t('Le choix est définitif pour cette étape. Les cartes seront révélées après la validation des deux équipes.'),
+  picks.map(i=>name(roster[i])),
+  TMTI18n.t('Verrouiller mon choix'),
+  ()=>{
+   const next=room.liveSnapshot;
+   if(active===room&&room.liveRoom===credentials&&next?.present&&next.step===snapshot.step&&
+     !room.liveOwnLocked&&next.selected.length===picks.length&&picks.every((i,index)=>next.selected[index]===i)){
+    sendLiveAction('lock');
+   }
+  }
+ );
+}
+
+function confirmRound(){const s=active.state,add=PairingRules.resolve(active.n,s);const lines=add.map(([i,j])=>name(active.own[i])+TMTI18n.t(" contre ")+name(active.away[j])+' · '+(score(i,j)||TMTI18n.t('Estimation non renseignée')));const left=active.n-s.matches.length;const explanation=left===3?TMTI18n.t("Les deux attaquants refusés s’affrontent."):left===4?TMTI18n.t("Chaque attaquant refusé affronte le joueur adverse non proposé."):TMTI18n.t("Les attaquants refusés réintègrent le pool pour le cycle suivant.");clearSelectionToast();
+ confirmPairingAction(TMTI18n.t("Valider l’appariement ?"),explanation,lines,TMTI18n.t("Valider l’appariement"),()=>{
+ if(!isOpen()||active.state!==s||!valid())return;
  const notifications=add.flatMap(([i,j])=>{const range=score(i,j),kind=bandKind(range);return kind?[{i,kind,confirmed:true,detail:name(active.away[j])+' · '+range+TMTI18n.t(" · Appariement validé")}]:[];});
  snapshot();const matches=[...s.matches,...add];active.state={...fresh(),matches,phase:matches.length===active.n?'done':'def'};persist();updateAdvice(true);showSelectionToast(notifications);
+ });
 }
 function validate(){if(matrixHolding||!valid())return;clearSelectionToast();const s=active.state;if(s.phase==='accept'){confirmRound();return;}snapshot();delete s.truckNotice;delete s.basherNotice;s.phase=s.phase==='def'?'offer':'accept';persist();updateAdvice(true);}
-function results(){const s=active.state,box=el('details',null,'p-results');box.open=s.phase==='done';box.append(el('summary',s.matches.length+' / '+active.n+TMTI18n.t(" matchs validés")));let lo=0,hi=0,known=0;for(const [i,j] of s.matches){const v=score(i,j),index=labels.indexOf(v),row=el('div',null,'p-result');if(index>=0){lo+=estimateBounds[index][0];hi+=estimateBounds[index][1];known++;}row.append(el('span',name(active.own[i]),'p-result-own'),el('span','VS','p-result-versus'),el('span',name(active.away[j]),'p-result-away'),el('span',v||'…',(color(v)||'')+' p-result-score'));box.append(row);}if(s.matches.length)box.append(el('p',known===s.matches.length?TMTI18n.t("Somme des fourchettes : ")+lo+'–'+hi+' / '+(20*active.n):TMTI18n.t("Total non calculable : estimation(s) manquante(s)."),'p-footnote'));return box;}
+function results(){const s=active.state,box=el('details',null,'p-results');box.open=s.phase==='done';box.append(el('summary',s.matches.length+' / '+active.n+TMTI18n.t(" matchs validés")));let lo=0,hi=0,known=0;for(const [i,j] of s.matches){const v=score(i,j),index=labels.indexOf(v),row=el('div',null,'p-result');if(index>=0){lo+=estimateBounds[index][0];hi+=estimateBounds[index][1];known++;}const resultScore=el('span',v||'N.C.',(color(v)||'')+' p-result-score');if(!v){resultScore.title=TMTI18n.t(active.liveRoom?.guest?'Matrice indisponible':'Estimation non renseignée');resultScore.setAttribute('aria-label',resultScore.title);}row.append(el('span',name(active.own[i]),'p-result-own'),el('span','VS','p-result-versus'),el('span',name(active.away[j]),'p-result-away'),resultScore);box.append(row);}if(s.matches.length)box.append(el('p',known===s.matches.length?TMTI18n.t("Somme des fourchettes : ")+lo+'–'+hi+' / '+(20*active.n):TMTI18n.t("Total non calculable : estimation(s) manquante(s)."),'p-footnote'));return box;}
 function pairingHistory(open) {
  const {own,away,ownName,awayName,state,history,liveSnapshot,liveRoom}=active;
  const panel=el('details',null,'p-results p-pairing-history');
@@ -465,7 +512,7 @@ function pairingHistory(open) {
  panel.append(list);
  return panel;
 }
-function matrixPanel(){if(active.liveRoom?.guest){const panel=el('aside',null,'p-matrix-panel');panel.style.setProperty('display','none','important');return panel;}const panel=el('aside',null,'p-matrix-panel'),h=el('div',null,'p-matrix-heading');h.append(el('h3',TMTI18n.t("Matrice de l’équipe")),el('span',localDemo?TMTI18n.t("Démonstration · données locales"):online?TMTI18n.t("Synchronisation automatique"):TMTI18n.t("Hors ligne · données locales"),'p-sync'));panel.dataset.size=String(active.n);panel.style.setProperty('--matrix-rows',String(active.own.length+1));panel.append(h,el('p',active.ownName+' / '+active.awayName,'p-footnote'));const wrap=el('div',null,'p-matrix-wrap matrix-scroll'),tbl=el('table',null,'p-matrix');wrap.setAttribute('role','region');wrap.setAttribute('aria-label',TMTI18n.t("Matrice des estimations, adversaires en colonnes"));tbl.setAttribute('aria-label',TMTI18n.t("Matrice de l’équipe — estimations"));tbl.style.setProperty('--cols',active.away.length+1);const header=el('tr');header.append(el('th',''));const a=remaining('own'),b=remaining('away');for(let j=0;j<active.away.length;j++){const th=el('th');th.scope='col';th.append(livePreviewName(active.away[j],'away'));if(!b.includes(j))th.classList.add('p-paired');header.append(th)}const thead=el('thead');thead.append(header);tbl.append(thead);const body=el('tbody');for(let i=0;i<active.own.length;i++){const tr=el('tr'),th=el('th');th.scope='row';th.append(livePreviewName(active.own[i],'own'));if(!a.includes(i))th.classList.add('p-paired');tr.append(th);for(let j=0;j<active.away.length;j++){const v=score(i,j),needed=a.includes(i)&&b.includes(j),paired=active.state.matches.some(m=>m[0]===i&&m[1]===j);const td=el('td',v||'…',color(v)|| (v?'legacy':'empty'));if(!needed)td.classList.add('p-paired');if(needed&&!labels.includes(v))td.classList.add('p-missing');markCaptainEstimate(td,active.m.id,active.own[i].id,active.away[j].id);if(paired){td.classList.add('p-confirmed');td.append(el('span','✓','p-matrix-check'))}td.title=name(active.own[i])+' / '+name(active.away[j])+': '+(v||TMTI18n.t("à renseigner"))+(v&&!labels.includes(v)?TMTI18n.t(" (ancienne fourchette)"):'');if(needed&&!paired)wireMissingEstimate(td,active.m,active.own[i],active.away[j]);tr.append(td)}body.append(tr)}tbl.append(body);wrap.append(tbl);panel.append(wrap);panel.append(el('p',TMTI18n.t("Contour rouge : estimation à actualiser. ✓ : match validé. Survole un pseudo pour lire sa liste d’armée, ou clique pour ouvrir la fiche."),'p-footnote'));return panel;}
+function matrixPanel(){if(active.liveRoom?.guest){const panel=el('aside',null,'p-matrix-panel');panel.style.setProperty('display','none','important');return panel;}const panel=el('aside',null,'p-matrix-panel'),h=el('div',null,'p-matrix-heading');h.append(el('h3',TMTI18n.t("Matrice de l’équipe")),el('span',localDemo?TMTI18n.t("Démonstration · données locales"):online?TMTI18n.t("Synchronisation automatique"):TMTI18n.t("Hors ligne · données locales"),'p-sync'));panel.dataset.size=String(active.n);panel.style.setProperty('--matrix-rows',String(active.own.length+1));panel.append(h,el('p',active.ownName+' / '+active.awayName,'p-footnote'));const wrap=el('div',null,'p-matrix-wrap matrix-scroll'),tbl=el('table',null,'p-matrix');wrap.setAttribute('role','region');wrap.setAttribute('aria-label',TMTI18n.t("Matrice des estimations, adversaires en colonnes"));tbl.setAttribute('aria-label',TMTI18n.t("Matrice de l’équipe — estimations"));tbl.style.setProperty('--cols',active.away.length+1);const header=el('tr');header.append(el('th',''));const a=remaining('own'),b=remaining('away');for(let j=0;j<active.away.length;j++){const th=el('th');th.scope='col';th.append(livePreviewName(active.away[j],'away'));if(!b.includes(j))th.classList.add('p-paired');header.append(th)}const thead=el('thead');thead.append(header);tbl.append(thead);const body=el('tbody');for(let i=0;i<active.own.length;i++){const tr=el('tr'),th=el('th');th.scope='row';th.append(livePreviewName(active.own[i],'own'));if(!a.includes(i))th.classList.add('p-paired');tr.append(th);for(let j=0;j<active.away.length;j++){const v=score(i,j),needed=a.includes(i)&&b.includes(j),paired=active.state.matches.some(m=>m[0]===i&&m[1]===j);const td=el('td',v||'N.C.',color(v)|| (v?'legacy':'empty'));if(!needed)td.classList.add('p-paired');if(needed&&!labels.includes(v))td.classList.add('p-missing');markCaptainEstimate(td,active.m.id,active.own[i].id,active.away[j].id);if(paired){td.classList.add('p-confirmed');td.append(el('span','✓','p-matrix-check'))}td.title=name(active.own[i])+' / '+name(active.away[j])+': '+(v||TMTI18n.t('Estimation non renseignée'))+(v&&!labels.includes(v)?TMTI18n.t(" (ancienne fourchette)"):'');if(!v)td.setAttribute('aria-label',td.title);if(needed&&!paired)wireMissingEstimate(td,active.m,active.own[i],active.away[j]);tr.append(td)}body.append(tr)}tbl.append(body);wrap.append(tbl);panel.append(wrap);panel.append(el('p',TMTI18n.t("Contour rouge : estimation à actualiser. ✓ : match validé. Survole un pseudo pour lire sa liste d’armée, ou clique pour ouvrir la fiche."),'p-footnote'));return panel;}
 let layoutRequest=0;
 // R01 card captions: one responsive font for the entire board, including
 // factions not present in the current roster. No per-faction shrinking.
@@ -675,12 +722,17 @@ function positionMatrix(board){const panel=board.querySelector('.p-matrix-panel'
 function releaseMatrix(){if(!matrixHolding)return;matrixHolding=false;const board=dlg.querySelector('.p-active-board');board?.classList.remove('p-show-matrix');const b=board?.querySelector('.p-matrix-hold');b?.setAttribute('aria-pressed','false');if(renderPending){renderPending=false;render();}}
 function matrixHoldButton(board){const b=button('',null,'p-matrix-hold');b.setAttribute('aria-label',TMTI18n.t("Afficher la matrice tant que le bouton est maintenu"));b.setAttribute('aria-pressed','false');
  b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M2 2h5v5H2zM9.5 2h5v5h-5zM17 2h5v5h-5zM2 9.5h5v5H2zM9.5 9.5h5v5h-5zM17 9.5h5v5h-5zM2 17h5v5H2zM9.5 17h5v5h-5zM17 17h5v5h-5z"/></svg><span><b></b><small></small></span>';b.querySelector('b').textContent=TMTI18n.t('MATRICE');b.querySelector('small').textContent=TMTI18n.t('Maintenir');
+ if(!board.querySelector('.p-matrix-wrap')||livePreviewSpectator()){
+  b.disabled=true;
+  b.setAttribute('aria-label',TMTI18n.t('Matrice indisponible'));
+  b.querySelector('small').textContent=TMTI18n.t('Indisponible');
+  return b;
+ }
  function show(){if(!phoneLayout()||!isOpen()||matrixHolding)return;matrixHolding=true;board.classList.add('p-show-matrix');b.setAttribute('aria-pressed','true');positionMatrix(board);requestAnimationFrame(()=>{const w=board.querySelector('.p-matrix-wrap');if(matrixHolding&&w)fitMatrix(w);});}
  b.addEventListener('pointerdown',e=>{if(e.button!==0||!e.isPrimary)return;e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch{}show();});
  for(const event of ['pointerup','pointercancel','lostpointercapture','blur'])b.addEventListener(event,releaseMatrix);
  for(const type of ['contextmenu','selectstart','dragstart'])b.addEventListener(type,e=>e.preventDefault());
  b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();show();}});b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();releaseMatrix();}});
- if(active.liveRoom?.guest){b.disabled=true;b.querySelector('small').textContent=TMTI18n.t('Indisponible');}
  return b;
 }
 window.addEventListener('blur',releaseMatrix);window.addEventListener('resize',releaseMatrix);document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseMatrix();});document.addEventListener('keydown',e=>{if(e.key==='Escape')releaseMatrix();});
@@ -744,7 +796,18 @@ function ensureLivePresenceStyle(){
   #pairingDialog .p-live-heading-controls > .p-focus > span{display:none;}
  }
  #pairingDialog .p-live-heading-icon{width:var(--p-live-header-h,34px);height:var(--p-live-header-h,34px);object-fit:contain;vertical-align:middle;margin-inline-end:.4rem;}
- #pairingDialog .p-live-toggle{display:inline-flex!important;align-items:center;justify-content:center;gap:.45rem;white-space:nowrap;min-width:0;padding:3px 7px!important;}
+ #pairingDialog :is(.p-live-toggle,.p-live-invitation-menu > summary){
+  display:inline-flex!important;align-items:center;justify-content:center;gap:.45rem;white-space:nowrap;
+  min-width:0;padding:3px 7px!important;
+ }
+ #pairingDialog .p-live-heading-controls :is(.p-live-toggle,.p-live-invitation-menu > summary){
+  font:inherit;font-weight:600;background:#e8ddc7;color:var(--ink);
+  border:1px solid #cdbb9e;border-bottom-color:#bca98b;border-radius:8px;
+  box-shadow:0 2px 0 #d5c7b0,0 4px 7px #66503120;
+ }
+ #pairingDialog .p-live-heading-controls :is(.p-live-toggle,.p-live-invitation-menu > summary):focus-visible{
+  outline:2px solid #826e46;outline-offset:3px;
+ }
  #pairingDialog .p-live-track{display:block;position:relative;flex:0 0 34px;width:34px;height:17px;border-radius:20px;
   background:#674333;border:1px solid #a47755;box-shadow:inset 0 1px 3px #3c2616a0;}
  #pairingDialog .p-live-diamond{display:block;position:absolute;top:3px;left:4px;width:9px;height:9px;
@@ -790,39 +853,35 @@ function ensureLivePresenceStyle(){
  #pairingDialog .p-live-invitation{flex:none;min-width:0;}
  #pairingDialog .p-live-invitation[hidden]{display:none!important;}
  #pairingDialog .p-live-invitation-menu{border:0;background:transparent;padding:0;margin:0;}
- #pairingDialog .p-live-invitation-menu summary{display:flex;align-items:center;justify-content:center;gap:5px;
-  cursor:pointer;height:var(--p-live-header-h,34px);box-sizing:border-box;padding:0 8px;border:1px solid #c9b68f;
-  border-radius:5px;background:#f4ead6;color:#604831;font-weight:650;white-space:nowrap;list-style:none;}
+ #pairingDialog .p-live-invitation-menu > summary{
+  cursor:pointer;height:var(--p-live-header-h);box-sizing:border-box;list-style:none;
+ }
  #pairingDialog .p-live-invitation-menu summary::-webkit-details-marker{display:none;}
  #pairingDialog .p-live-invitation-menu summary::after{content:'';width:5px;height:5px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:translateY(-1px) rotate(45deg);}
  #pairingDialog .p-live-invitation-menu[open] summary::after{transform:translateY(1px) rotate(225deg);}
- #pairingDialog .p-live-invitation-panel{position:absolute;z-index:65;inset-inline-end:0;top:calc(100% + 10px);
-  width:min(480px,calc(100vw - 32px));box-sizing:border-box;padding:10px;border:1px solid #c9b68f;border-radius:6px;
+ #pairingDialog .p-live-invitation-panel{position:absolute;z-index:65;inset-inline-end:0;inset-block-start:calc(100% + 10px);
+  width:480px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px;border:1px solid #c9b68f;border-radius:6px;
   background:#faf5e8;color:#403527;box-shadow:0 6px 16px #43331f30;}
  #pairingDialog .p-live-invitation-actions{display:flex;align-items:center;gap:8px;margin-top:6px;min-width:0;}
  #pairingDialog .p-live-invite-link{display:block;flex:1;min-width:0;padding:5px 7px;border:1px solid #d5c7aa;border-radius:4px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#664923;background:#fffaf0;}
  #pairingDialog .p-live-invitation-actions button{flex:none;padding:5px 7px;}
  #pairingDialog .p-live-invitation-actions button{white-space:nowrap;}
- #pairingDialog .p-live-invitation-panel.p-live-join-panel{width:max-content;max-width:calc(100vw - 32px);}
+ #pairingDialog .p-live-invitation-panel.p-live-join-panel{width:max-content;}
  #pairingDialog .p-live-join{animation:p-live-join-glow 1.8s ease-in-out infinite;}
  @keyframes p-live-join-glow{50%{box-shadow:0 0 0 2px #c39b45,0 0 12px #d6ae5a9c;}}
  #pairingDialog .p-live-toggle[data-waiting=true] .p-live-diamond{animation:p-live-wait-spin 1.6s ease-in-out infinite;}
  @keyframes p-live-wait-spin{from{transform:perspective(45px) rotateY(0deg) rotateZ(45deg);}to{transform:perspective(45px) rotateY(360deg) rotateZ(45deg);}}
  @media(prefers-reduced-motion:reduce){#pairingDialog :is(.p-live-join,.p-live-toggle[data-waiting=true] .p-live-diamond){animation:none;}}
- @media(min-width:851px){#pairingDialog .p-live-invitation-menu{position:relative;}}
+ @media(min-width:1200px){#pairingDialog .p-live-invitation-menu{position:relative;}}
  #pairingDialog .p-live-cycle-preview{margin:0;line-height:1.25;overflow-wrap:anywhere;}
  #pairingDialog .p-live-decision .p-help:empty{display:none!important;}
  @media(min-width:1024px) and (max-height:780px){
   html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated.p-live-decision{
-   display:grid!important;grid-template-columns:minmax(0,1fr) max-content;align-items:center!important;
-   align-content:center;gap:4px 8px!important;padding:4px 6px!important;
+   gap:4px!important;padding:4px 6px!important;
   }
   html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated.p-live-decision > .p-decision-hints{
    height:auto!important;min-height:0!important;max-height:none!important;gap:2px!important;justify-content:center!important;
-  }
-  html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated.p-live-decision > .p-controls{
-   min-height:0!important;align-self:center;max-width:180px;
   }
   html body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated.p-live-decision .p-controls button{
    height:auto!important;min-height:32px!important;max-height:none!important;
@@ -837,8 +896,6 @@ function ensureLivePresenceStyle(){
  #pairingDialog .p-live-presence-team{width:1.55rem;height:1.55rem;}
  #pairingDialog .p-live-presence-team[data-connected=true]{filter:drop-shadow(0 0 3px #68de49) drop-shadow(0 0 6px #8cf545);}
  #pairingDialog .p-live-presence[data-connection-state=waiting],#pairingDialog .p-live-presence-small[data-connected=false]{filter:grayscale(1);opacity:.68;}
- #pairingDialog .p-live-decision > .p-controls{justify-content:center!important;}
- #pairingDialog .p-live-decision > .p-controls > button{align-self:center;}
  #pairingDialog .p-team-edge.away:has(.p-live-team-status){column-gap:4px!important;}
  #pairingDialog .p-live-player-presence{position:relative;}
  #pairingDialog .p-live-player-presence .p-live-presence{position:absolute;inset-inline-start:calc(100% + 1px);top:50%;transform:translateY(-50%);pointer-events:none;opacity:.76;}
@@ -852,7 +909,8 @@ function ensureLivePresenceStyle(){
  #pairingDialog .p-live-status-row{display:flex;align-items:center;gap:6px;}
  @media(max-width:700px){
   #pairingDialog .p-live-heading-controls{gap:4px;}
-  #pairingDialog .p-live-toggle{font-size:11px;}
+  #pairingDialog .p-live-heading-controls{font-size:11px;}
+  #pairingDialog .p-live-focus-toggle{font-size:11px;}
   body.workspace-focused #pairingDialog .p-active-board:has(>.p-live-focus-toggle)>.p-mobile-focus-head{justify-content:flex-start!important;left:8px!important;right:auto!important;}
   body.workspace-focused #pairingDialog .p-active-board:has(>.p-live-focus-toggle)>.p-mobile-focus-head::before,
   body.workspace-focused #pairingDialog .p-active-board:has(>.p-live-focus-toggle)>.p-mobile-focus-head::after,
@@ -922,7 +980,7 @@ function liveDemoControls(bar){
   active.liveOwnLocked?"Choix verrouillé. En attente de la révélation.":
   active.liveAwayLocked?"Choix adverse verrouillé":state.phase==='accept'?"":"Sélectionne puis verrouille ton choix.");
  status.textContent=TMTI18n.t(message);
- const own=button(TMTI18n.t(active.liveOwnLocked?"Choix verrouillé":"Verrouiller mon choix"),()=>sendLiveAction('lock'),'primary');
+ const own=button(TMTI18n.t(active.liveOwnLocked?"Choix verrouillé":"Verrouiller mon choix"),confirmLiveLock,'primary');
  own.disabled=active.liveBusy||active.liveOwnLocked||active.liveRevealing||!active.liveSnapshot?.present||
   !(state.phase==='def'?state.d!=null:state.phase==='offer'?state.ours.length===2:state.y!=null);
  const hints=el('div',null,'p-decision-hints');
@@ -932,7 +990,7 @@ function liveDemoControls(bar){
   const preview=el('p',null,'p-live-cycle-preview');
   preview.append(el('strong',TMTI18n.t("Duel à confirmer")),document.createTextNode(' · '));
   preview.append(document.createTextNode(state.y==null?TMTI18n.t("Sélectionne un attaquant adverse."):
-   name(active.own[state.d])+TMTI18n.t(" contre ")+name(active.away[state.y])+' · '+(score(state.d,state.y)||'…')));
+   name(active.own[state.d])+TMTI18n.t(" contre ")+name(active.away[state.y])+' · '+(score(state.d,state.y)||TMTI18n.t('Estimation non renseignée'))));
   hints.append(preview);
  }
  bar.classList.add('p-validation-integrated','p-live-decision');
@@ -1033,9 +1091,9 @@ function showLiveCycleRecap(matches,notices){
  dialog.id='tmtLiveCycleRecap';dialog.setAttribute('aria-labelledby','tmtLiveCycleRecapTitle');
  const title=el('h2',TMTI18n.t("Récapitulatif du cycle"));title.id='tmtLiveCycleRecapTitle';
  const list=el('ul');
- for(const [i,j] of matches)list.append(el('li',name(active.own[i])+TMTI18n.t(" contre ")+name(active.away[j])+' · '+(score(i,j)||'…')));
+ for(const [i,j] of matches)list.append(el('li',name(active.own[i])+TMTI18n.t(" contre ")+name(active.away[j])+' · '+(score(i,j)||TMTI18n.t('Estimation non renseignée'))));
  dialog.append(title,list);
- for(const notice of notices)dialog.append(el('p',extremeTitle(notice.i,notice.kind,true),'p-live-cycle-preview'));
+ for(const notice of notices)dialog.append(el('p',extremeTitle(notice.i,notice.kind,true),'p-selection-message '+(notice.kind==='basher'?'p-selection-basher':'p-selection-truck')));
  const actions=el('div',null,'p-live-leave-actions');
  if(active.liveRoom?.guest&&active.state.phase==='done'){
   dialog.append(el('p',TMTI18n.t("Découvre TMT pour préparer ta matrice et recevoir des conseils lors d’un prochain appariement.")));
@@ -1238,6 +1296,25 @@ function liveTeamConnection(){
  }
  wrap.append(trigger,panel);return wrap;
 }
+function showLiveInvitationWelcome(room,entry){
+ if(!entry.invite||room.liveRoom||room.liveBusy||room.liveWelcomeInvite===entry.invite)return;
+ room.liveWelcomeInvite=entry.invite;
+ const dialog=el('dialog',null,'p-live-leave-dialog p-live-welcome');
+ const title=el('h2',TMTI18n.t("Bienvenue sur TMT"));
+ title.id='tmtLiveWelcomeTitle';
+ dialog.setAttribute('aria-labelledby',title.id);
+ const intro=el('p',TMTI18n.t("TMT est l’assistant d’appariement par équipes du Neuvième Âge. En direct, chaque capitaine place puis verrouille ses cartes. Les choix sont révélés lorsque les deux équipes ont validé."));
+ const join=button(TMTI18n.t("Rejoindre la salle"),()=>{
+  dialog.close();
+  if(active===room)beginLiveRoom('join',{id:entry.id,token:entry.invite});
+ },'primary p-live-join');
+ join.autofocus=true;
+ const later=button(TMTI18n.t("Plus tard"),()=>dialog.close());
+ dialog.append(title,intro,join,later);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.append(dialog);
+ dialog.showModal();
+}
 function livePreviewLobby(){
  const lobby=el('div',null,'p-live-invitation');
  lobby.id='livePairingPreviewLobby';
@@ -1267,6 +1344,8 @@ function livePreviewLobby(){
   panel.append(el('span',TMTI18n.t("Connexion à la salle…"),'muted'));
  }else if(!active.liveRoom&&entry.invite&&!active.liveError){
   panel.classList.add('p-live-join-panel');
+  const room=active;
+  queueMicrotask(()=>{if(active===room&&panel.isConnected)showLiveInvitationWelcome(room,entry);});
   panel.append(button(TMTI18n.t("Rejoindre la salle"),()=>beginLiveRoom('join',{id:entry.id,token:entry.invite}),'primary p-live-join'));
  }
  if(active.liveError)panel.append(el('p',TMTI18n.t(active.liveError),'warning'));
@@ -1276,11 +1355,29 @@ function livePreviewLobby(){
  return lobby;
 }
 
+const cardToneSelector='.p-card[data-pairing-side][data-pairing-index]';
+const cardToneKey=card=>card.dataset.pairingSide+':'+card.dataset.pairingIndex;
+function cardTone(card){
+ const style=getComputedStyle(card);
+ return {
+  opacity:style.opacity,
+  backgroundColor:style.backgroundColor,
+  borderColor:style.borderColor,
+  color:style.color
+ };
+}
+
 function render(reuseMatrix=false){if(!active||!isOpen()||active.liveRevealing)return;if(matrixHolding){renderPending=true;return;}
  prepareReveal();
 const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('.p-matrix-wrap'),matrixScroll=oldWrap?.scrollLeft||0,resultsOpen=dlg.querySelector('.p-results')?.open,guideOpen=dlg.querySelector('.p-demo-guide')?.open,historyOpen=dlg.querySelector('.p-pairing-history')?.open;
  const previousBoard=dlg.querySelector('.p-active-board');
  const phaseChanged=previousBoard&&dlg.dataset.phase!==s.phase;
+ const priorCardTones=new Map();
+ if(phaseChanged&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  for(const card of previousBoard.querySelectorAll(cardToneSelector)){
+   priorCardTones.set(cardToneKey(card),cardTone(card));
+  }
+ }
  const retainedMatrix=reuseMatrix?previousBoard?.querySelector('.p-matrix-panel'):null;
  const previousCardWidth=previousBoard?.style.getPropertyValue('--card-width'),previousPhoneCard=previousBoard?.style.getPropertyValue('--phone-card');
  // Preserve the current document position on both desktop and mobile while replacing the board.
@@ -1298,7 +1395,8 @@ const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('
  const poolOffsets=Array.from(dlg.querySelectorAll('.p-pool .p-cards'),e=>e.scrollLeft);
  const layoutScroll=previousBoard?.querySelector('.p-layout')?.scrollTop||0;
  const centerScroll=previousBoard?.querySelector('.p-center')?.scrollTop||0;
- dlg.dataset.phase=s.phase;dlg.replaceChildren();const head=el('div',null,'p-head');head.append(el('h2',TMTI18n.t("Assistant d’appariement")));if(!inWorkspace())head.append(button(TMTI18n.t("Fermer"),close));const headingRow=el('div',null,'p-heading-row');headingRow.append(head,el('p',inWorkspace()?'':TMTI18n.t("Ronde ")+context.r,'p-summary'));const showLive=livePreviewEnabled()&&!livePreviewSpectator();
+ dlg.dataset.phase=s.phase;dlg.replaceChildren();const head=el('div',null,'p-head');head.append(el('h2',inWorkspace()?'TMT Pairing Assistant':TMTI18n.t("Assistant d’appariement")));if(!inWorkspace())head.append(button(TMTI18n.t("Fermer"),close));const headingRow=el('div',null,'p-heading-row');headingRow.append(head,el('p',inWorkspace()?'':TMTI18n.t("Ronde ")+context.r,'p-summary'));const showLive=livePreviewEnabled()&&!livePreviewSpectator();
+ if(inWorkspace())headingRow.classList.add('p-workspace-heading');
  if(showLive){
   headingRow.classList.add('p-live-heading-row');
   ensureLivePresenceStyle();
@@ -1354,10 +1452,14 @@ const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('
    controls.append(back);if(!completedFocus)controls.append(button(inWorkspace()?TMTI18n.t("Retour au résumé"):TMTI18n.t("Fermer"),close,'primary'));board.append(controls);
  }
  board.append(el('div',TMTI18n.t("✓ Sélectionnée · ✧ Recommandée (doré)"),'p-legend'),el('p',TMTI18n.t("Suivi sauvegardé sur cet appareil uniquement."),'p-footnote'));if(active.storageError)board.append(el('p',active.storageError,'warning'));dlg.scrollTop=scroll;const newWrap=dlg.querySelector('.p-matrix-wrap');if(newWrap)newWrap.scrollLeft=matrixScroll;const newLayout=board.querySelector('.p-layout'),newCenter=board.querySelector('.p-center');if(newLayout)newLayout.scrollTop=layoutScroll;if(newCenter)newCenter.scrollTop=centerScroll;board.scrollTop=boardScroll;
- if(phaseChanged&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  for(const node of board.querySelectorAll('.p-card')){
-   const opacity=Number(getComputedStyle(node).opacity);
-   if(opacity<1&&typeof node.animate==='function')node.animate([{opacity:1},{opacity}],{duration:250,easing:'ease-out'});
+ if(priorCardTones.size){
+  for(const card of board.querySelectorAll(cardToneSelector)){
+   const from=priorCardTones.get(cardToneKey(card));
+   if(!from||typeof card.animate!=='function')continue;
+   const to=cardTone(card);
+   if(Object.keys(to).some(property=>from[property]!==to[property])){
+    card.animate([from,to],{duration:360,easing:'ease-in-out'});
+   }
   }
  }
  updateMatrixLayout();scheduleBoardLayout();

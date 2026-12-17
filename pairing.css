@@ -3566,3 +3566,88 @@ html body :is(.workspace-tab,.p-card,.p-matrix-hold,.p-focus,.p-focus-exit,.foe,
 body.workspace-focused[data-workspace-view=pairing] #pairingDialog .p-focus-completed > .p-pairing-history {
  order:3;
 }
+
+#pairingDialog .p-workspace-heading > .p-head {
+ flex:0 0 100%;
+ justify-content:center;
+ min-width:0;
+ text-align:center;
+}
+#pairingDialog .p-workspace-heading > .p-summary:empty {display:none;}
+#pairingDialog .p-workspace-heading .p-live-heading-controls {
+ flex-wrap:wrap;
+}
+@media (min-width:1200px) {
+ #pairingDialog .p-workspace-heading {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr);
+ }
+ #pairingDialog .p-workspace-heading > .p-head {grid-column:2;grid-row:1;}
+ #pairingDialog .p-workspace-heading > :is(.p-live-heading-controls,.p-focus) {
+  grid-column:3;grid-row:1;justify-self:end;
+ }
+}
+
+dialog.p-live-welcome {
+ margin:auto;
+ padding:clamp(18px,4vw,32px);
+ width:min(30rem,calc(100% - 32px));
+ max-width:100%;
+ text-align:center;
+}
+dialog.p-live-welcome::backdrop {background:rgb(32 24 18 / .68);}
+.p-live-welcome h2 {margin:0 0 12px;}
+.p-live-welcome p {margin:0 0 18px;line-height:1.55;}
+.p-live-welcome .p-live-join {
+ display:block;
+ min-height:48px;
+ margin:0 auto 12px;
+ padding:8px 20px;
+ font-size:1.05rem;
+}
+
+#pairingDialog .p-active-board .p-bottom-dock .p-matrix-hold:disabled {
+ background:#e4e1da!important;
+ border-color:#c5c0b7!important;
+ color:#5f5c55!important;
+ box-shadow:none!important;
+ cursor:default;
+}
+
+html body #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated.p-live-decision > .p-controls {
+ display:flex!important;
+ justify-content:center!important;
+ align-items:center;
+ align-self:stretch;
+ width:100%;
+ padding-inline:0;
+}
+html body #pairingDialog .p-active-board .p-center .p-decision.p-validation-integrated.p-live-decision > .p-controls > button {
+ flex:0 1 auto!important;
+ width:auto!important;
+ max-width:100%;
+ margin-inline:0!important;
+}
+
+dialog.p-live-leave-dialog {
+ margin:auto;
+ width:min(30rem,calc(100% - 24px));
+ max-width:100%;
+ padding:clamp(16px,4vw,28px);
+ border:1px solid #c9b68f;
+ border-radius:12px;
+ background:#faf5e8;
+ color:#403527;
+ box-shadow:0 12px 36px #30241455;
+}
+dialog.p-live-leave-dialog::backdrop {background:rgb(32 24 18 / .68);}
+dialog.p-live-leave-dialog > h2 {margin:0 0 12px;}
+dialog.p-live-leave-dialog > ul {padding-inline-start:22px;}
+dialog.p-live-leave-dialog > .p-live-leave-actions {
+ display:flex;
+ justify-content:flex-end;
+ flex-wrap:wrap;
+ gap:8px;
+ margin-top:14px;
+}
+dialog.p-live-leave-dialog > .p-selection-message {margin-block:8px;}
