@@ -76,9 +76,15 @@ function close(){stop();if(inWorkspace()&&workspaceTab==='pairing')selectWorkspa
 function refresh(){const c=getContext(),workspace=inWorkspace();open.hidden=workspace||matrixMode||!pairingEnabled();open.disabled=!c;
  const wants=workspace&&workspaceTab==='pairing'&&pairingEnabled();
  if(!c){stop();if(wants){dlg.hidden=false;dlg.append(el('h2',TMTI18n.t("Appariement")),el('p',TMTI18n.t("Enregistre d’abord une rencontre dans le Résumé."),'muted'));}return;}
- if(workspace&&!wants){if(!dlg.hidden)stop();return;}
+ if(active?.liveRoom&&active.key===c.key&&workspace){
+  if(!wants){dlg.hidden=true;return;}
+  const reopening=dlg.hidden;
+  dlg.hidden=false;
+  updateAdvice(reopening);
+  return;
+ }
+ if(workspace&&!wants){if(!dlg.hidden||active)stop();return;}
  if(!workspace&&dlg.hidden)return;
- if(active?.liveRoom&&active.key===c.key)return;
  if(!active||c.key!==active.key||JSON.stringify([c.own.map(p=>p.id),c.away.map(p=>p.id)])!==JSON.stringify([active.own.map(p=>p.id),active.away.map(p=>p.id)])){stop();if(wants)launch();return;}
  active.own=c.own;active.away=c.away;updateAdvice();}
 function persist(){if(active.liveDemo)return true;try{write(active.key,{version:1,rosters:[active.own.map(p=>p.id),active.away.map(p=>p.id)],strategy:active.strategy,state:active.state,history:active.history});return true;}catch{active.storageError=TMTI18n.t("Stockage local indisponible : les décisions ne sont pas sauvegardées.");return false;}}
@@ -136,7 +142,10 @@ function select(side,i){if(matrixHolding)return;const s=active.state,mine=side==
  else if(s.phase==='offer'){const arr=mine?s.ours:s.theirs;const k=arr.indexOf(i);if(k>=0)arr.splice(k,1);else if(arr.length<2){arr.push(i);selected=true;}}
  else if(s.phase==='accept'){const k=mine?'x':'y';s[k]=s[k]===i?null:i;selected=s[k]===i;}
  clearSelectionToast();if(selected)notifySelection(side,i);persist();render(true);}
-function eligible(side,i){const s=active.state,mine=side==='own';if(!remaining(side).includes(i))return false;if(active.liveDemo&&(active.liveOwnLocked||active.liveRevealing||active.liveBusy||!active.liveSnapshot?.present||(s.phase==='accept'?mine:!mine)))return false;if(s.phase==='def')return true;if(s.phase==='offer')return i!==(mine?s.d:s.e)&&(active.liveDemo||(mine?s.ours:s.theirs).length<2||(mine?s.ours:s.theirs).includes(i));if(s.phase==='accept')return (mine?s.ours:s.theirs).includes(i);return false;}
+function liveChoicesAvailable(room){
+ return !!(room.liveServerReady&&room.liveSnapshot?.joined&&!room.liveConnectionIssue);
+}
+function eligible(side,i){const s=active.state,mine=side==='own';if(!remaining(side).includes(i))return false;if(active.liveDemo&&(active.liveOwnLocked||active.liveRevealing||active.liveBusy||!liveChoicesAvailable(active)||(s.phase==='accept'?mine:!mine)))return false;if(s.phase==='def')return true;if(s.phase==='offer')return i!==(mine?s.d:s.e)&&(active.liveDemo||(mine?s.ours:s.theirs).length<2||(mine?s.ours:s.theirs).includes(i));if(s.phase==='accept')return (mine?s.ours:s.theirs).includes(i);return false;}
 function isRecommended(side,i){const a=currentAdvice(),phase=active.state.phase;if(!a||phase==='done')return false;const source=phase==='accept'?'away':'own';return side===source&&(phase==='offer'?a[side]:(a.equivalentChoices||a[side]))?.includes(i);}
 // A11r2 — apply the completed advice to the existing card nodes. Do not rebuild
 // the board (or restart its layout fitter) merely to add a visual recommendation.
@@ -425,7 +434,7 @@ function confirmPairingAction(title,description,lines,actionLabel,onConfirm){
 }
 function confirmLiveLock(){
  const room=active,snapshot=room.liveSnapshot,credentials=room.liveRoom;
- if(!credentials||!snapshot?.present||room.liveBusy||room.liveOwnLocked||room.liveRevealing)return;
+ if(!credentials||!liveChoicesAvailable(room)||room.liveBusy||room.liveOwnLocked||room.liveRevealing)return;
  const phase=room.state.phase;
  const roster=phase==='accept'?room.away:room.own;
  const picks=snapshot.selected.slice();
@@ -437,15 +446,15 @@ function confirmLiveLock(){
   TMTI18n.t('Verrouiller mon choix'),
   ()=>{
    const next=room.liveSnapshot;
-   if(active===room&&room.liveRoom===credentials&&next?.present&&next.step===snapshot.step&&
+   if(active===room&&room.liveRoom===credentials&&liveChoicesAvailable(room)&&next?.step===snapshot.step&&
      !room.liveOwnLocked&&next.selected.length===picks.length&&picks.every((i,index)=>next.selected[index]===i)){
-    sendLiveAction('lock');
+    sendLiveAction('lock',picks);
    }
   }
  );
 }
 
-function confirmRound(){const s=active.state,add=PairingRules.resolve(active.n,s);const lines=add.map(([i,j])=>name(active.own[i])+TMTI18n.t(" contre ")+name(active.away[j])+' · '+(score(i,j)||TMTI18n.t('Estimation non renseignée')));const left=active.n-s.matches.length;const explanation=left===3?TMTI18n.t("Les deux attaquants refusés s’affrontent."):left===4?TMTI18n.t("Chaque attaquant refusé affronte le joueur adverse non proposé."):TMTI18n.t("Les attaquants refusés réintègrent le pool pour le cycle suivant.");clearSelectionToast();
+function confirmRound(){const s=active.state,add=PairingRules.resolve(active.n,s);const lines=add.map(([i,j])=>name(active.own[i])+TMTI18n.t(" contre ")+name(active.away[j])+' · '+(score(i,j)||TMTI18n.t('n.c.')));const left=active.n-s.matches.length;const explanation=left===3?TMTI18n.t("Les deux attaquants refusés s’affrontent."):left===4?TMTI18n.t("Chaque attaquant refusé affronte le joueur adverse non proposé."):TMTI18n.t("Les attaquants refusés réintègrent le pool pour le cycle suivant.");clearSelectionToast();
  confirmPairingAction(TMTI18n.t("Valider l’appariement ?"),explanation,lines,TMTI18n.t("Valider l’appariement"),()=>{
  if(!isOpen()||active.state!==s||!valid())return;
  const notifications=add.flatMap(([i,j])=>{const range=score(i,j),kind=bandKind(range);return kind?[{i,kind,confirmed:true,detail:name(active.away[j])+' · '+range+TMTI18n.t(" · Appariement validé")}]:[];});
@@ -453,7 +462,7 @@ function confirmRound(){const s=active.state,add=PairingRules.resolve(active.n,s
  });
 }
 function validate(){if(matrixHolding||!valid())return;clearSelectionToast();const s=active.state;if(s.phase==='accept'){confirmRound();return;}snapshot();delete s.truckNotice;delete s.basherNotice;s.phase=s.phase==='def'?'offer':'accept';persist();updateAdvice(true);}
-function results(){const s=active.state,box=el('details',null,'p-results');box.open=s.phase==='done';box.append(el('summary',s.matches.length+' / '+active.n+TMTI18n.t(" matchs validés")));let lo=0,hi=0,known=0;for(const [i,j] of s.matches){const v=score(i,j),index=labels.indexOf(v),row=el('div',null,'p-result');if(index>=0){lo+=estimateBounds[index][0];hi+=estimateBounds[index][1];known++;}const resultScore=el('span',v||'N.C.',(color(v)||'')+' p-result-score');if(!v){resultScore.title=TMTI18n.t(active.liveRoom?.guest?'Matrice indisponible':'Estimation non renseignée');resultScore.setAttribute('aria-label',resultScore.title);}row.append(el('span',name(active.own[i]),'p-result-own'),el('span','VS','p-result-versus'),el('span',name(active.away[j]),'p-result-away'),resultScore);box.append(row);}if(s.matches.length)box.append(el('p',known===s.matches.length?TMTI18n.t("Somme des fourchettes : ")+lo+'–'+hi+' / '+(20*active.n):TMTI18n.t("Total non calculable : estimation(s) manquante(s)."),'p-footnote'));return box;}
+function results(){const s=active.state,box=el('details',null,'p-results');box.open=s.phase==='done';box.append(el('summary',s.matches.length+' / '+active.n+TMTI18n.t(" matchs validés")));let lo=0,hi=0,known=0;for(const [i,j] of s.matches){const v=score(i,j),index=labels.indexOf(v),row=el('div',null,'p-result');if(index>=0){lo+=estimateBounds[index][0];hi+=estimateBounds[index][1];known++;}const resultScore=el('span',v||'…',(color(v)||'')+' p-result-score');if(!v){resultScore.title=TMTI18n.t(active.liveRoom?.guest?'Matrice indisponible':'Estimation non renseignée');resultScore.setAttribute('aria-label',resultScore.title);}row.append(el('span',name(active.own[i]),'p-result-own'),el('span','VS','p-result-versus'),el('span',name(active.away[j]),'p-result-away'),resultScore);box.append(row);}if(s.matches.length)box.append(el('p',known===s.matches.length?TMTI18n.t("Somme des fourchettes : ")+lo+'–'+hi+' / '+(20*active.n):TMTI18n.t("Total non calculable : estimation(s) manquante(s)."),'p-footnote'));return box;}
 function pairingHistory(open) {
  const {own,away,ownName,awayName,state,history,liveSnapshot,liveRoom}=active;
  const panel=el('details',null,'p-results p-pairing-history');
@@ -512,7 +521,7 @@ function pairingHistory(open) {
  panel.append(list);
  return panel;
 }
-function matrixPanel(){if(active.liveRoom?.guest){const panel=el('aside',null,'p-matrix-panel');panel.style.setProperty('display','none','important');return panel;}const panel=el('aside',null,'p-matrix-panel'),h=el('div',null,'p-matrix-heading');h.append(el('h3',TMTI18n.t("Matrice de l’équipe")),el('span',localDemo?TMTI18n.t("Démonstration · données locales"):online?TMTI18n.t("Synchronisation automatique"):TMTI18n.t("Hors ligne · données locales"),'p-sync'));panel.dataset.size=String(active.n);panel.style.setProperty('--matrix-rows',String(active.own.length+1));panel.append(h,el('p',active.ownName+' / '+active.awayName,'p-footnote'));const wrap=el('div',null,'p-matrix-wrap matrix-scroll'),tbl=el('table',null,'p-matrix');wrap.setAttribute('role','region');wrap.setAttribute('aria-label',TMTI18n.t("Matrice des estimations, adversaires en colonnes"));tbl.setAttribute('aria-label',TMTI18n.t("Matrice de l’équipe — estimations"));tbl.style.setProperty('--cols',active.away.length+1);const header=el('tr');header.append(el('th',''));const a=remaining('own'),b=remaining('away');for(let j=0;j<active.away.length;j++){const th=el('th');th.scope='col';th.append(livePreviewName(active.away[j],'away'));if(!b.includes(j))th.classList.add('p-paired');header.append(th)}const thead=el('thead');thead.append(header);tbl.append(thead);const body=el('tbody');for(let i=0;i<active.own.length;i++){const tr=el('tr'),th=el('th');th.scope='row';th.append(livePreviewName(active.own[i],'own'));if(!a.includes(i))th.classList.add('p-paired');tr.append(th);for(let j=0;j<active.away.length;j++){const v=score(i,j),needed=a.includes(i)&&b.includes(j),paired=active.state.matches.some(m=>m[0]===i&&m[1]===j);const td=el('td',v||'N.C.',color(v)|| (v?'legacy':'empty'));if(!needed)td.classList.add('p-paired');if(needed&&!labels.includes(v))td.classList.add('p-missing');markCaptainEstimate(td,active.m.id,active.own[i].id,active.away[j].id);if(paired){td.classList.add('p-confirmed');td.append(el('span','✓','p-matrix-check'))}td.title=name(active.own[i])+' / '+name(active.away[j])+': '+(v||TMTI18n.t('Estimation non renseignée'))+(v&&!labels.includes(v)?TMTI18n.t(" (ancienne fourchette)"):'');if(!v)td.setAttribute('aria-label',td.title);if(needed&&!paired)wireMissingEstimate(td,active.m,active.own[i],active.away[j]);tr.append(td)}body.append(tr)}tbl.append(body);wrap.append(tbl);panel.append(wrap);panel.append(el('p',TMTI18n.t("Contour rouge : estimation à actualiser. ✓ : match validé. Survole un pseudo pour lire sa liste d’armée, ou clique pour ouvrir la fiche."),'p-footnote'));return panel;}
+function matrixPanel(){if(active.liveRoom?.guest){const panel=el('aside',null,'p-matrix-panel');panel.style.setProperty('display','none','important');return panel;}const panel=el('aside',null,'p-matrix-panel'),h=el('div',null,'p-matrix-heading');h.append(el('h3',TMTI18n.t("Matrice de l’équipe")),el('span',localDemo?TMTI18n.t("Démonstration · données locales"):online?TMTI18n.t("Synchronisation automatique"):TMTI18n.t("Hors ligne · données locales"),'p-sync'));panel.dataset.size=String(active.n);panel.style.setProperty('--matrix-rows',String(active.own.length+1));panel.append(h,el('p',active.ownName+' / '+active.awayName,'p-footnote'));const wrap=el('div',null,'p-matrix-wrap matrix-scroll'),tbl=el('table',null,'p-matrix');wrap.setAttribute('role','region');wrap.setAttribute('aria-label',TMTI18n.t("Matrice des estimations, adversaires en colonnes"));tbl.setAttribute('aria-label',TMTI18n.t("Matrice de l’équipe — estimations"));tbl.style.setProperty('--cols',active.away.length+1);const header=el('tr');header.append(el('th',''));const a=remaining('own'),b=remaining('away');for(let j=0;j<active.away.length;j++){const th=el('th');th.scope='col';th.append(livePreviewName(active.away[j],'away'));if(!b.includes(j))th.classList.add('p-paired');header.append(th)}const thead=el('thead');thead.append(header);tbl.append(thead);const body=el('tbody');for(let i=0;i<active.own.length;i++){const tr=el('tr'),th=el('th');th.scope='row';th.append(livePreviewName(active.own[i],'own'));if(!a.includes(i))th.classList.add('p-paired');tr.append(th);for(let j=0;j<active.away.length;j++){const v=score(i,j),needed=a.includes(i)&&b.includes(j),paired=active.state.matches.some(m=>m[0]===i&&m[1]===j);const td=el('td',v||'…',color(v)|| (v?'legacy':'empty'));if(!needed)td.classList.add('p-paired');if(needed&&!labels.includes(v))td.classList.add('p-missing');markCaptainEstimate(td,active.m.id,active.own[i].id,active.away[j].id);if(paired){td.classList.add('p-confirmed');td.append(el('span','✓','p-matrix-check'))}td.title=name(active.own[i])+' / '+name(active.away[j])+': '+(v||TMTI18n.t('Estimation non renseignée'))+(v&&!labels.includes(v)?TMTI18n.t(" (ancienne fourchette)"):'');if(!v)td.setAttribute('aria-label',td.title);if(needed&&!paired)wireMissingEstimate(td,active.m,active.own[i],active.away[j]);tr.append(td)}body.append(tr)}tbl.append(body);wrap.append(tbl);panel.append(wrap);panel.append(el('p',TMTI18n.t("Contour rouge : estimation à actualiser. ✓ : match validé. Survole un pseudo pour lire sa liste d’armée, ou clique pour ouvrir la fiche."),'p-footnote'));return panel;}
 let layoutRequest=0;
 // R01 card captions: one responsive font for the entire board, including
 // factions not present in the current roster. No per-faction shrinking.
@@ -726,6 +735,25 @@ function matrixHoldButton(board){const b=button('',null,'p-matrix-hold');b.setAt
   b.disabled=true;
   b.setAttribute('aria-label',TMTI18n.t('Matrice indisponible'));
   b.querySelector('small').textContent=TMTI18n.t('Indisponible');
+  return b;
+ }
+ if(active.liveRoom){
+  const room=active;
+  const show=()=>{
+   const open=!!room.liveMatrixOpen;
+   board.classList.toggle('p-show-matrix',open);
+   b.setAttribute('aria-pressed',String(open));
+   b.setAttribute('aria-label',TMTI18n.t(open?'Masquer la matrice':'Afficher la matrice'));
+   b.querySelector('small').textContent=TMTI18n.t(open?'Fermer':'Afficher');
+   if(open)requestAnimationFrame(()=>{
+    if(!board.isConnected||!room.liveMatrixOpen)return;
+    positionMatrix(board);
+    const wrap=board.querySelector('.p-matrix-wrap');
+    if(wrap)fitMatrix(wrap);
+   });
+  };
+  b.addEventListener('click',()=>{room.liveMatrixOpen=!room.liveMatrixOpen;show();});
+  show();
   return b;
  }
  function show(){if(!phoneLayout()||!isOpen()||matrixHolding)return;matrixHolding=true;board.classList.add('p-show-matrix');b.setAttribute('aria-pressed','true');positionMatrix(board);requestAnimationFrame(()=>{const w=board.querySelector('.p-matrix-wrap');if(matrixHolding&&w)fitMatrix(w);});}
@@ -955,6 +983,58 @@ function ensureLivePreviewStyle(){
  document.head.append(style);
 }
 const liveStorageKey='tmt-preprod-live-room-v1';
+const liveRecoveryKey=id=>liveStorageKey+':resume:'+id;
+const liveRecentKey=size=>liveStorageKey+':recent:'+size;
+function rememberLiveRoom(room,expiresAt){
+ room.expiresAt=expiresAt??room.expiresAt;
+ const json=JSON.stringify(room);
+ try{sessionStorage.setItem(liveStorageKey,json);}catch{}
+ if(!room.expiresAt)return;
+ try{
+  localStorage.setItem(liveRecoveryKey(room.id),json);
+  localStorage.setItem(liveRecentKey(room.size??8),room.id);
+ }catch{}
+}
+function savedLiveRoom(id,size){
+ for(const [getStorage,key] of [[()=>localStorage,liveRecoveryKey(id)],[()=>sessionStorage,liveStorageKey]]){
+  try{
+   const storage=getStorage(),saved=JSON.parse(storage.getItem(key));
+   if(saved?.id!==id||(saved.size??8)!==size||!saved.token)continue;
+   if(saved.expiresAt&&Date.parse(saved.expiresAt)<=Date.now()){
+    storage.removeItem(key);
+    continue;
+   }
+   return saved;
+  }catch{}
+ }
+ return null;
+}
+function forgetLiveRoom(room){
+ if(!room)return;
+ for(const [getStorage,key] of [[()=>localStorage,liveRecoveryKey(room.id)],[()=>sessionStorage,liveStorageKey]]){
+  try{
+   const storage=getStorage(),saved=JSON.parse(storage.getItem(key));
+   if(saved?.id===room.id&&saved.token===room.token)storage.removeItem(key);
+  }catch{}
+ }
+}
+function recentLiveRoom(size){
+ try{
+  const id=localStorage.getItem(liveRecentKey(size));
+  return id?savedLiveRoom(id,size):null;
+ }catch{return null;}
+}
+function liveEntryAttempt(op,room){
+ if(!['create','join'].includes(op))return null;
+ const key=liveStorageKey+':attempt:'+(op==='create'?('create:'+room.n):('join:'+room.id));
+ const getStorage=()=>op==='join'?localStorage:sessionStorage;
+ let saved;
+ try{saved=JSON.parse(getStorage().getItem(key));}catch{}
+ if(saved?.invite===room.token&&saved?.until>Date.now())return {key,id:saved.id,getStorage};
+ const id=crypto.randomUUID();
+ try{getStorage().setItem(key,JSON.stringify({id,invite:room.token,until:Date.now()+120000}));}catch{}
+ return {key,id,getStorage};
+}
 function liveEntry(){
  const params=new URLSearchParams(location.hash.slice(1));
  return {id:params.get('live-room'),invite:params.get('live-invite')};
@@ -964,24 +1044,29 @@ function liveAddress(id,invite=null){
  if(invite)params.set('live-invite',invite);
  url.hash=params.toString();return url.href;
 }
-async function liveRequest(op,room=null,step=null,selection=null){
- const response=await fetch(TMTPreprod.base+'/rest/v1/rpc/tmt_live_room_test',{
+async function liveRequest(op,room=null,step=null,selection=null,attempt=null){
+ const response=await fetch(TMTPreprod.base+'/rest/v1/rpc/tmt_live_room_test_v2',{
   method:'POST',headers:{apikey:TMTPreprod.key,'Content-Type':'application/json'},
   signal:AbortSignal.timeout(9000),
-  body:JSON.stringify({op:offlineDemoSize===6&&['create','join'].includes(op)?op+'6':op,room_id:room?.id??null,credential:room?.token??null,expected_step:step,selection})
+  body:JSON.stringify({op:offlineDemoSize===6&&['create','join'].includes(op)?op+'6':op,room_id:room?.id??null,credential:room?.token??null,expected_step:step,selection,attempt})
  });
- if(!response.ok)throw Object.assign(Error('Live room request failed'),{server:true});
+ if(!response.ok){
+  const payload=await response.json().catch(()=>null);
+  const closed=payload?.message==='Invalid or expired room access';
+  throw Object.assign(Error('Live room request failed'),{server:true,closed});
+ }
  return response.json();
 }
 function liveDemoControls(bar){
  const state=active.state,actions=el('div',null,'p-controls'),status=el('p',null,'p-help');
  status.setAttribute('role','status');
- const message=active.liveError||(!active.liveSnapshot?.present?"En attente du capitaine adverse":
+ const message=active.liveError||(!active.liveSnapshot?.joined?"En attente du capitaine adverse":
   active.liveOwnLocked?"Choix verrouillé. En attente de la révélation.":
+  !active.liveSnapshot.present?"Adversaire déconnecté. Tu peux sélectionner et verrouiller ton choix.":
   active.liveAwayLocked?"Choix adverse verrouillé":state.phase==='accept'?"":"Sélectionne puis verrouille ton choix.");
  status.textContent=TMTI18n.t(message);
  const own=button(TMTI18n.t(active.liveOwnLocked?"Choix verrouillé":"Verrouiller mon choix"),confirmLiveLock,'primary');
- own.disabled=active.liveBusy||active.liveOwnLocked||active.liveRevealing||!active.liveSnapshot?.present||
+ own.disabled=active.liveBusy||active.liveOwnLocked||active.liveRevealing||!liveChoicesAvailable(active)||
   !(state.phase==='def'?state.d!=null:state.phase==='offer'?state.ours.length===2:state.y!=null);
  const hints=el('div',null,'p-decision-hints');
  if(!active.liveRoom?.guest)recommendationNote(hints,state.phase==='accept'?'away':'own');
@@ -990,7 +1075,7 @@ function liveDemoControls(bar){
   const preview=el('p',null,'p-live-cycle-preview');
   preview.append(el('strong',TMTI18n.t("Duel à confirmer")),document.createTextNode(' · '));
   preview.append(document.createTextNode(state.y==null?TMTI18n.t("Sélectionne un attaquant adverse."):
-   name(active.own[state.d])+TMTI18n.t(" contre ")+name(active.away[state.y])+' · '+(score(state.d,state.y)||TMTI18n.t('Estimation non renseignée'))));
+   name(active.own[state.d])+TMTI18n.t(" contre ")+name(active.away[state.y])+' · '+(score(state.d,state.y)||TMTI18n.t('n.c.'))));
   hints.append(preview);
  }
  bar.classList.add('p-validation-integrated','p-live-decision');
@@ -1004,7 +1089,7 @@ function selectLiveCard(i){
 }
 async function sendLiveAction(op,selection=null,feedbackCard=null){
  const room=active;
- if(!room?.liveRoom||room.liveBusy||room.liveRevealing||(op==='read'&&room.livePolling))return;
+ if(!room?.liveRoom||room.liveUnavailable||room.liveBusy||room.liveRevealing||(op==='read'&&room.livePolling))return;
  const polling=op==='read';
  const generation=room.liveGeneration??0,credentials=room.liveRoom;
  if(polling)room.livePolling=true;
@@ -1014,18 +1099,25 @@ async function sendLiveAction(op,selection=null,feedbackCard=null){
   if(polling)room.liveReadPromise=request;else room.liveWritePromise=request;
   const snapshot=await request;
   if(active!==room||room.liveRoom!==credentials||polling&&(room.liveBusy||(room.liveGeneration??0)!==generation))return;
-  if(op==='renew'&&snapshot.invite){
-   credentials.invite=snapshot.invite;delete snapshot.invite;
-   try{sessionStorage.setItem(liveStorageKey,JSON.stringify(credentials));}catch{}
+  const inviteChanged=credentials.seat===1&&snapshot.invite&&snapshot.invite!==credentials.invite;
+  if(inviteChanged){
+   credentials.invite=snapshot.invite;
+   rememberLiveRoom(credentials,snapshot.expiresAt);
   }
-  const changed=room.liveError||JSON.stringify(snapshot)!==JSON.stringify(room.liveSnapshot);
+  delete snapshot.invite;
+  const changed=inviteChanged||room.liveError||JSON.stringify(snapshot)!==JSON.stringify(room.liveSnapshot);
   room.liveError='';room.liveConnectionIssue=null;
   if(changed)await applyLiveSnapshot(room,snapshot);
   if(active===room&&room.liveRoom===credentials&&feedbackCard!=null&&snapshot.selected.includes(feedbackCard))notifySelection('own',feedbackCard);
  }catch(error){
   if(active===room&&room.liveRoom===credentials&&(!polling||(!room.liveBusy&&(room.liveGeneration??0)===generation))){
    room.liveConnectionIssue=error?.server?'error':'offline';
-   room.liveError="Connexion indisponible. Les choix sont en pause.";
+   room.liveUnavailable=!!error?.closed;
+   if(room.liveUnavailable){
+    clearInterval(room.liveTimer);
+    forgetLiveRoom(credentials);
+   }
+   room.liveError=room.liveUnavailable?"Cette salle a expiré ou cet accès a été remplacé. Reviens en mode local ou demande un nouveau lien.":"Connexion indisponible. Les choix sont en pause.";
    if(room.liveSnapshot)room.liveSnapshot={...room.liveSnapshot,present:false};
    render();
   }
@@ -1070,12 +1162,12 @@ async function animateLiveReveal(room,reveal){
 function liveHistoryKey(id){return liveStorageKey+':public:'+id;}
 function cacheLiveSnapshot(snapshot){
  // Only already revealed information can survive a reload offline.
- const {id,seat,size,step,phase,joined,defenders,offersA,offersB,matches,reveal,revealHistory}=snapshot;
+ const {id,seat,size,step,phase,joined,defenders,offersA,offersB,matches,reveal,revealHistory,selected,locked,otherLocked,otherPlaced}=snapshot;
  try{
   const key=liveHistoryKey(id),previous=JSON.parse(sessionStorage.getItem(key))??{};
   const history=previous.history??[];
   if(reveal&&history.at(-1)?.step!==step)history.push({step,reveal});
-  sessionStorage.setItem(key,JSON.stringify({id,seat,size,step,phase,joined,defenders,offersA,offersB,matches,history,revealHistory}));
+  sessionStorage.setItem(key,JSON.stringify({id,seat,size,step,phase,joined,defenders,offersA,offersB,matches,history,revealHistory,selected,locked,otherLocked,otherPlaced}));
  }catch{}
 }
 function attachLiveRoom(room,saved){
@@ -1091,7 +1183,7 @@ function showLiveCycleRecap(matches,notices){
  dialog.id='tmtLiveCycleRecap';dialog.setAttribute('aria-labelledby','tmtLiveCycleRecapTitle');
  const title=el('h2',TMTI18n.t("Récapitulatif du cycle"));title.id='tmtLiveCycleRecapTitle';
  const list=el('ul');
- for(const [i,j] of matches)list.append(el('li',name(active.own[i])+TMTI18n.t(" contre ")+name(active.away[j])+' · '+(score(i,j)||TMTI18n.t('Estimation non renseignée'))));
+ for(const [i,j] of matches)list.append(el('li',name(active.own[i])+TMTI18n.t(" contre ")+name(active.away[j])+' · '+(score(i,j)||TMTI18n.t('n.c.'))));
  dialog.append(title,list);
  for(const notice of notices)dialog.append(el('p',extremeTitle(notice.i,notice.kind,true),'p-selection-message '+(notice.kind==='basher'?'p-selection-basher':'p-selection-truck')));
  const actions=el('div',null,'p-live-leave-actions');
@@ -1110,8 +1202,13 @@ async function applyLiveSnapshot(room,next,cached=false){
  }
  if(active!==room||room.liveRoom!==credentials)return;
  const first=room.liveRoom.seat===1,def=next.defenders??[];
- if(!cached)cacheLiveSnapshot(next);
- room.liveSnapshot=next;room.liveRevealing=false;
+ if(!cached){
+  cacheLiveSnapshot(next);
+  if(next.expiresAt&&(!credentials.expiresAt||Date.parse(next.expiresAt)-Date.parse(credentials.expiresAt)>=60000)){
+   rememberLiveRoom(credentials,next.expiresAt);
+  }
+ }
+ room.liveSnapshot=next;room.liveServerReady=!cached;room.liveRevealing=false;
  room.liveOwnLocked=next.locked;room.liveAwayLocked=next.otherLocked;
  room.state={...fresh(),phase:next.phase,matches:first?next.matches:next.matches.map(([a,b])=>[b,a]),
   d:next.phase==='def'?next.selected[0]??null:def[first?0:1]??null,
@@ -1122,7 +1219,7 @@ async function applyLiveSnapshot(room,next,cached=false){
  const added=room.state.matches.slice(previousState.matches.length);
  if(added.length)room.liveShowRecap=true;
  updateAdvice(true);
- if(previousState.phase==='offer'&&next.phase==='accept')notifySelection('own',room.state.d);
+ if(isOpen()&&previousState.phase==='offer'&&next.phase==='accept')notifySelection('own',room.state.d);
  if(added.length){
   const forcedLow=(i,j)=>
    (i===previousState.d&&previousState.theirs.length===2&&previousState.theirs.every(k=>score(i,k)==='0-3'))||
@@ -1131,7 +1228,7 @@ async function applyLiveSnapshot(room,next,cached=false){
    const range=score(i,j),kind=bandKind(range);
    return kind&&(kind!=='truck'||forcedLow(i,j))?[{i,kind,confirmed:true,detail:name(room.away[j])+' · '+range+TMTI18n.t(" · Appariement validé")}]:[];
   });
-  if(prior&&!cached)showLiveCycleRecap(added,notices);
+  if(prior&&!cached&&isOpen())showLiveCycleRecap(added,notices);
  }
 }
 async function beginLiveRoom(op=null,credentials=null){
@@ -1139,7 +1236,8 @@ async function beginLiveRoom(op=null,credentials=null){
  room.liveWaiting=true;room.liveBusy=true;room.liveError='';render();
  const generation=room.liveGeneration??0;
  try{
-  const snapshot=await liveRequest(op??'read',credentials);
+  const attempt=liveEntryAttempt(op,{...credentials,n:room.n});
+  const snapshot=await liveRequest(op??'read',credentials,null,null,attempt?.id??null);
   if(active!==room||!room.liveWaiting||(room.liveGeneration??0)!==generation){
    if(snapshot.token)liveRequest('leave',{id:snapshot.id,token:snapshot.token}).catch(()=>{});
    return;
@@ -1147,7 +1245,10 @@ async function beginLiveRoom(op=null,credentials=null){
   if((snapshot.size??8)!==room.n)throw Error('Live demo format mismatch');
   const saved={id:snapshot.id,size:room.n,seat:snapshot.seat,token:snapshot.token??credentials?.token,invite:snapshot.invite??credentials?.invite,guest:snapshot.seat===2&&snapshot.guest!==false};
   attachLiveRoom(room,saved);
-  try{sessionStorage.setItem(liveStorageKey,JSON.stringify(saved));}catch{}
+  rememberLiveRoom(saved,snapshot.expiresAt);
+  delete snapshot.invite;
+  delete snapshot.token;
+  if(attempt)try{attempt.getStorage().removeItem(attempt.key);}catch{}
   history.replaceState(null,'',liveAddress(saved.id));
   await applyLiveSnapshot(room,snapshot);
   if(active===room)room.liveTimer=setInterval(()=>liveTick(room),2200);
@@ -1161,20 +1262,23 @@ function resumeLiveRoom(){
  const entry=liveEntry();
  if(!entry.id)return;
  active.liveWaiting=true;
- if(entry.invite){render();return;}
- try{
-  const saved=JSON.parse(sessionStorage.getItem(liveStorageKey));
-  if(saved?.id===entry.id&&(saved.size??8)===active.n){
-   const room=active,cached=JSON.parse(sessionStorage.getItem(liveHistoryKey(saved.id)));
+ const room=active,saved=savedLiveRoom(entry.id,room.n);
+ if(saved){
+  attachLiveRoom(room,saved);
+  room.state=fresh();
+  history.replaceState(null,'',liveAddress(saved.id));
+  try{
+   const cached=JSON.parse(sessionStorage.getItem(liveHistoryKey(saved.id)));
    if(cached&&(cached.size??8)===room.n){
-    attachLiveRoom(room,saved);
-    applyLiveSnapshot(room,{...cached,selected:[],locked:false,otherLocked:false,present:false},true);
-    sendLiveAction('read');
-    room.liveTimer=setInterval(()=>liveTick(room),2200);
-   }else beginLiveRoom(null,saved);
-   return;
-  }
- }catch{}
+    applyLiveSnapshot(room,{selected:[],locked:false,otherLocked:false,...cached,present:false},true);
+   }
+  }catch{}
+  sendLiveAction('read');
+  render();
+  room.liveTimer=setInterval(()=>liveTick(room),2200);
+  return;
+ }
+ if(entry.invite){render();return;}
  active.liveError="Ouvre le lien d’invitation dans cette fenêtre.";
  render();
 }
@@ -1206,20 +1310,50 @@ function disconnectLiveRoom(){
  }
  if(room.liveDemo)room.state=room.liveOriginal;
  Object.assign(room,{liveWaiting:false,liveRoom:null,liveBot:null,liveSnapshot:null,liveDemo:false,
-  liveBusy:false,livePolling:false,liveOwnLocked:false,liveAwayLocked:false,liveRevealing:false,liveShowRecap:null,liveConnectionIssue:null,liveError:''});
- try{sessionStorage.removeItem(liveStorageKey);}catch{}
+  liveBusy:false,livePolling:false,liveUnavailable:false,liveServerReady:false,liveMatrixOpen:false,liveOwnLocked:false,liveAwayLocked:false,liveRevealing:false,liveShowRecap:null,liveConnectionIssue:null,liveError:''});
  const address=new URL(location.href);address.hash='offline-demo='+offlineDemoSize;history.replaceState(null,'',address);
  if(credentials)Promise.allSettled([room.liveReadPromise,room.liveWritePromise]).then(()=>liveRequest('leave',credentials)).catch(()=>{});
  if(bot)liveRequest('leave',bot).catch(()=>{});
  updateAdvice(true);
 }
+function offerLiveRoomResume(room,saved){
+ if(document.getElementById('tmtLiveResume'))return;
+ const dialog=el('dialog',null,'p-live-leave-dialog');
+ dialog.id='tmtLiveResume';
+ const title=el('h2',TMTI18n.t('Reprendre l’appariement en direct ?'));
+ title.id='tmtLiveResumeTitle';
+ dialog.setAttribute('aria-labelledby',title.id);
+ const actions=el('div',null,'p-live-leave-actions');
+ actions.append(
+  button(TMTI18n.t('Annuler'),()=>dialog.close()),
+  button(TMTI18n.t('Créer une nouvelle salle'),()=>{
+   dialog.close();
+   if(active===room)beginLiveRoom('create');
+  }),
+  button(TMTI18n.t('Reprendre la salle'),()=>{
+   dialog.close();
+   if(active!==room)return;
+   history.replaceState(null,'',liveAddress(saved.id));
+   resumeLiveRoom();
+  },'primary')
+ );
+ dialog.append(title,actions);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.append(dialog);
+ dialog.showModal();
+}
 function livePreviewToggle(focus=false){
  const toggle=button('',()=>{
-  if(active.liveWaiting){confirmDisconnectLiveRoom(toggle);return;}
+  if(active.liveWaiting){
+   if(active.liveError&&!active.liveRoom&&!liveEntry().id)beginLiveRoom('create');
+   else confirmDisconnectLiveRoom(toggle);
+   return;
+  }
   if(active.liveBusy)return;
-  active.liveWaiting=true;
-  const entry=liveEntry();active.liveInviteOpen=!!entry.invite;
-  if(entry.invite)beginLiveRoom('join',{id:entry.id,token:entry.invite});
+  const entry=liveEntry();
+  if(entry.invite){beginLiveRoom('join',{id:entry.id,token:entry.invite});return;}
+  const recent=recentLiveRoom(active.n);
+  if(recent)offerLiveRoomResume(active,recent);
   else beginLiveRoom('create');
  });
  toggle.id=focus?'livePairingFocusToggle':'livePairingPreviewToggle';
@@ -1267,6 +1401,10 @@ function liveTick(room){
  tickLiveOpponent(room);
  sendLiveAction('read');
 }
+window.addEventListener('online',()=>{if(active?.liveRoom)liveTick(active);});
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&active?.liveRoom)liveTick(active);
+});
 function liveTeamConnection(){
  const present=!!active.liveSnapshot?.present,wrap=el('span',null,'p-live-team-status');
  const state=active.liveConnectionIssue||(present?'ready':active.liveSnapshot?.joined?'offline':'waiting');
@@ -1311,6 +1449,28 @@ function showLiveInvitationWelcome(room,entry){
  join.autofocus=true;
  const later=button(TMTI18n.t("Plus tard"),()=>dialog.close());
  dialog.append(title,intro,join,later);
+ if(matchMedia('(pointer:coarse)').matches){
+  const help=el('details',null,'p-live-external-browser');
+  const status=el('p',null,'p-footnote');
+  status.setAttribute('role','status');
+  const copy=button(TMTI18n.t('Copier le lien'),async()=>{
+   try{
+    await navigator.clipboard.writeText(location.href);
+    status.textContent=TMTI18n.t('Lien copié');
+   }catch{
+    link.hidden=false;
+    link.focus();
+    link.select();
+   }
+  });
+  const link=el('input');
+  link.type='url';link.readOnly=true;link.value=location.href;link.hidden=true;
+  link.setAttribute('aria-label',TMTI18n.t('Lien d’invitation'));
+  help.append(el('summary',TMTI18n.t('Ouvrir dans un navigateur')),
+   el('p',TMTI18n.t('Depuis Discord ou une autre application, utilise « Ouvrir dans le navigateur » dans son menu. Tu peux aussi copier ce lien et le coller dans Safari, Chrome ou ton navigateur habituel.')),
+   copy,link,status);
+  dialog.append(help);
+ }
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  document.body.append(dialog);
  dialog.showModal();
@@ -1342,7 +1502,7 @@ function livePreviewLobby(){
   actions.append(renew);panel.append(label,actions);
  }else if(active.liveBusy){
   panel.append(el('span',TMTI18n.t("Connexion à la salle…"),'muted'));
- }else if(!active.liveRoom&&entry.invite&&!active.liveError){
+ }else if(!active.liveRoom&&entry.invite){
   panel.classList.add('p-live-join-panel');
   const room=active;
   queueMicrotask(()=>{if(active===room&&panel.isConnected)showLiveInvitationWelcome(room,entry);});
@@ -1417,8 +1577,8 @@ const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('
 
  ensureCenteredPoolStyle();
  if(active.liveDemo)ensureLivePreviewStyle();
- const board=el('div',null,'p-board');board.dataset.size=String(n);board.style.setProperty('--board-roster-count',String(n));dlg.append(board);
- if(showLive&&s.phase!=='done')board.append(livePreviewToggle(true));
+ const board=el('div',null,'p-board');board.classList.toggle('p-live-editable-matrix',!!active.liveRoom&&!active.liveRoom.guest);board.dataset.size=String(n);board.style.setProperty('--board-roster-count',String(n));dlg.append(board);
+ if(showLive&&focused&&s.phase!=='done')board.append(livePreviewToggle(true));
  if(s.phase!=='done'){
    board.classList.add('p-active-board');if(active.hintHeight)board.style.setProperty('--advice-reserve',active.hintHeight+'px');if(previousCardWidth)board.style.setProperty('--card-width',previousCardWidth);if(previousPhoneCard)board.style.setProperty('--phone-card',previousPhoneCard);
    const layout=el('div',null,'p-layout'),center=el('div',null,'p-center');

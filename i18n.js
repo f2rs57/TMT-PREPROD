@@ -22,6 +22,89 @@ Object.assign(catalogue,{"Vérification de la session existante…": ["Checking 
 const supported=Object.keys(languages),isolatedPreview=(location.pathname.endsWith('/pairing-preview.html')&&window.TMTPreviewFixture)||location.pathname.endsWith('/strategy-preview.html'),storageKey=isolatedPreview?null:(TMTPreprod.prefix+'ui-language');
 let stored=null,resume={};if(isolatedPreview){stored=new URLSearchParams(location.search).get('lang');}else{try{stored=localStorage.getItem(storageKey);}catch{}try{stored=stored||sessionStorage.getItem(storageKey);resume=JSON.parse(sessionStorage.getItem((TMTPreprod.prefix+'language-resume'))||'{}');sessionStorage.removeItem((TMTPreprod.prefix+'language-resume'));}catch{}}
 const lang=supported.includes(stored)?stored:'en',idx=supported.indexOf(lang)-1;
+Object.assign(catalogue,{
+  "Bienvenue sur TMT": [
+    "Welcome to TMT",
+    "Willkommen bei TMT",
+    "Benvenuto su TMT",
+    "Te damos la bienvenida a TMT",
+    "Witaj w TMT"
+  ],
+  "Rejoindre la salle": [
+    "Join the room",
+    "Raum betreten",
+    "Entra nella stanza",
+    "Unirse a la sala",
+    "Dołącz do pokoju"
+  ],
+  "TMT est l’assistant d’appariement par équipes du Neuvième Âge. En direct, chaque capitaine place puis verrouille ses cartes. Les choix sont révélés lorsque les deux équipes ont validé.": [
+    "TMT helps teams pair their players in The Ninth Age. In live pairing, each captain places and locks their cards. Choices are revealed once both teams have locked theirs.",
+    "TMT hilft Teams bei den Spielerpaarungen in The Ninth Age. Bei Live-Paarungen legt jeder Kapitän seine Karten aus und bestätigt sie. Die Auswahl wird aufgedeckt, sobald beide Teams bestätigt haben.",
+    "TMT aiuta le squadre ad abbinare i giocatori in The Ninth Age. Negli abbinamenti in diretta, ogni capitano posiziona e blocca le proprie carte. Le scelte vengono rivelate quando entrambe le squadre le hanno bloccate.",
+    "TMT ayuda a los equipos a emparejar a sus jugadores en The Ninth Age. En directo, cada capitán coloca y bloquea sus cartas. Las elecciones se revelan cuando ambos equipos las han bloqueado.",
+    "TMT pomaga drużynom w dobieraniu graczy w pary w The Ninth Age. Podczas parowania na żywo każdy kapitan wykłada i blokuje swoje karty. Wybory są ujawniane, gdy obie drużyny je zatwierdzą."
+  ]
+});
+Object.assign(catalogue,{
+  "Appariement en direct": [
+    "Live pairing",
+    "Live-Paarung",
+    "Abbinamento in diretta",
+    "Emparejamiento en directo",
+    "Parowanie na żywo"
+  ],
+  "Ouvrir dans un navigateur": [
+    "Open in a browser",
+    "Im Browser öffnen",
+    "Apri nel browser",
+    "Abrir en un navegador",
+    "Otwórz w przeglądarce"
+  ],
+  "Depuis Discord ou une autre application, utilise « Ouvrir dans le navigateur » dans son menu. Tu peux aussi copier ce lien et le coller dans Safari, Chrome ou ton navigateur habituel.": [
+    "In Discord or another app, choose Open in Browser from the app menu. You can also copy this link and paste it into Safari, Chrome, or your usual browser.",
+    "Wähle in Discord oder einer anderen App im Menü „Im Browser öffnen“. Alternativ kannst du den Link kopieren und in Safari, Chrome oder deinen üblichen Browser einfügen.",
+    "In Discord o in un’altra app, scegli «Apri nel browser» dal menu. Puoi anche copiare il link e incollarlo in Safari, Chrome o nel tuo browser abituale.",
+    "En Discord u otra aplicación, selecciona «Abrir en el navegador» en el menú. También puedes copiar el enlace y pegarlo en Safari, Chrome o tu navegador habitual.",
+    "W Discordzie lub innej aplikacji wybierz z menu „Otwórz w przeglądarce”. Możesz też skopiować link i wkleić go w Safari, Chrome lub w swojej przeglądarce."
+  ]
+});
+Object.assign(catalogue,{
+  "Reprendre l’appariement en direct ?": [
+    "Resume live pairing?",
+    "Live-Paarung fortsetzen?",
+    "Riprendere gli abbinamenti in diretta?",
+    "¿Reanudar el emparejamiento en directo?",
+    "Wznowić parowanie na żywo?"
+  ],
+  "Reprendre la salle": [
+    "Resume the room",
+    "Zum Raum zurückkehren",
+    "Rientra nella stanza",
+    "Volver a la sala",
+    "Wróć do pokoju"
+  ],
+  "Créer une nouvelle salle": [
+    "Create a new room",
+    "Neuen Raum erstellen",
+    "Crea una nuova stanza",
+    "Crear una nueva sala",
+    "Utwórz nowy pokój"
+  ],
+  "Adversaire déconnecté. Tu peux sélectionner et verrouiller ton choix.": [
+    "Opponent disconnected. You can still select and lock your choice.",
+    "Gegner offline. Du kannst weiterhin auswählen und bestätigen.",
+    "Avversario disconnesso. Puoi comunque selezionare e bloccare la tua scelta.",
+    "Rival desconectado. Puedes seleccionar y bloquear tu elección.",
+    "Przeciwnik jest offline. Nadal możesz wybrać i zablokować swój wybór."
+  ],
+  "Cette salle a expiré ou cet accès a été remplacé. Reviens en mode local ou demande un nouveau lien.": [
+    "This room has expired or your access has been replaced. Return to local mode or ask for a new link.",
+    "Dieser Raum ist abgelaufen oder dein Zugang wurde ersetzt. Kehre zum lokalen Modus zurück oder bitte um einen neuen Link.",
+    "La stanza è scaduta o il tuo accesso è stato sostituito. Torna alla modalità locale o chiedi un nuovo link.",
+    "Esta sala ha caducado o tu acceso ha sido sustituido. Vuelve al modo local o pide un nuevo enlace.",
+    "Pokój wygasł lub Twój dostęp został zastąpiony. Wróć do trybu lokalnego albo poproś o nowy link."
+  ]
+});
 const t=s=>typeof s==='string'&&idx>=0&&Object.hasOwn(catalogue,s)?catalogue[s][idx]:s;
 const scenario=s=>Object.hasOwn(scenarios,s)?s:Object.entries(scenarios).find(([,names])=>names.includes(s))?.[0]??s;
 const locale={fr:'fr-FR',en:'en-GB',de:'de-DE',it:'it-IT',es:'es-ES',pl:'pl-PL'}[lang];

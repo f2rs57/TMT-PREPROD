@@ -3651,3 +3651,12 @@ dialog.p-live-leave-dialog > .p-live-leave-actions {
  margin-top:14px;
 }
 dialog.p-live-leave-dialog > .p-selection-message {margin-block:8px;}
+
+#pairingDialog .p-active-board.p-live-editable-matrix.p-show-matrix .p-layout > .p-matrix-panel {
+ pointer-events:auto!important;
+}
+
+.p-live-welcome > .p-live-external-browser {margin-top:14px;}
+.p-live-external-browser > summary {cursor:pointer;}
+.p-live-external-browser > p {margin-block:8px;}
+.p-live-external-browser > input {width:100%;margin-top:8px;}
