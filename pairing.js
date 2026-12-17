@@ -720,15 +720,21 @@ function ensureLivePresenceStyle(){
  #pairingDialog .p-live-invitation-menu summary::-webkit-details-marker{display:none;}
  #pairingDialog .p-live-invitation-menu summary::after{content:'';width:5px;height:5px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:translateY(-1px) rotate(45deg);}
  #pairingDialog .p-live-invitation-menu[open] summary::after{transform:translateY(1px) rotate(225deg);}
- #pairingDialog .p-live-invitation-panel{position:absolute;z-index:65;inset-inline-end:0;top:calc(100% + 5px);
-  width:min(340px,calc(100vw - 32px));box-sizing:border-box;padding:10px;border:1px solid #c9b68f;border-radius:6px;
+ #pairingDialog .p-live-invitation-panel{position:absolute;z-index:65;inset-inline-end:0;top:calc(100% + 10px);
+  width:min(480px,calc(100vw - 32px));box-sizing:border-box;padding:10px;border:1px solid #c9b68f;border-radius:6px;
   background:#faf5e8;color:#403527;box-shadow:0 6px 16px #43331f30;}
  #pairingDialog .p-live-invitation-actions{display:flex;align-items:center;gap:8px;margin-top:6px;min-width:0;}
  #pairingDialog .p-live-invite-link{display:block;flex:1;min-width:0;padding:5px 7px;border:1px solid #d5c7aa;border-radius:4px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#664923;background:#fffaf0;}
  #pairingDialog .p-live-invitation-actions button{flex:none;padding:5px 7px;}
- #pairingDialog .p-live-invitation-footer{display:flex;justify-content:flex-end;margin-top:6px;}
- #pairingDialog .p-live-invitation-footer button{font-size:.875em;padding:4px 7px;}
+ #pairingDialog .p-live-invitation-actions button{white-space:nowrap;}
+ #pairingDialog .p-live-invitation-panel.p-live-join-panel{width:max-content;max-width:calc(100vw - 32px);}
+ #pairingDialog .p-live-join{animation:p-live-join-glow 1.8s ease-in-out infinite;}
+ @keyframes p-live-join-glow{50%{box-shadow:0 0 0 2px #c39b45,0 0 12px #d6ae5a9c;}}
+ #pairingDialog .p-live-toggle[data-waiting=true] .p-live-diamond{animation:p-live-wait-spin 1.6s ease-in-out infinite;}
+ @keyframes p-live-wait-spin{from{transform:perspective(45px) rotateY(0deg) rotateZ(45deg);}to{transform:perspective(45px) rotateY(360deg) rotateZ(45deg);}}
+ @media(prefers-reduced-motion:reduce){#pairingDialog :is(.p-live-join,.p-live-toggle[data-waiting=true] .p-live-diamond){animation:none;}}
+ @media(min-width:851px){#pairingDialog .p-live-invitation-menu{position:relative;}}
  #pairingDialog .p-live-cycle-preview{margin:0;line-height:1.25;overflow-wrap:anywhere;}
  #pairingDialog .p-live-decision .p-help:empty{display:none!important;}
  @media(min-width:1024px) and (max-height:780px){
@@ -1080,6 +1086,7 @@ function livePreviewToggle(focus=false){
  toggle.setAttribute('role','switch');
  toggle.setAttribute('aria-checked',String(!!active.liveWaiting));
  toggle.dataset.connected=String(!!active.liveSnapshot?.present);
+ toggle.dataset.waiting=String(!!active.liveWaiting&&!active.liveSnapshot?.present&&!active.liveError);
  toggle.setAttribute('aria-controls','livePairingPreviewLobby');
  return toggle;
 }
@@ -1164,15 +1171,15 @@ function livePreviewLobby(){
   });
   const label=el('strong',TMTI18n.t("Lien d’invitation"));
   const actions=el('div',null,'p-live-invitation-actions');actions.append(link,copy);
-  const footer=el('div',null,'p-live-invitation-footer');
   const renew=button(TMTI18n.t("Renouveler le lien"),()=>sendLiveAction('renew'));
   renew.disabled=!!active.liveBusy||!!active.liveBotStarting;
   renew.title=TMTI18n.t("Le lien précédent sera désactivé.");
-  footer.append(renew);panel.append(label,actions,footer);
+  actions.append(renew);panel.append(label,actions);
  }else if(active.liveBusy){
   panel.append(el('span',TMTI18n.t("Connexion à la salle…"),'muted'));
  }else if(!active.liveRoom&&entry.invite&&!active.liveError){
-  panel.append(button(TMTI18n.t("Rejoindre la salle"),()=>beginLiveRoom('join',{id:entry.id,token:entry.invite}),'primary'));
+  panel.classList.add('p-live-join-panel');
+  panel.append(button(TMTI18n.t("Rejoindre la salle"),()=>beginLiveRoom('join',{id:entry.id,token:entry.invite}),'primary p-live-join'));
  }
  if(active.liveError)panel.append(el('p',TMTI18n.t(active.liveError),'warning'));
  lobby.hidden=!panel.childElementCount;
