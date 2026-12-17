@@ -10,7 +10,7 @@ async function checkProfileAxis(browser){
  try{
   const read=file=>fs.readFileSync(path.join(ROOT,file),'utf8'),html=read('index.html');
   const css=Array.from(html.matchAll(/<link[^>]*href="([\w-]+\.css)/g),m=>read(m[1])).join('\n');
-  await page.setContent('<!doctype html><style>'+css+'</style><main>'+html.match(/<header>[\s\S]*?<\/header>/)[0]+'</main>');
+  await page.setContent('<!doctype html><style>'+css+'</style><main>'+html.match(/<header\b[^>]*>[\s\S]*?<\/header>/)[0]+'</main>');
   for(const width of [1440,1024]){
    await page.setViewportSize({width,height:900});
    for(const role of ['Admin','Capitaine','Joueur']){
