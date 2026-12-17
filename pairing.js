@@ -219,20 +219,18 @@ function liveBack(poolCard=false){
 }
 function pool(side){
  const box=el('div',null,'p-pool '+side),available=remaining(side),s=active.state;
- const cards=el('div',null,'p-cards');
- if(active.liveDemo){
-  cards.classList.add('p-live-pool');
+ const cards=el('div',null,'p-cards p-centered-pool'),mine=side==='own';
+ if(active.liveDemo&&!mine){
   const reserve=s.phase==='def'?0:s.phase==='offer'?1:3;
-  const staged=s.phase==='def'?(s.d==null?[]:[s.d]):s.phase==='offer'?[s.d,...s.ours]:[s.d,...s.ours];
-  if(side==='away'){
-   const pending=active.liveAwayLocked?(s.phase==='def'?1:s.phase==='offer'?2:0):0;
-   for(let i=0;i<available.length-reserve-pending;i++)cards.append(liveBack(true));
-  }else{
-   for(const i of available.filter(i=>!staged.includes(i)))cards.append(card(side,i));
-  }
- }else for(const i of available)cards.append(card(side,i));
- cards.dataset.count=active.liveDemo?active.n:available.length;
- cards.style.setProperty("--pool-count",String(active.liveDemo?active.n:available.length));
+  const pending=active.liveAwayLocked?(s.phase==='def'?1:s.phase==='offer'?2:0):0;
+  for(let i=0;i<available.length-reserve-pending;i++)cards.append(liveBack(true));
+ }else{
+  const defender=mine?s.d:s.e,offers=mine?s.ours:s.theirs;
+  const staged=s.phase==='def'?[defender]:[defender,...offers];
+  for(const i of available)if(!staged.includes(i))cards.append(card(side,i));
+ }
+ cards.dataset.count=active.n;
+ cards.style.setProperty("--pool-count",String(active.n));
  box.append(cards);return box;
 }
 function lane(attackSide) {
@@ -626,17 +624,24 @@ function livePreviewName(player){
  wrap.append(node,icon);
  return wrap;
 }
+function ensureCenteredPoolStyle(){
+ if(document.getElementById('tmtCenteredPoolStyle'))return;
+ const style=el('style');style.id='tmtCenteredPoolStyle';
+ style.textContent=`
+ #pairingDialog .p-pool .p-cards.p-centered-pool{
+  display:flex!important;justify-content:center;align-content:center;
+  flex-wrap:wrap;width:100%;margin-inline:auto;
+ }
+ #pairingDialog .p-pool .p-centered-pool .p-card{
+  flex:0 0 var(--card-width,52px);width:var(--card-width,52px);
+ }
+`;
+ document.head.append(style);
+}
 function ensureLivePreviewStyle(){
  if(document.getElementById('tmtLiveCardStyle'))return;
  const style=el('style');style.id='tmtLiveCardStyle';
  style.textContent=`
- #pairingDialog .p-pool .p-cards.p-live-pool{
-  display:flex!important;justify-content:center;align-content:center;
-  flex-wrap:wrap;width:100%;margin-inline:auto;
- }
- #pairingDialog .p-pool .p-live-pool .p-card{
-  flex:0 0 var(--card-width,52px);width:var(--card-width,52px);
- }
  #pairingDialog .p-live-back{
   opacity:1!important;pointer-events:none;border:1px solid #ad8068;
   background:radial-gradient(ellipse at 50% 46%,#bc84694d,transparent 58%),
@@ -771,6 +776,7 @@ const s=active.state,n=active.n,scroll=dlg.scrollTop,oldWrap=dlg.querySelector('
  if(localDemo&&!offlineDemoSize&&!adminPreviewRequested&&!livePreviewSpectator()){const guide=el('details',null,'demo-guide p-demo-guide');guide.open=!!guideOpen;guide.append(el('summary',TMTI18n.t("Exemple guidé · Choisir les attaquants")));guide.append(el('p',TMTI18n.t("Charge l’exemple guidé dans Estimations, ou renseigne A1 avec les six valeurs suivantes (dans l’ordre de la liste adverse) : 7-9, 7-9, 14-16, 10, 14-16, 14-16.")));const ol=el('ol');for(const line of [TMTI18n.t("Choisis l’une des trois stratégies. A4 doit être recommandé comme défenseur."),TMTI18n.t("Défenseurs : A4 (Team Alpha) et B2 (Team Beta). Valide."),TMTI18n.t("Attaquants Team Alpha : A5 et A6. Attaquants Team Beta : B1 et B5. Valide."),TMTI18n.t("Retenir B1 contre A4 (0-3) et indiquer que Team Beta retient A6. Compare les deux estimations avant de valider.")])ol.append(el('li',line));guide.append(ol,el('small',TMTI18n.t("Scénario fictif calculé par le moteur, pas une recommandation forcée. Si les estimations ou choix changent, le résultat peut changer.")));dlg.append(guide);}
 
 
+ ensureCenteredPoolStyle();
  if(active.liveDemo)ensureLivePreviewStyle();
  const board=el('div',null,'p-board');board.dataset.size=String(n);dlg.append(board);
  if(s.phase!=='done'){
