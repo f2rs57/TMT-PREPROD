@@ -541,6 +541,25 @@ const TMTAdminMfa=(()=>{
  const b=()=>backupWords[TMTI18n.lang]||backupWords.en;
  const primaryPrefix='TMT PREPROD ',backupPrefix='TMT PREPROD secours ';
  const pendingPrefix=mode=>mode==='backup'?backupPrefix:primaryPrefix;
+ const revokeWords={
+  fr:['Révoquer le secours','Révoquer le facteur de secours ?','Saisis le code du facteur principal. Seul le facteur de secours sera révoqué.','Facteur de secours révoqué. Tu peux configurer KeePassXC.'],
+  en:['Revoke backup','Revoke the backup factor?','Enter the code from your primary authenticator. Only the backup factor will be revoked.','Backup factor revoked. You can now set up KeePassXC.'],
+  de:['Backup widerrufen','Backup-Faktor widerrufen?','Gib den Code des primären Authenticators ein. Nur der Backup-Faktor wird widerrufen.','Backup-Faktor widerrufen. Du kannst jetzt KeePassXC einrichten.'],
+  it:['Revoca riserva','Revocare il fattore di riserva?','Inserisci il codice dell’autenticatore principale. Verrà revocato solo il fattore di riserva.','Fattore di riserva revocato. Ora puoi configurare KeePassXC.'],
+  es:['Revocar respaldo','¿Revocar el factor de respaldo?','Introduce el código del autenticador principal. Solo se revocará el factor de respaldo.','Factor de respaldo revocado. Ya puedes configurar KeePassXC.'],
+  pl:['Usuń zapasowy składnik','Usunąć zapasowy składnik?','Wpisz kod z głównego uwierzytelniacza. Usunięty zostanie tylko składnik zapasowy.','Zapasowy składnik usunięty. Możesz skonfigurować KeePassXC.']
+ };
+ const rw=()=>revokeWords[TMTI18n.lang]||revokeWords.en;
+ function backupPair(user){
+  if(!Array.isArray(user?.factors))return null;
+  const verified=user.factors.filter(f=>f.status==='verified');
+  if(verified.length!==2||verified.some(f=>f.factor_type!=='totp'||!uuid(f.id)))return null;
+  const backup=verified.filter(f=>f.friendly_name?.startsWith(backupPrefix));
+  const primary=verified.filter(f=>f.friendly_name?.startsWith(primaryPrefix)&&!f.friendly_name.startsWith(backupPrefix));
+  return backup.length===1&&primary.length===1&&backup[0].id!==primary[0].id?{primary:primary[0],backup:backup[0]}:null;
+ }
+ function samePair(a,b){return !!(a&&b&&a.primary.id===b.primary.id&&a.backup.id===b.backup.id);}
+
  function qrImage(value){
   if(typeof value!=='string'||value.length>2000000)return null;
   try{
@@ -565,7 +584,7 @@ const TMTAdminMfa=(()=>{
  function claims(t){try{const p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(p.padEnd(Math.ceil(p.length/4)*4,'=')));}catch{return {};}}
  const isAal2=(t,id,fresh=true)=>{const c=claims(t);return c.aal==='aal2'&&c.sub===id&&c.iss===BASE+'/auth/v1'&&Number.isFinite(c.exp)&&(!fresh||c.exp>Date.now()/1000);};
  const call=(j,path,body)=>request('/auth/v1/'+path,{method:body===undefined?'GET':'POST',body,token:j.access_token});
- async function prepare(j,mode='login'){
+ async function prepare(j,mode='login',expected=null){
   if(localDemo||!prodHost()||!navigator.onLine||!j?.access_token||!uuid(j?.user?.id))throw fail();
   if(j.user.is_anonymous===true){if(mode==='login')return {skip:true};throw fail();}
   const admin=await request('/rest/v1/rpc/t9a_is_admin',{method:'POST',body:{},token:j.access_token});
@@ -579,6 +598,12 @@ const TMTAdminMfa=(()=>{
   const all=user.factors||[],verified=all.filter(f=>f.status==='verified');
   const factors=verified.filter(f=>f.factor_type==='totp'&&uuid(f.id));
   if(verified.length&&!factors.length)throw fail();
+  if(mode==='revoke'){
+   const pair=backupPair(user);
+   if(!samePair(pair,expected))throw fail();
+   return {skip:false,factors:[pair.primary],pending:[]};
+  }
+
   if(mode!=='login'){
    if(factors.length>=2)throw Error(b()[5]);
    if(factors.length!==1||verified.length!==1)throw fail();
@@ -608,9 +633,21 @@ const TMTAdminMfa=(()=>{
   if(user?.id!==j.user.id||user.is_anonymous===true||!Array.isArray(user.factors)||!user.factors.some(f=>f.id===id&&f.status==='verified'&&f.factor_type==='totp'))throw fail();
   return {...v,user};
  }
- async function complete(j,mode='login'){
-  const p=await prepare(j,mode);if(p.skip)return j;
-  const backup=mode==='backup',reauth=mode==='reauth';
+ async function revoke(j,expected){
+  if(!isAal2(j.access_token,j.user.id))throw fail();
+  const user=await call(j,'user');
+  const pair=backupPair(user);
+  if(user?.id!==j.user.id||!samePair(pair,expected))throw fail();
+  await request('/auth/v1/factors/'+pair.backup.id,{method:'DELETE',token:j.access_token});
+  const updated=await call(j,'user');
+  if(updated?.id!==j.user.id||!Array.isArray(updated.factors)||
+     updated.factors.some(f=>f.id===pair.backup.id)||
+     !updated.factors.some(f=>f.id===pair.primary.id&&f.status==='verified'&&f.factor_type==='totp'))throw fail();
+  return {...j,user:updated};
+ }
+ async function complete(j,mode='login',expected=null){
+  const p=await prepare(j,mode,expected);if(p.skip)return j;
+  const backup=mode==='backup',reauth=mode==='reauth',revoking=mode==='revoke';
   const l=w(),help=h(),prior=document.activeElement,dialog=document.createElement('dialog'),title=document.createElement('h2'),description=document.createElement('p'),setup=document.createElement('button'),form=document.createElement('form'),label=document.createElement('label'),code=document.createElement('input'),submit=document.createElement('button'),cancel=document.createElement('button'),status=document.createElement('p'),factorLabel=document.createElement('label'),factor=document.createElement('select'),qr=document.createElement('img'),secret=document.createElement('p'),manual=document.createElement('button'),copy=document.createElement('button'),copyRow=document.createElement('div'),mobileHelp=document.createElement('p'),scan=document.createElement('div'),warning=document.createElement('p'),row=document.createElement('div'),actions=document.createElement('div'),pending=document.createElement('p');
   dialog.id='tmtAdminMfa';dialog.setAttribute('aria-labelledby','tmtAdminMfaTitle');
   // Same viewport-offset compensation as TMT's guide and pairing popovers.
@@ -633,7 +670,7 @@ const TMTAdminMfa=(()=>{
   function schedulePlace(){if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{frame=0;place();});}
   const focusControl=control=>{try{control.focus({preventScroll:true});}catch{control.focus();}place();schedulePlace();};
   const observer=new ResizeObserver(schedulePlace);
-  title.id='tmtAdminMfaTitle';title.textContent=backup?b()[2]:reauth?b()[1]:l[0];description.className='mfa-description';description.textContent=backup?b()[3]:p.factors.length?help[6]:help[0];setup.type='button';setup.className='primary';setup.textContent=backup?b()[4]:p.pending.length?help[3]:l[7];setup.hidden=!!p.factors.length;
+  title.id='tmtAdminMfaTitle';title.textContent=revoking?rw()[1]:backup?b()[2]:reauth?b()[1]:l[0];description.className='mfa-description';description.textContent=revoking?rw()[2]:backup?b()[3]:p.factors.length?help[6]:help[0];setup.type='button';setup.className='primary';setup.textContent=backup?b()[4]:p.pending.length?help[3]:l[7];setup.hidden=!!p.factors.length;
   pending.className='mfa-pending';pending.textContent=backup?b()[10]:help[4];pending.hidden=!!p.factors.length||!p.pending.length;
   factorLabel.textContent=l[8];factor.id='tmtMfaFactor';factorLabel.htmlFor=factor.id;factorLabel.hidden=factor.hidden=p.factors.length<2;
   for(const [i,f] of p.factors.entries()){const o=document.createElement('option');o.value=f.id;const name=f.friendly_name||'';o.textContent=name.startsWith(backupPrefix)?b()[8]+' · '+name.slice(backupPrefix.length):name.startsWith(primaryPrefix)?b()[7]+' · '+name.slice(primaryPrefix.length):name||('TOTP '+(i+1));factor.append(o);}
@@ -641,7 +678,7 @@ const TMTAdminMfa=(()=>{
   warning.className='mfa-warning';warning.textContent=help[7];mobileHelp.className='mfa-mobile-help';mobileHelp.textContent=backup?b()[9]:m()[0];copy.type='button';copy.className='mfa-copy';copy.textContent=m()[1];copyRow.className='mfa-copy-row';copyRow.append(copy,manual);scan.append(qr,mobileHelp,copyRow,secret,warning);
   label.textContent=l[3];code.id='tmtMfaCode';label.htmlFor=code.id;code.type='text';code.inputMode='numeric';code.autocomplete='one-time-code';code.maxLength=6;code.pattern='[0-9]{6}';code.required=true;
   code.addEventListener('focus',schedulePlace);
-  submit.type='submit';submit.className='primary';submit.textContent=l[4];cancel.type='button';cancel.textContent=l[5];status.className='mfa-status';status.setAttribute('role','status');form.hidden=!p.factors.length;
+  submit.type='submit';submit.className='primary';submit.textContent=revoking?rw()[0]:l[4];cancel.type='button';cancel.textContent=l[5];status.className='mfa-status';status.setAttribute('role','status');form.hidden=!p.factors.length;
   row.className='mfa-code-row';row.append(code,submit);form.append(label,row);actions.className='mfa-actions';actions.append(cancel);dialog.append(title,description,pending,setup,scan,factorLabel,factor,form,status,actions);document.body.append(dialog);
   try{return await new Promise((resolve,reject)=>{
    let busy=false,done=false,enrolled=null;
@@ -665,7 +702,7 @@ const TMTAdminMfa=(()=>{
    try{dialog.showModal();focusControl(p.factors.length?code:setup);observer.observe(dialog);window.addEventListener('resize',schedulePlace);window.addEventListener('scroll',schedulePlace,{passive:true});viewport?.addEventListener('resize',schedulePlace);viewport?.addEventListener('scroll',schedulePlace);window.addEventListener('pageshow',schedulePlace);document.addEventListener('visibilitychange',schedulePlace);}catch{finish(null,fail());}
   });}finally{observer.disconnect();window.removeEventListener('pageshow',schedulePlace);document.removeEventListener('visibilitychange',schedulePlace);cancelAnimationFrame(frame);window.removeEventListener('resize',schedulePlace);window.removeEventListener('scroll',schedulePlace);viewport?.removeEventListener('resize',schedulePlace);viewport?.removeEventListener('scroll',schedulePlace);code.value='';secret.textContent='';qr.removeAttribute('src');if(dialog.open)dialog.close();dialog.remove();if(prior?.isConnected)try{prior.focus()}catch{}}
  }
- return Object.freeze({complete,prepare,enroll,verify,isAal2,backupLabel:()=>b()[0],backupSuccess:()=>b()[6]});
+ return Object.freeze({complete,prepare,enroll,verify,isAal2,backupLabel:()=>b()[0],backupSuccess:()=>b()[6],backupPair,revoke,revokeLabel:()=>rw()[0],revokeSuccess:()=>rw()[3]});
 })();
 // R74: only a local UX gate until separate server-side enforcement is qualified.
 let mfaAdminAccount=null,mfaBackupBusy=false;
@@ -673,10 +710,18 @@ function backupMfaAvailable(){return !!(session&&data?.admin&&!matrixMode&&!loca
 function syncBackupMfaButton(){
  const control=$('adminBackupMfa');control.textContent=TMTAdminMfa.backupLabel();control.hidden=$('adminSecurityActions').hidden=!backupMfaAvailable();
  control.disabled=mfaBackupBusy||!navigator.onLine||!navigator.locks||!session||!TMTAdminMfa.isAal2(session.access_token,session.user.id,false);control.setAttribute('aria-busy',String(mfaBackupBusy));
+ const revoke=$('adminRevokeBackupMfa');
+ revoke.textContent=TMTAdminMfa.revokeLabel();
+ revoke.hidden=control.hidden||!TMTAdminMfa.backupPair(session?.user);
+ revoke.disabled=control.disabled;
+ revoke.setAttribute('aria-busy',String(mfaBackupBusy));
+
 }
-async function configureBackupMfa(){
+async function configureBackupMfa(revoking=false){
  if(mfaBackupBusy||!backupMfaAvailable()||!navigator.onLine||!navigator.locks)return;
- const account=session.user.id;mfaBackupBusy=true;syncBackupMfaButton();
+ const account=session.user.id,expected=revoking?TMTAdminMfa.backupPair(session.user):null;
+ if(revoking&&!expected)return;
+ mfaBackupBusy=true;syncBackupMfaButton();
  try{
   // Resolve any refresh before taking the same per-account refresh lock.
   await token();
@@ -690,12 +735,17 @@ async function configureBackupMfa(){
     storeSession(fresh);saved=fresh;
    };
    check();
-   // Require a fresh code from the existing factor before creating another one.
-   persist(await TMTAdminMfa.complete(saved,'reauth'));
-   check();
-   persist(await TMTAdminMfa.complete(saved,'backup'));
+   if(revoking){
+    persist(await TMTAdminMfa.complete(saved,'revoke',expected));
+    check();
+    persist(await TMTAdminMfa.revoke(saved,expected));
+   }else{
+    persist(await TMTAdminMfa.complete(saved,'reauth'));
+    check();
+    persist(await TMTAdminMfa.complete(saved,'backup'));
+   }
   });
-  notify(TMTAdminMfa.backupSuccess());
+  notify(revoking?TMTAdminMfa.revokeSuccess():TMTAdminMfa.backupSuccess());
  }finally{mfaBackupBusy=false;syncBackupMfaButton();if($('adminBackupMfa').getClientRects().length)$('adminBackupMfa').focus();else if($('accountToggle').getClientRects().length)$('accountToggle').focus();}
 }
 function adminAssuranceRequired(s){return !!s&&(mfaAdminAccount===s.user?.id||data?.admin===true);}
@@ -1546,7 +1596,8 @@ function renderDemoList(){ $('legacyDemoManagement').hidden=true; $('demoList').
 async function copyDemoLink(url){if(!url)throw Error(TMTI18n.t("Lien indisponible : renouvelle-le."));try{await navigator.clipboard.writeText(url);notify(TMTI18n.t("Lien de démonstration copié."));}catch{if(localDemo){notify(TMTI18n.t("Copie manuellement cette adresse : ")+url);return;}if(new URL(url,location.href).hash.includes('sandbox=')){window.prompt(TMTI18n.t("Copie manuellement le lien sélectionné."),url);return;}const input=$('demoLink');if(input.value!==url){input.value=url;$('demoResultLabel').textContent=TMTI18n.t("Lien de démonstration");$('demoResult').hidden=false;}input.focus();input.select();notify(TMTI18n.t("Copie manuellement le lien sélectionné."));}}
 $('copyDemo').onclick=()=>action(()=>copyDemoLink($('demoLink').value));
 function loginFeedback(message=''){const e=$('loginFeedback');e.textContent=message;e.hidden=!message;}
-$('adminBackupMfa').onclick=()=>action(configureBackupMfa);
+$('adminBackupMfa').onclick=()=>action(()=>configureBackupMfa());
+$('adminRevokeBackupMfa').onclick=()=>action(()=>configureBackupMfa(true));
 $('loginForm').onsubmit=async e=>{
  e.preventDefault();if(loggingIn||!$('loginForm').reportValidity())return;
  loggingIn=true;updateFormButtons();loginFeedback(TMTI18n.t('Connexion en cours…'));notify('');
