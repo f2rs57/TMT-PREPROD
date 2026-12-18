@@ -3938,3 +3938,10 @@ html body.a30-public-home:not(.workspace-focused,.team-workspace,.admin-workspac
  #admin .admin-tab-bar {flex-wrap:wrap;justify-content:flex-end;gap:6px;}
  #admin .admin-tab-bar > #adminTabs {flex-basis:100%;}
 }
+#admin .admin-tab-bar > #adminSecurityActions:not([hidden]) {
+ max-width:100%;
+ gap:6px;
+ flex-wrap:wrap;
+ justify-content:flex-end;
+}
+#admin #adminRevokeBackupMfa {white-space:nowrap;color:#753d2c;border-color:#aa7760;}
