@@ -3862,3 +3862,25 @@ html body:not(.workspace-focused) #pairingDialog .p-active-board[data-size] > .p
  justify-content:safe center!important;
  overflow-x:auto!important;
 }
+
+#pairingDialog > .p-centered-pairing-heading {
+ display:flex;
+ justify-content:center;
+ margin-block:0 clamp(12px,2vw,24px);
+}
+#pairingDialog > .p-pairing-toolbar {
+ position:relative;
+ display:flex;
+ justify-content:flex-end;
+ align-items:center;
+ width:100%;
+ box-sizing:border-box;
+ flex-wrap:wrap;
+ gap:8px;
+ border-top:1px solid var(--line,#d6cbb4);
+ margin-block:clamp(12px,2vw,24px) 8px;
+ padding-block:12px 4px;
+}
+#pairingDialog > .p-pairing-toolbar .p-live-invitation-menu > summary {
+ font:400 13px/1.2 "TMT Lato",Arial,sans-serif;
+}
