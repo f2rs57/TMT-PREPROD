@@ -441,7 +441,7 @@ const TMTAuthCaptcha=(()=>{
   dialog.id='tmtAuthCaptcha';dialog.setAttribute('aria-labelledby','tmtAuthCaptchaTitle');
   title.id='tmtAuthCaptchaTitle';title.textContent=w[0];status.className='captcha-status';status.textContent=w[1];status.setAttribute('role','status');
   host.className='captcha-widget';actions.className='captcha-actions';cancel.type='button';cancel.textContent=w[2];
-  const privacy=document.createElement('a');privacy.href='https://developers.cloudflare.com/turnstile/reference/turnstile-privacy-addendum/';privacy.target='_blank';privacy.rel='noopener noreferrer';privacy.textContent='Cloudflare Turnstile — '+({fr:'Confidentialité',en:'Privacy',de:'Datenschutz',it:'Privacy',es:'Privacidad',pl:'Prywatność'}[TMTI18n.lang]||'Privacy');privacy.className='captcha-privacy';
+  const privacy=document.createElement('a');privacy.href='https://developers.cloudflare.com/turnstile/reference/turnstile-privacy-addendum/';privacy.target='_blank';privacy.rel='noopener noreferrer';privacy.textContent='Cloudflare Turnstile — '+({fr:'Confidentialité',en:'Privacy',de:'Datenschutz',it:'Informativa sulla privacy',es:'Privacidad',pl:'Prywatność'}[TMTI18n.lang]||'Privacy');privacy.className='captcha-privacy';
   actions.append(privacy,cancel);dialog.append(title,status,host,actions);document.body.append(dialog);
   // Match MFA dialog geometry and recenter after asynchronous widget insertion.
   let frame=0;const viewport=window.visualViewport;
